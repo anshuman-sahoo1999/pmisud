@@ -553,20 +553,32 @@ function loadControlTowerDashboard() {
         });
       }
 
-      // 3. Populate 7 Major Steps Lifecycle Ribbon
+      // 3. Populate Major Steps Lifecycle Ribbon dynamically
       const steps7 = data.lifecycle_7steps || [];
       lifecycle7StepsCache = steps7;
-      if (steps7.length > 0) {
-        steps7.forEach(s => {
-          const el = document.getElementById(`lcStage${s.id}`);
-          if (el) el.innerText = s.project_count;
-        });
-      } else {
-        // Fallback for default counts
-        ['A', 'B', 'C', 'D', 'E', 'F', 'G'].forEach(sid => {
-          const el = document.getElementById(`lcStage${sid}`);
-          if (el) el.innerText = 0;
-        });
+      const trackEl = document.querySelector('.chevron-pipeline-track');
+      if (trackEl) {
+        if (steps7.length === 0) {
+          trackEl.innerHTML = `<div style="padding: 24px; text-align: center; color: #64748b; font-size: 13px; width: 100%;">No lifecycle steps created yet. Go to <strong>Master Management &gt; Step Master</strong> to define project stages.</div>`;
+        } else {
+          trackEl.innerHTML = steps7.map(s => {
+            const isCompletedStep = s.step_no === steps7.length || (s.name && (s.name.toLowerCase().includes('commission') || s.name.toLowerCase().includes('handover')));
+            const highlightClass = isCompletedStep ? 'stage-approved-highlight' : '';
+            const greenClass = isCompletedStep ? 'val-green' : '';
+            return `
+              <div class="chevron-stage-box ${highlightClass}" data-stage="${escapeHtml(s.id)}" onclick="openSubstepDetailsForStep('${escapeHtml(s.id)}')" title="${escapeHtml(s.name)} (${s.weight}%)">
+                <div class="stage-icon-wrap">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="${isCompletedStep ? '#16a34a' : '#475569'}" stroke-width="2"><circle cx="12" cy="12" r="9"/></svg>
+                </div>
+                <div class="stage-text-block">
+                  <span class="stage-step-tag ${greenClass}">Step ${s.step_no} &bull; ${s.weight}%</span>
+                  <span class="stage-label">${escapeHtml(s.name)}</span>
+                  <span class="stage-count-val ${greenClass}" id="lcStage${s.id}">${s.project_count || 0}</span>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
       }
 
       // 4. Render Dual Progress Monitoring Charts (Radial Gauge + Line S-Curve)

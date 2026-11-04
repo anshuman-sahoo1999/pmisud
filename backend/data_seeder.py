@@ -8,11 +8,10 @@ logger = logging.getLogger("pmis_seeder")
 
 def seed_initial_data(db: Session, force_refresh: bool = False, seed_projects: bool = False):
     """
-    Populates database with official Admin & User accounts, Master Project Types,
-    Status mappings, and 7-step lifecycle masters.
-    Projects are NOT seeded by default (seed_projects=False) so the user can test with 0 records.
+    Ensures default Admin & User login accounts exist.
+    All categories, project types, steps, sub-steps, and projects are created by the user.
     """
-    # 1. Seed Users
+    # 1. Seed Users if empty
     if db.query(User).count() == 0 or force_refresh:
         if force_refresh:
             db.query(User).delete()
@@ -31,8 +30,26 @@ def seed_initial_data(db: Session, force_refresh: bool = False, seed_projects: b
         db.add_all([admin_user, field_user])
         db.commit()
         logger.info("Default Admin and User accounts seeded.")
+    return
 
-    # 2. Seed Master Project Types
+
+def clear_all_masters_and_projects(db: Session):
+    """
+    Cleans and clears all categories, project types, steps, sub-steps, projects,
+    and financial records from the database.
+    Retains only user login accounts.
+    """
+    db.query(ProjectFinancialRecord).delete()
+    db.query(Project).delete()
+    db.query(ProjectTypeLifecycleSubstep).delete()
+    db.query(LifecycleStep).delete()
+    db.query(ProjectTypeStatus).delete()
+    db.query(ProjectType).delete()
+    db.commit()
+    logger.info("All categories, project types, steps, sub-steps, and projects cleared successfully.")
+
+
+def seed_demo_project_types(db: Session):
     expected_types = [
         ("Riverfront / Open Space", "Riverfront promenades, ghats stabilization, waterfront parks, ecology buffers"),
         ("Civic Infrastructure", "Town halls, civic community centers, multi-use sports facilities, municipal hubs"),

@@ -234,47 +234,6 @@ def create_project_type(item: ProjectTypeCreate, db: Session = Depends(get_db)):
     db.add(pt)
     db.commit()
     db.refresh(pt)
-
-    # Seed default generic statuses for the new project type
-    default_statuses = [
-        ("Planning & Design Stage", "IN_PROGRESS", "#0284c7", 1),
-        ("Execution In-Progress", "IN_PROGRESS", "#2563eb", 2),
-        ("Project Completed", "COMPLETED", "#10b981", 3),
-        ("Work Delayed", "DELAYED", "#ef4444", 4),
-        ("Not Started", "NOT_STARTED", "#f87171", 5)
-    ]
-    for s_name, cat, col, ord_num in default_statuses:
-        status_obj = ProjectTypeStatus(
-            project_type_id=pt.id,
-            status_name=s_name,
-            category=cat,
-            color_code=col,
-            display_order=ord_num
-        )
-        db.add(status_obj)
-    db.commit()
-
-    # Seed default lifecycle sub-steps for this new project type
-    major_steps = db.query(LifecycleStep).order_by(LifecycleStep.display_order.asc()).all()
-    step_code_map = {s.step_code: s.id for s in major_steps}
-    order = 1
-    for step_def in LIFECYCLE_STEPS:
-        s_id = step_code_map.get(step_def["id"])
-        if not s_id:
-            continue
-        for ss in step_def["substeps"]:
-            sub_obj = ProjectTypeLifecycleSubstep(
-                project_type_id=pt.id,
-                step_id=s_id,
-                substep_code=ss["id"],
-                substep_name=ss["name"],
-                weight=float(ss["weight"]),
-                display_order=order
-            )
-            db.add(sub_obj)
-            order += 1
-    db.commit()
-
     return pt.to_dict()
 
 @app.put("/api/project-types/{id}")
@@ -1359,26 +1318,26 @@ def control_tower_data(
         }
         lifecycle_counts = lifecycle_legacy
 
-    # 2. Build 7-Step Structure with 18 Sub-steps
+    # 2. Build Major Steps Structure with Sub-steps from DB (or empty if none created yet)
+    db_steps = db.query(LifecycleStep).order_by(LifecycleStep.display_order.asc(), LifecycleStep.id.asc()).all()
     lifecycle_7steps = []
-    for s_def in LIFECYCLE_STEPS:
-        s_id = s_def["id"]
+    for s in db_steps:
+        substeps = db.query(ProjectTypeLifecycleSubstep).filter_by(step_id=s.id).order_by(ProjectTypeLifecycleSubstep.display_order.asc()).all()
         step_substeps = []
-        for ss in s_def["substeps"]:
+        for ss in substeps:
             step_substeps.append({
-                "id": ss["id"],
-                "name": ss["name"],
-                "weight": ss["weight"],
-                "completed_count": substep_completion_counts.get(ss["id"], 0)
+                "id": ss.substep_code,
+                "name": ss.substep_name,
+                "weight": float(ss.weight),
+                "completed_count": substep_completion_counts.get(ss.substep_code, 0)
             })
-        
         lifecycle_7steps.append({
-            "id": s_id,
-            "step_no": s_def["step_no"],
-            "name": s_def["name"],
-            "weight": s_def["weight"],
-            "icon": s_def["icon"],
-            "project_count": step_counts.get(s_id, 0),
+            "id": s.step_code,
+            "step_no": s.step_no,
+            "name": s.step_name,
+            "weight": float(s.weight),
+            "icon": s.icon or "circle",
+            "project_count": step_counts.get(s.step_code, 0),
             "substeps": step_substeps
         })
 
