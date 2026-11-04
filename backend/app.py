@@ -1214,9 +1214,11 @@ def control_tower_data(
         "approved": 0
     }
 
-    # 7-Step & 18-Substep Tracking Counts
-    step_counts = {"A": 0, "B": 0, "C": 0, "D": 0, "E": 0, "F": 0, "G": 0}
-    substep_completion_counts = {k: 0 for k in SUBSTEP_WEIGHT_MAP.keys()}
+    # Dynamic Step & Substep Tracking Counts (built from DB, not hardcoded)
+    db_steps_for_counts = db.query(LifecycleStep).order_by(LifecycleStep.display_order.asc(), LifecycleStep.id.asc()).all()
+    step_counts = {s.step_code: 0 for s in db_steps_for_counts}
+    db_substeps_for_counts = db.query(ProjectTypeLifecycleSubstep).all()
+    substep_completion_counts = {ss.substep_code: 0 for ss in db_substeps_for_counts}
 
     active_count = 0
     completed_count = 0
@@ -1254,10 +1256,22 @@ def control_tower_data(
             gauge_breakdown["not_started"] += 1
 
         # 7-step categorization
-        step_info = get_current_step_info(p.completed_substeps)
-        current_step_letter = step_info["current_step_id"]
-        if current_step_letter in step_counts:
-            step_counts[current_step_letter] += 1
+        # Determine current step from completed substeps (dynamic, DB-driven)
+        if p.completed_substeps and step_counts:
+            completed_subs_set = set(s.strip().upper() for s in p.completed_substeps.split(",") if s.strip())
+            # Find which step the project is currently in by checking which steps have incomplete substeps
+            current_step_code = None
+            for s_obj in db_steps_for_counts:
+                s_subs = [ss for ss in db_substeps_for_counts if ss.step_id == s_obj.id]
+                if not s_subs:
+                    continue
+                if not all(ss.substep_code.upper() in completed_subs_set for ss in s_subs):
+                    current_step_code = s_obj.step_code
+                    break
+            if current_step_code is None and db_steps_for_counts:
+                current_step_code = db_steps_for_counts[-1].step_code
+            if current_step_code and current_step_code in step_counts:
+                step_counts[current_step_code] += 1
 
         # Track completed sub-steps
         if p.completed_substeps:
