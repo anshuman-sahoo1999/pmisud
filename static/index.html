@@ -1,0 +1,3589 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>PMIS - Urban Design</title>
+
+  <!-- Vendor Stylesheets -->
+  <link rel="stylesheet" href="/static/vendor/leaflet.css?v=2.0" />
+
+  <!-- Custom Application Stylesheet -->
+  <link rel="stylesheet" href="/static/css/style.css?v=2.1.0" />
+
+  <!-- Embedded Control Tower Theme Styles (Instant, Zero-Cache-Delay) -->
+  <style>
+    /* Global Reset & Base */
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: #f4f6fa;
+      color: #334155;
+    }
+
+    /* Top Global Header (Admin Control Tower) */
+    .top-header, .admin-control-header {
+      height: 52px !important;
+      background: #ffffff !important;
+      border-bottom: 1px solid #e2e8f0 !important;
+      color: #0f172a !important;
+      padding: 0 18px !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04) !important;
+    }
+
+    .control-brand-section {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .control-tower-icon-box {
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .control-tower-title-box h1 {
+      font-size: 15px;
+      font-weight: 700;
+      color: #0f172a;
+      line-height: 1.2;
+      margin: 0;
+    }
+
+    .control-tower-title-box p {
+      font-size: 11px;
+      color: #64748b;
+      margin: 0;
+    }
+
+    .control-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .refresh-status-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      color: #475569;
+    }
+
+    .refresh-status-wrap strong {
+      color: #0f172a;
+      font-weight: 600;
+    }
+
+    .btn-head-icon {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: #475569;
+    }
+
+    .btn-head-icon:hover {
+      background: #f1f5f9;
+      color: #0f172a;
+    }
+
+    .notification-bell-wrap {
+      position: relative;
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: #475569;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+    }
+
+    .bell-red-dot {
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      width: 6px;
+      height: 6px;
+      background: #ef4444;
+      border-radius: 50%;
+    }
+
+    .admin-profile-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 3px 10px 3px 4px;
+      border-radius: 20px;
+      cursor: pointer;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+    }
+
+    .admin-profile-avatar {
+      width: 26px;
+      height: 26px;
+      background: #e2e8f0;
+      color: #475569;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .admin-profile-info {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .admin-name {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #0f172a;
+      line-height: 1.1;
+    }
+
+    .admin-role-title {
+      font-size: 9.5px;
+      color: #64748b;
+      font-weight: 500;
+    }
+
+    /* Fixed White Enterprise Sidebar */
+    .admin-sidebar {
+      width: 220px !important;
+      height: 100% !important;
+      background: #ffffff !important;
+      color: #0f172a !important;
+      padding: 12px 0 !important;
+      flex-shrink: 0 !important;
+      display: flex !important;
+      flex-direction: column !important;
+      justify-content: space-between !important;
+      border-right: 1px solid #e2e8f0 !important;
+      box-shadow: 1px 0 4px rgba(0, 0, 0, 0.02) !important;
+      overflow-y: auto !important;
+    }
+
+    .sidebar-brand-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 4px 14px 14px;
+      border-bottom: 1px solid #f1f5f9;
+      margin-bottom: 8px;
+    }
+
+    .odisha-crest-box {
+      flex-shrink: 0;
+      width: 38px;
+      height: 38px;
+    }
+
+    .sidebar-brand-labels {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .govt-odisha-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: #003882;
+      line-height: 1.2;
+    }
+
+    .govt-dept-subtitle {
+      font-size: 9.5px;
+      color: #64748b;
+      line-height: 1.2;
+    }
+
+    .admin-sidebar-menu {
+      list-style: none;
+      padding: 0 10px;
+      margin: 0;
+      flex: 1;
+    }
+
+    .admin-sidebar-menu li {
+      margin-bottom: 3px;
+    }
+
+    .admin-sidebar-link {
+      display: flex !important;
+      align-items: center !important;
+      gap: 9px !important;
+      padding: 8px 12px !important;
+      color: #475569 !important;
+      font-size: 12.5px !important;
+      font-weight: 600 !important;
+      border-radius: 6px !important;
+      text-decoration: none !important;
+      cursor: pointer !important;
+      transition: all 0.15s !important;
+    }
+
+    .admin-sidebar-link:hover {
+      background: #f1f5f9 !important;
+      color: #0f172a !important;
+    }
+
+    .admin-sidebar-link.active {
+      background: #0052cc !important;
+      color: #ffffff !important;
+      box-shadow: 0 2px 4px rgba(0, 82, 204, 0.25) !important;
+    }
+
+    .admin-sidebar-footer {
+      padding: 10px 14px;
+      border-top: 1px solid #f1f5f9;
+    }
+
+    .btn-sidebar-logout {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #dc2626;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    /* Scrollable Right Content */
+    .admin-layout-container {
+      display: flex;
+      flex: 1;
+      height: calc(100vh - 52px);
+      min-height: 0;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .main-wrapper {
+      flex: 1;
+      height: 100%;
+      min-height: 0;
+      padding: 10px 16px 18px;
+      overflow-y: auto;
+      overflow-x: hidden;
+      background-color: #f4f6fa;
+      box-sizing: border-box;
+    }
+
+    /* 1. Horizontal Filter Strip */
+    .control-filter-strip {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 8px 12px;
+      margin-bottom: 10px;
+      display: flex !important;
+      flex-direction: row !important;
+      align-items: flex-end !important;
+      gap: 8px !important;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+      flex-wrap: wrap;
+    }
+
+    .filter-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      flex: 1;
+      min-width: 110px;
+    }
+
+    .filter-cell label {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: #64748b;
+    }
+
+    .filter-cell select,
+    .filter-cell input {
+      height: 30px;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      padding: 0 8px;
+      font-size: 11.5px;
+      color: #1e293b;
+      background: #ffffff;
+      outline: none;
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+    .filter-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .filter-input-wrap input {
+      padding-left: 26px !important;
+    }
+
+    .input-inline-icon {
+      position: absolute;
+      left: 7px;
+      width: 13px !important;
+      height: 13px !important;
+      stroke: #94a3b8;
+      fill: none;
+      stroke-width: 2;
+      pointer-events: none;
+    }
+
+    .filter-cell-search { flex: 1.2; min-width: 130px; }
+    .filter-cell-date { flex: 1.35; min-width: 165px; }
+
+    .filter-actions-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 1px;
+    }
+
+    .btn-control-apply {
+      background: #16a34a;
+      color: #ffffff;
+      border: none;
+      border-radius: 5px;
+      height: 30px;
+      padding: 0 12px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .btn-control-apply:hover { background: #15803d; }
+
+    .btn-control-reset {
+      background: #ffffff;
+      color: #475569;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+      height: 30px;
+      padding: 0 10px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    .btn-control-reset:hover { background: #f8fafc; color: #0f172a; }
+
+    /* 2. Top 5 KPI Cards Strip */
+    .kpi-strip-5cards {
+      display: grid !important;
+      grid-template-columns: repeat(5, 1fr) !important;
+      gap: 10px !important;
+      margin-bottom: 10px !important;
+    }
+
+    .control-kpi-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 10px 12px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+      cursor: pointer;
+    }
+
+    .control-kpi-card:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.05);
+    }
+
+    .control-kpi-inner {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      grid-template-rows: auto auto;
+      align-items: center;
+      column-gap: 10px;
+      row-gap: 2px;
+    }
+
+    .kpi-icon-square {
+      grid-row: 1 / span 2;
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .kpi-sq-blue { background: #eff6ff; border: 1px solid #bfdbfe; color: #0284c7; }
+    .kpi-sq-green { background: #f0fdf4; border: 1px solid #bbf7d0; color: #16a34a; }
+    .kpi-sq-red { background: #fef2f2; border: 1px solid #fecaca; color: #dc2626; }
+
+    .kpi-text-block {
+      grid-column: 2;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .kpi-card-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: #64748b;
+      white-space: nowrap;
+    }
+
+    .kpi-big-num {
+      font-size: 22px;
+      font-weight: 800;
+      color: #0f172a;
+      line-height: 1.1;
+      margin-top: 1px;
+    }
+
+    .kpi-trend-box {
+      grid-column: 3;
+      grid-row: 1 / span 2;
+      text-align: right;
+      font-size: 10.5px;
+      font-weight: 600;
+      line-height: 1.25;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+    }
+
+    .trend-green { color: #16a34a; }
+    .trend-red { color: #dc2626; }
+    .trend-sublabel { font-size: 9px; color: #94a3b8; font-weight: normal; }
+
+    /* 3. DPR & Project Lifecycle Ribbon */
+    .lifecycle-panel-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 8px 12px;
+      margin-bottom: 10px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+    }
+
+    .lifecycle-card-top {
+      display: flex;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .lifecycle-title-group {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .lifecycle-card-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .chevron-pipeline-track {
+      display: grid !important;
+      grid-template-columns: repeat(6, 1fr) !important;
+      gap: 6px !important;
+    }
+
+    .chevron-stage-box {
+      position: relative;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 6px 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .chevron-stage-box:not(:last-child)::after {
+      content: "";
+      position: absolute;
+      right: -5px;
+      top: 50%;
+      transform: translateY(-50%) rotate(45deg);
+      width: 7px;
+      height: 7px;
+      border-top: 1.5px solid #cbd5e1;
+      border-right: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      z-index: 2;
+    }
+
+    .stage-icon-wrap {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .stage-text-block {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+
+    .stage-label {
+      font-size: 10px;
+      font-weight: 600;
+      color: #475569;
+    }
+
+    .stage-count-val {
+      font-size: 16px;
+      font-weight: 800;
+      color: #0f172a;
+      margin-top: 2px;
+    }
+
+    .stage-approved-highlight {
+      background: #dcfce7 !important;
+      border-color: #86efac !important;
+    }
+
+    .stage-approved-highlight .stage-icon-wrap {
+      background: #ffffff;
+      border-color: #86efac;
+    }
+
+    .stage-approved-highlight .val-green {
+      color: #15803d !important;
+    }
+
+    /* 4. Middle 3-Card Row */
+    .control-middle-row {
+      display: grid !important;
+      grid-template-columns: 1fr 1fr 1.25fr !important;
+      gap: 10px !important;
+      margin-bottom: 10px !important;
+    }
+
+    .control-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+    }
+
+    .control-card-header {
+      padding: 8px 12px;
+      border-bottom: 1px solid #f1f5f9;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #fafbfc;
+    }
+
+    .card-title-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .card-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .btn-card-action {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      color: #334155;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .btn-card-primary {
+      background: #0052cc !important;
+      color: #ffffff !important;
+      border: none !important;
+    }
+
+    /* Map & Legend Split */
+    .map-and-legend-split {
+      display: flex !important;
+      height: 250px !important;
+      position: relative;
+    }
+
+    .map-body-container {
+      flex: 1;
+      height: 100%;
+      position: relative;
+      background: #f8fafc;
+    }
+
+    .map-body-container .map-container {
+      width: 100% !important;
+      height: 100% !important;
+    }
+
+    .map-custom-legend-card {
+      width: 140px;
+      background: #f8fafc;
+      border-left: 1px solid #f1f5f9;
+      padding: 10px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 10.5px;
+    }
+
+    .legend-box-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: #0f172a;
+      line-height: 1.2;
+      margin-bottom: 2px;
+    }
+
+    .legend-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+      line-height: 1.2;
+    }
+
+    .legend-color-indicator {
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      margin-top: 2px;
+      flex-shrink: 0;
+    }
+
+    .bg-status-green { background-color: #10b981; }
+    .bg-status-blue { background-color: #2563eb; }
+    .bg-status-red { background-color: #ef4444; }
+    .bg-status-gray { background-color: #cbd5e1; }
+
+    .legend-row-label {
+      color: #334155;
+      font-weight: 500;
+    }
+
+    .dist-count-sub {
+      color: #64748b;
+      font-size: 9.5px;
+    }
+
+    /* Horizontal Bar Chart */
+    .barchart-body-wrap {
+      padding: 8px 10px;
+      height: 250px;
+      position: relative;
+    }
+
+    /* Priority Exceptions Table */
+    .exceptions-table-wrapper {
+      overflow-y: auto;
+      height: 250px;
+    }
+
+    .control-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+    }
+
+    .control-table th {
+      background: #f8fafc;
+      color: #475569;
+      font-weight: 700;
+      font-size: 10.5px;
+      padding: 6px 7px;
+      text-align: left;
+      border-bottom: 1px solid #e2e8f0;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+
+    .control-table td {
+      padding: 6px 7px;
+      border-bottom: 1px solid #f1f5f9;
+      color: #1e293b;
+      vertical-align: middle;
+    }
+
+    .control-table tbody tr:hover { background: #f8fafc; }
+
+    .proj-name-cell {
+      font-weight: 600;
+      color: #0f172a;
+      max-width: 130px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .issue-cell {
+      color: #64748b;
+      font-size: 10px;
+      max-width: 140px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .stage-badge {
+      display: inline-block;
+      padding: 2px 5px;
+      border-radius: 3px;
+      font-size: 9.5px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .badge-submitted { background: #eff6ff; color: #2563eb; }
+    .badge-pending { background: #fef3c7; color: #b45309; }
+    .badge-cost { background: #f1f5f9; color: #475569; }
+    .badge-review { background: #ecfeff; color: #0891b2; }
+
+    .prio-pill {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 10px;
+      font-size: 9.5px;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .prio-high { background: #fee2e2; color: #dc2626; }
+    .prio-med { background: #fef3c7; color: #d97706; }
+    .prio-low { background: #dcfce7; color: #16a34a; }
+
+    /* 5. Bottom Project Register Card */
+    .project-register-panel-card {
+      margin-bottom: 12px;
+    }
+
+    .record-count-badge {
+      background: #eff6ff;
+      color: #2563eb;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 12px;
+    }
+
+    .btn-card-royal-blue {
+      background: #0052cc !important;
+      color: #ffffff !important;
+      border: none !important;
+    }
+
+    .btn-card-royal-blue:hover {
+      background: #0043a8 !important;
+    }
+
+    .project-register-table th {
+      font-size: 11px;
+      font-weight: 700;
+      color: #475569;
+      background: #f8fafc;
+      padding: 7px 10px;
+    }
+
+    .project-register-table td {
+      font-size: 11.5px;
+      padding: 7px 10px;
+    }
+
+    .status-pill-green {
+      background: #ecfdf5;
+      color: #065f46;
+      border: 1px solid #a7f3d0;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 10.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .status-pill-blue {
+      background: #eff6ff;
+      color: #1e40af;
+      border: 1px solid #bfdbfe;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 10.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .status-pill-amber {
+      background: #fffbeb;
+      color: #92400e;
+      border: 1px solid #fde68a;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 10.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .status-pill-cyan {
+      background: #ecfeff;
+      color: #155e75;
+      border: 1px solid #a5f3fc;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 10.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* -------------------------------------------------------------
+       FINANCIAL PROGRESS PANEL CARD (Snug Streamlined Section Container)
+       ------------------------------------------------------------- */
+    .financial-progress-panel-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 9px 14px 10px !important;
+      margin-bottom: 10px !important;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+      height: auto !important;
+      min-height: 0 !important;
+      max-height: none !important;
+      display: block !important;
+      overflow: hidden;
+    }
+
+    .financial-panel-header {
+      display: flex !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      margin-bottom: 8px !important;
+      padding: 0 !important;
+    }
+
+    .financial-title-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .financial-card-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .financial-filter-box {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      color: #475569;
+    }
+
+    .financial-filter-box select {
+      font-size: 11px;
+      padding: 2px 7px;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      background: #ffffff;
+      color: #0f172a;
+      cursor: pointer;
+    }
+
+    .financial-kpi-grid {
+      display: grid !important;
+      grid-template-columns: repeat(5, 1fr) !important;
+      grid-template-rows: auto !important;
+      gap: 10px !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      height: auto !important;
+      min-height: 0 !important;
+      flex: none !important;
+    }
+
+    .fin-kpi-card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 9px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 58px;
+      height: auto !important;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+      transition: all 0.15s ease;
+    }
+
+    .fin-kpi-card:hover {
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+      transform: translateY(-1px);
+    }
+
+    .fin-kpi-label {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: #64748b;
+      line-height: 1.25;
+      margin-bottom: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      letter-spacing: -0.1px;
+    }
+
+    .fin-kpi-val {
+      font-size: 17px;
+      font-weight: 800;
+      color: #0f172a;
+      line-height: 1.1;
+      letter-spacing: -0.2px;
+    }
+
+    .fin-kpi-card-highlight {
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+    }
+
+    .fin-kpi-card-highlight:hover {
+      background: #dcfce7;
+      border-color: #86efac;
+    }
+
+    .val-balance {
+      color: #16a34a !important;
+    }
+
+    /* -------------------------------------------------------------
+       7-STEP PROJECT LIFECYCLE CHEVRON TRACK
+       ------------------------------------------------------------- */
+    .chevron-track-7steps {
+      display: grid !important;
+      grid-template-columns: repeat(7, 1fr) !important;
+      gap: 6px !important;
+    }
+
+    .stage-step-tag {
+      font-size: 9px;
+      font-weight: 700;
+      color: #64748b;
+      text-transform: uppercase;
+      margin-bottom: 2px;
+      display: block;
+      line-height: 1;
+    }
+
+    .lifecycle-weight-pill {
+      background: #e0f2fe;
+      color: #0369a1;
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 10px;
+      margin-left: 6px;
+    }
+
+    .btn-substep-expand {
+      background: #f0f7ff;
+      border: 1px solid #bae6fd;
+      color: #0369a1;
+      border-radius: 5px;
+      padding: 3px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .btn-substep-expand:hover {
+      background: #e0f2fe;
+    }
+
+    /* -------------------------------------------------------------
+       PROGRESS MONITORING DUAL ANALYTICS ROW
+       ------------------------------------------------------------- */
+    .progress-monitoring-row {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .progress-gauge-card, .progress-tracking-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+    }
+
+    .card-sub-tag {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: #64748b;
+    }
+
+    .gauge-card-body {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 10px 14px;
+      height: 125px;
+      box-sizing: border-box;
+    }
+
+    .gauge-canvas-wrapper {
+      position: relative;
+      width: 135px;
+      height: 95px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .gauge-center-badge {
+      position: absolute;
+      bottom: 6px;
+      left: 50%;
+      transform: translateX(-50%);
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .gauge-pct-val {
+      font-size: 18px;
+      font-weight: 800;
+      color: #0f172a;
+      line-height: 1;
+      display: block;
+    }
+
+    .gauge-pct-label {
+      font-size: 8.5px;
+      font-weight: 700;
+      color: #64748b;
+      letter-spacing: 0.4px;
+      display: block;
+      margin-top: 1px;
+    }
+
+    .gauge-legend-list {
+      display: flex;
+      flex-direction: column;
+      gap: 3.5px;
+      flex: 1;
+      font-size: 11px;
+    }
+
+    .gauge-legend-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .g-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      display: inline-block;
+      margin-right: 5px;
+    }
+
+    .bg-status-teal {
+      background: #0ea5e9;
+    }
+
+    .bg-status-amber {
+      background: #f59e0b;
+    }
+
+    .tracking-legend-inline {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 11px;
+      font-weight: 600;
+      color: #475569;
+    }
+
+    .track-legend-item {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .track-line-target {
+      width: 14px;
+      height: 0;
+      border-top: 2px dashed #94a3b8;
+      display: inline-block;
+    }
+
+    .track-line-actual {
+      width: 14px;
+      height: 3px;
+      background: #0284c7;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    .tracking-chart-body {
+      padding: 6px 14px 10px;
+      height: 125px;
+      box-sizing: border-box;
+    }
+
+    /* -------------------------------------------------------------
+       LIFECYCLE CHECKLIST (CREATE & EDIT MODAL)
+       ------------------------------------------------------------- */
+    .lifecycle-form-checklist-card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin: 12px 0;
+    }
+
+    .checklist-header-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .chk-header-title {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .chk-live-progress-badge {
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      color: #065f46;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .progress-bar-track-wrap {
+      width: 100%;
+      height: 7px;
+      background: #e2e8f0;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill-bar {
+      height: 100%;
+      background: linear-gradient(90deg, #0284c7, #10b981);
+      transition: width 0.3s ease;
+    }
+
+    .substeps-step-accordion {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      margin-bottom: 6px;
+      overflow: hidden;
+    }
+
+    .step-acc-header {
+      background: #ffffff;
+      padding: 7px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #0f172a;
+      border-bottom: 1px solid transparent;
+    }
+
+    .step-acc-header:hover {
+      background: #f8fafc;
+    }
+
+    .step-acc-header.expanded {
+      border-bottom-color: #f1f5f9;
+      background: #f8fafc;
+    }
+
+    .step-acc-body {
+      padding: 6px 12px;
+      background: #ffffff;
+    }
+
+    .substep-check-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 0;
+      font-size: 11.5px;
+      color: #334155;
+    }
+
+    .substep-check-item input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      accent-color: #0284c7;
+      cursor: pointer;
+    }
+
+    .substep-weight-tag {
+      font-size: 10px;
+      color: #64748b;
+      margin-left: auto;
+      font-weight: 600;
+    }
+
+    /* -------------------------------------------------------------
+       SUBSTEPS BREAKDOWN MODAL STYLING
+       ------------------------------------------------------------- */
+    .substeps-modal-step-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-bottom: 8px;
+    }
+
+    .substeps-modal-step-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 6px;
+    }
+
+    .substeps-chips-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .substep-chip {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 11px;
+      color: #334155;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .substep-chip strong {
+      color: #0b4ea2;
+    }
+
+    .substep-chip-count {
+      background: #e2e8f0;
+      color: #475569;
+      padding: 1px 5px;
+      border-radius: 10px;
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    /* -------------------------------------------------------------
+       DARK THEME CSS VARIABLES & OVERRIDES ([data-theme="dark"])
+       ------------------------------------------------------------- */
+    [data-theme="dark"] {
+      background-color: #090d16 !important;
+      color: #e2e8f0 !important;
+    }
+
+    [data-theme="dark"] body {
+      background-color: #090d16 !important;
+      color: #e2e8f0 !important;
+    }
+
+    [data-theme="dark"] .top-header,
+    [data-theme="dark"] .admin-control-header {
+      background: #111827 !important;
+      border-bottom-color: #1f2937 !important;
+      color: #f9fafb !important;
+    }
+
+    [data-theme="dark"] .control-tower-title-box h1 {
+      color: #f9fafb !important;
+    }
+
+    [data-theme="dark"] .control-tower-title-box p,
+    [data-theme="dark"] .refresh-status-wrap {
+      color: #9ca3af !important;
+    }
+
+    [data-theme="dark"] .refresh-status-wrap strong {
+      color: #f9fafb !important;
+    }
+
+    [data-theme="dark"] .btn-head-icon,
+    [data-theme="dark"] .notification-bell-wrap,
+    [data-theme="dark"] .admin-profile-pill {
+      background: #1f2937 !important;
+      border-color: #374151 !important;
+      color: #e5e7eb !important;
+    }
+
+    [data-theme="dark"] .admin-profile-avatar {
+      background: #374151 !important;
+      color: #e5e7eb !important;
+    }
+
+    [data-theme="dark"] .admin-profile-info .admin-name {
+      color: #f9fafb !important;
+    }
+
+    [data-theme="dark"] .admin-sidebar {
+      background: #0f172a !important;
+      border-right-color: #1e293b !important;
+    }
+
+    [data-theme="dark"] .admin-sidebar-link {
+      color: #94a3b8 !important;
+    }
+
+    [data-theme="dark"] .admin-sidebar-link:hover {
+      background: #1e293b !important;
+      color: #f8fafc !important;
+    }
+
+    [data-theme="dark"] .admin-sidebar-link.active {
+      background: #0284c7 !important;
+      color: #ffffff !important;
+    }
+
+    [data-theme="dark"] .control-filter-strip,
+    [data-theme="dark"] .control-kpi-card,
+    [data-theme="dark"] .financial-progress-panel-card,
+    [data-theme="dark"] .lifecycle-panel-card,
+    [data-theme="dark"] .control-card,
+    [data-theme="dark"] .progress-gauge-card,
+    [data-theme="dark"] .progress-tracking-card,
+    [data-theme="dark"] .modal-card,
+    [data-theme="dark"] .content-card,
+    [data-theme="dark"] .form-card-container {
+      background: #131c2e !important;
+      border-color: #243049 !important;
+      color: #e2e8f0 !important;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2) !important;
+    }
+
+    [data-theme="dark"] .kpi-card-label,
+    [data-theme="dark"] .fin-kpi-label,
+    [data-theme="dark"] .filter-cell label {
+      color: #94a3b8 !important;
+    }
+
+    [data-theme="dark"] .kpi-big-num,
+    [data-theme="dark"] .fin-kpi-val,
+    [data-theme="dark"] .card-title,
+    [data-theme="dark"] .financial-card-title,
+    [data-theme="dark"] .lifecycle-card-title,
+    [data-theme="dark"] .gauge-pct-val {
+      color: #f8fafc !important;
+    }
+
+    [data-theme="dark"] .filter-select-wrap select,
+    [data-theme="dark"] .filter-input-wrap input,
+    [data-theme="dark"] .financial-filter-box select,
+    [data-theme="dark"] input,
+    [data-theme="dark"] select,
+    [data-theme="dark"] textarea {
+      background: #0d1524 !important;
+      border-color: #26354f !important;
+      color: #f8fafc !important;
+    }
+
+    [data-theme="dark"] .fin-kpi-card {
+      background: #0d1524 !important;
+      border-color: #26354f !important;
+    }
+
+    [data-theme="dark"] .fin-kpi-card-highlight {
+      background: #052e16 !important;
+      border-color: #14532d !important;
+    }
+
+    [data-theme="dark"] .chevron-stage-box {
+      background: #0d1524 !important;
+      border-color: #26354f !important;
+      color: #e2e8f0 !important;
+    }
+
+    [data-theme="dark"] .chevron-stage-box:hover {
+      background: #19253c !important;
+    }
+
+    [data-theme="dark"] .chevron-stage-box.stage-approved-highlight {
+      background: #052e16 !important;
+      border-color: #14532d !important;
+    }
+
+    [data-theme="dark"] .stage-label {
+      color: #cbd5e1 !important;
+    }
+
+    [data-theme="dark"] .control-table th,
+    [data-theme="dark"] .pmis-table th {
+      background: #0d1524 !important;
+      color: #94a3b8 !important;
+      border-bottom-color: #26354f !important;
+    }
+
+    [data-theme="dark"] .control-table td,
+    [data-theme="dark"] .pmis-table td {
+      border-bottom-color: #1a2538 !important;
+      color: #e2e8f0 !important;
+    }
+
+    [data-theme="dark"] .control-table tr:hover td,
+    [data-theme="dark"] .pmis-table tr:hover td {
+      background: #19253c !important;
+    }
+
+    [data-theme="dark"] .btn-card-action {
+      background: #19253c !important;
+      border-color: #26354f !important;
+      color: #e2e8f0 !important;
+    }
+
+    [data-theme="dark"] .lifecycle-form-checklist-card,
+    [data-theme="dark"] .substeps-step-accordion,
+    [data-theme="dark"] .substeps-modal-step-card {
+      background: #0d1524 !important;
+      border-color: #26354f !important;
+      color: #e2e8f0 !important;
+    }
+
+    [data-theme="dark"] .step-acc-header {
+      background: #0d1524 !important;
+      color: #f8fafc !important;
+    }
+
+    [data-theme="dark"] .step-acc-body {
+      background: #10192a !important;
+    }
+
+    [data-theme="dark"] .substep-chip {
+      background: #19253c !important;
+      border-color: #26354f !important;
+      color: #e2e8f0 !important;
+    }
+
+    /* -------------------------------------------------------------
+       STEP & SUB-STEP MASTER MANAGEMENT STYLES
+       ------------------------------------------------------------- */
+    .step-master-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      margin-bottom: 6px;
+      background: #f8fafc;
+    }
+
+    .step-master-code {
+      font-weight: 800;
+      font-size: 13px;
+      color: #0052cc;
+      background: #eff6ff;
+      padding: 2px 7px;
+      border-radius: 4px;
+      border: 1px solid #bfdbfe;
+    }
+
+    .type-step-group-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      overflow: hidden;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+    }
+
+    .type-step-group-header {
+      padding: 10px 14px;
+      background: #f8fafc;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .type-step-group-title {
+      font-weight: 700;
+      font-size: 13px;
+      color: #0b1f3a;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .step-balance-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .step-balanced {
+      background: #ecfdf5;
+      color: #065f46;
+      border: 1px solid #a7f3d0;
+    }
+
+    .step-unbalanced {
+      background: #fffbeb;
+      color: #92400e;
+      border: 1px solid #fde68a;
+    }
+
+    /* -------------------------------------------------------------
+       FULL MOBILE & TABLET RESPONSIVENESS
+       ------------------------------------------------------------- */
+    @media (max-width: 1024px) {
+      .kpi-strip-5cards {
+        grid-template-columns: repeat(3, 1fr) !important;
+      }
+      .financial-kpi-grid {
+        grid-template-columns: repeat(3, 1fr) !important;
+        grid-template-rows: auto !important;
+      }
+      .progress-monitoring-row {
+        grid-template-columns: 1fr !important;
+      }
+      .control-middle-row {
+        grid-template-columns: 1fr !important;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .top-header {
+        height: auto;
+        padding: 8px 12px;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+      }
+      .header-right {
+        justify-content: space-between;
+        width: 100%;
+      }
+      .admin-layout-container {
+        flex-direction: column !important;
+        height: auto !important;
+        overflow: visible !important;
+      }
+      .admin-sidebar {
+        width: 100% !important;
+        height: auto !important;
+        border-right: none !important;
+        border-bottom: 1px solid #e2e8f0;
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center;
+        justify-content: space-between;
+        padding: 6px 12px !important;
+      }
+      .admin-sidebar-menu {
+        display: flex !important;
+        flex-direction: row !important;
+        gap: 4px;
+        padding: 0 !important;
+      }
+      .admin-sidebar-footer {
+        display: none !important;
+      }
+      .main-wrapper {
+        padding: 8px 10px !important;
+        height: auto !important;
+        overflow: visible !important;
+      }
+      .control-filter-strip {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 6px !important;
+      }
+      .filter-cell {
+        width: 100% !important;
+        min-width: 0 !important;
+      }
+      .filter-actions-group {
+        width: 100% !important;
+        display: flex !important;
+        gap: 6px !important;
+      }
+      .btn-control-apply, .btn-control-reset {
+        flex: 1 !important;
+        justify-content: center !important;
+      }
+      .kpi-strip-5cards {
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 6px !important;
+      }
+      .financial-kpi-grid {
+        grid-template-columns: repeat(2, 1fr) !important;
+        grid-template-rows: auto !important;
+        gap: 6px !important;
+      }
+      .chevron-track-7steps {
+        display: flex !important;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch;
+        gap: 6px !important;
+        padding-bottom: 8px !important;
+      }
+      .chevron-stage-box {
+        min-width: 130px !important;
+        flex-shrink: 0 !important;
+      }
+      .form-row-2 {
+        grid-template-columns: 1fr !important;
+      }
+      .content-card {
+        margin-bottom: 12px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .kpi-strip-5cards {
+        grid-template-columns: 1fr !important;
+      }
+      .financial-kpi-grid {
+        grid-template-columns: 1fr !important;
+        grid-template-rows: auto !important;
+      }
+      .chevron-stage-box {
+        min-width: 110px !important;
+      }
+    }
+
+  </style>
+</head>
+
+<body>
+
+  <!-- ======================================================================
+       1. LOGIN SCREEN (Enterprise Authentication)
+       ====================================================================== -->
+  <div id="loginScreen" class="login-screen">
+    <div class="login-card">
+      <div class="login-header">
+        <div class="login-emblem-badge">
+          <!-- Government / Civic Building SVG Icon -->
+          <svg class="icon-svg icon-svg-lg" viewBox="0 0 24 24">
+            <path d="M3 21h18M3 10h18M5 10v11M9 10v11M15 10v11M19 10v11M12 2l10 5H2l10-5z" />
+          </svg>
+        </div>
+        <h2>PMIS - Urban Design</h2>
+        <p>Project Monitoring Information System</p>
+      </div>
+
+      <form id="loginForm" class="login-form">
+        <div class="form-group">
+          <label for="loginUsername">
+            <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24">
+              <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+              <circle cx="12" cy="7" r="4" />
+            </svg>
+            Username / User ID
+          </label>
+          <input type="text" id="loginUsername" placeholder="e.g. admin or user" required autocomplete="username" />
+        </div>
+
+        <div class="form-group">
+          <label for="loginPassword">
+            <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+            </svg>
+            Password
+          </label>
+          <input type="password" id="loginPassword" placeholder="••••••••" required autocomplete="current-password" />
+        </div>
+
+        <button type="submit" class="btn-login" id="btnLoginSubmit">
+          <svg class="icon-svg" viewBox="0 0 24 24">
+            <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+            <polyline points="10 17 15 12 10 7" />
+            <line x1="15" y1="12" x2="3" y2="12" />
+          </svg>
+          Secure Login
+        </button>
+      </form>
+
+      <!-- Quick Demo Credentials Box -->
+      <div class="demo-credentials-box">
+        <h4>
+          <span>Select Role to Test</span>
+          <span style="font-size:10px; color:#64748b; font-weight:normal;">Auto-fills credentials</span>
+        </h4>
+        <div class="quick-login-btns">
+          <button type="button" class="btn-quick-login" onclick="quickFillLogin('admin')">
+            <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24">
+              <rect x="2" y="7" width="20" height="14" rx="2" ry="2" />
+              <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
+            </svg>
+            Admin (Overseer)
+          </button>
+          <button type="button" class="btn-quick-login" onclick="quickFillLogin('user')">
+            <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24">
+              <path
+                d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+            </svg>
+            Field User (Updater)
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       2. MAIN APPLICATION SHELL
+       ====================================================================== -->
+  <div id="appScreen" style="display: none; flex-direction: column; min-height: 100vh;">
+
+    <!-- Top Global Header -->
+    <header class="top-header admin-control-header">
+      <div class="brand-section control-brand-section">
+        <!-- Mobile Hamburger Menu Button -->
+        <button class="hamburger-btn" id="mobileMenuToggle" aria-label="Toggle navigation menu"
+          onclick="toggleMobileDrawer()">
+          <svg class="icon-svg" viewBox="0 0 24 24">
+            <line x1="3" y1="12" x2="21" y2="12" />
+            <line x1="3" y1="6" x2="21" y2="6" />
+            <line x1="3" y1="18" x2="21" y2="18" />
+          </svg>
+        </button>
+
+        <!-- Green Building Skyline Icon from screenshot -->
+        <div class="control-tower-icon-box">
+          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#10b981" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 21h18"/>
+            <path d="M5 21V7l8-4v18"/>
+            <path d="M19 21V11l-6-4"/>
+            <path d="M9 9h1"/>
+            <path d="M9 13h1"/>
+            <path d="M9 17h1"/>
+            <path d="M15 13h1"/>
+            <path d="M15 17h1"/>
+          </svg>
+        </div>
+
+        <div class="control-tower-title-box">
+          <h1 id="mainHeaderTitle">Urban Design PMIS – Admin Control Tower</h1>
+          <p id="mainHeaderSubtitle">Urban Design Project Monitoring Information System</p>
+        </div>
+      </div>
+
+      <div class="header-actions control-header-actions">
+        <!-- Last refreshed text + refresh button -->
+        <div class="refresh-status-wrap">
+          <span class="refresh-text">Last refreshed: <strong id="lastRefreshedTime">02 Nov 2026, 10:30 AM</strong></span>
+          <button type="button" class="btn-head-icon" id="btnManualRefresh" onclick="refreshAllData()" title="Refresh Dashboard Data">
+            <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24"><path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/></svg>
+          </button>
+        </div>
+
+        <!-- Quick search trigger -->
+        <button type="button" class="btn-head-icon" onclick="focusSearch()" title="Search Projects">
+          <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        </button>
+
+        <!-- Theme Toggle Button (Dark / Light) -->
+        <button type="button" class="btn-head-icon" id="btnThemeToggle" onclick="toggleTheme()" title="Toggle Dark / Light Theme">
+          <svg class="icon-svg icon-svg-sm theme-icon-moon" id="themeIconMoon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg class="icon-svg icon-svg-sm theme-icon-sun" id="themeIconSun" style="display:none;" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        </button>
+
+        <!-- Notification Bell with red alert dot -->
+        <div class="notification-bell-wrap" onclick="scrollToSection('priorityExceptionsCard')" title="6 Active Priority Exceptions">
+          <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span class="bell-red-dot"></span>
+        </div>
+
+        <!-- Admin Profile Pill from screenshot -->
+        <div class="admin-profile-pill" onclick="logout()" title="Click to logout">
+          <div class="admin-profile-avatar">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+          </div>
+          <div class="admin-profile-info">
+            <span class="admin-name" id="headerUserFullName">Admin</span>
+            <span class="admin-role-title" id="headerUserRoleTag">State PMIS Admin</span>
+          </div>
+        </div>
+
+      </div>
+    </header>
+
+    <!-- Desktop Navigation Tabs for USER Role -->
+    <nav class="app-navigation-bar" id="userNavTabs">
+      <ul class="nav-tabs-list">
+        <!-- Tab 1: Dashboard -->
+        <li class="nav-item">
+          <a class="nav-link active" data-tab-target="dashboard" onclick="switchTab('dashboard')">
+            <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24">
+              <rect x="3" y="3" width="7" height="9" />
+              <rect x="14" y="3" width="7" height="5" />
+              <rect x="14" y="12" width="7" height="9" />
+              <rect x="3" y="16" width="7" height="5" />
+            </svg>
+            Dashboard
+          </a>
+        </li>
+
+        <!-- Tab 2: Project Management with Sub-tabs -->
+        <li class="nav-item" id="navItemProjectManagement">
+          <a class="nav-link">
+            <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24">
+              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+            </svg>
+            Project Management
+            <svg class="icon-svg icon-svg-sm" style="width:10px; height:10px; margin-left:2px;" viewBox="0 0 24 24">
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+          </a>
+          <div class="nav-dropdown-menu">
+            <a class="dropdown-link" data-tab-target="project_create" onclick="switchTab('project_create')">
+              <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="10" />
+                <line x1="12" y1="8" x2="12" y2="16" />
+                <line x1="8" y1="12" x2="16" y2="12" />
+              </svg>
+              Create Project
+            </a>
+            <a class="dropdown-link" data-tab-target="project_update" onclick="switchTab('project_update')">
+              <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24">
+                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+              </svg>
+              Update Project
+            </a>
+          </div>
+        </li>
+
+        <!-- Tab 3: Master Management with Sub-tabs -->
+        <li class="nav-item" id="navItemMasterManagement">
+          <a class="nav-link">
+            <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24">
+              <line x1="4" y1="21" x2="4" y2="14" />
+              <line x1="4" y1="10" x2="4" y2="3" />
+              <line x1="12" y1="21" x2="12" y2="12" />
+              <line x1="12" y1="8" x2="12" y2="3" />
+              <line x1="20" y1="21" x2="20" y2="16" />
+              <line x1="20" y1="12" x2="20" y2="3" />
+              <line x1="1" y1="14" x2="7" y2="14" />
+              <line x1="9" y1="8" x2="15" y2="8" />
+              <line x1="17" y1="16" x2="23" y2="16" />
+            </svg>
+            Master Management
+            <svg class="icon-svg icon-svg-sm" style="width:10px; height:10px; margin-left:2px;" viewBox="0 0 24 24">
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+          </a>
+          <div class="nav-dropdown-menu">
+            <a class="dropdown-link" data-tab-target="master_types" onclick="switchTab('master_types')">
+              <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24">
+                <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
+                <line x1="7" y1="7" x2="7.01" y2="7" />
+              </svg>
+              Project Type Master
+            </a>
+            <a class="dropdown-link" data-tab-target="master_steps" onclick="switchTab('master_steps')">
+              <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24">
+                <polygon points="12 2 2 7 12 12 22 7 12 2" />
+                <polyline points="2 17 12 22 22 17" />
+                <polyline points="2 12 12 17 22 12" />
+              </svg>
+              Step Master
+            </a>
+            <a class="dropdown-link" data-tab-target="master_type_substeps" onclick="switchTab('master_type_substeps')">
+              <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24">
+                <line x1="8" y1="6" x2="21" y2="6" />
+                <line x1="8" y1="12" x2="21" y2="12" />
+                <line x1="8" y1="18" x2="21" y2="18" />
+                <line x1="3" y1="6" x2="3.01" y2="6" />
+                <line x1="3" y1="12" x2="3.01" y2="12" />
+                <line x1="3" y1="18" x2="3.01" y2="18" />
+              </svg>
+              Type-Wise Sub-steps Master
+            </a>
+            <a class="dropdown-link" data-tab-target="master_status" onclick="switchTab('master_status')">
+              <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24">
+                <line x1="18" y1="20" x2="18" y2="10" />
+                <line x1="12" y1="20" x2="12" y2="4" />
+                <line x1="6" y1="20" x2="6" y2="14" />
+              </svg>
+              Project Type Status Mapping
+            </a>
+          </div>
+        </li>
+
+        <!-- Tab 4: Logout -->
+        <li class="nav-item">
+          <a class="nav-link" onclick="logout()" style="color: #ef4444;">
+            <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+              <polyline points="16 17 21 12 16 7" />
+              <line x1="21" y1="12" x2="9" y2="12" />
+            </svg>
+            Logout
+          </a>
+        </li>
+      </ul>
+    </nav>
+
+    <!-- Mobile Drawer Overlay & Sliding Drawer -->
+    <div class="mobile-drawer-overlay" id="mobileDrawerOverlay" onclick="closeMobileDrawer()"></div>
+    <div class="mobile-drawer" id="mobileNavDrawer">
+      <div class="mobile-drawer-header">
+        <div class="mobile-drawer-title">
+          <svg class="icon-svg" viewBox="0 0 24 24">
+            <path d="M3 21h18M3 10h18M5 10v11M9 10v11M15 10v11M19 10v11M12 2l10 5H2l10-5z" />
+          </svg>
+          <span>PMIS Navigation</span>
+        </div>
+        <button class="btn-drawer-close" onclick="closeMobileDrawer()" aria-label="Close menu">
+          <svg class="icon-svg" viewBox="0 0 24 24">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="mobile-drawer-body">
+        <div class="mobile-nav-group-title">Overview</div>
+        <a class="mobile-nav-link active" data-tab-target="dashboard"
+          onclick="switchTab('dashboard'); closeMobileDrawer();">
+          <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24">
+            <rect x="3" y="3" width="7" height="9" />
+            <rect x="14" y="3" width="7" height="5" />
+            <rect x="14" y="12" width="7" height="9" />
+            <rect x="3" y="16" width="7" height="5" />
+          </svg>
+          Dashboard
+        </a>
+
+        <!-- User Specific Mobile Links -->
+        <div id="mobileUserNavGroup">
+          <div class="mobile-nav-group-title">Project Management</div>
+          <a class="mobile-nav-link" data-tab-target="project_create"
+            onclick="switchTab('project_create'); closeMobileDrawer();">
+            <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="8" x2="12" y2="16" />
+              <line x1="8" y1="12" x2="16" y2="12" />
+            </svg>
+            Create Project
+          </a>
+          <a class="mobile-nav-link" data-tab-target="project_update"
+            onclick="switchTab('project_update'); closeMobileDrawer();">
+            <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24">
+              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+            </svg>
+            Update Project
+          </a>
+
+          <div class="mobile-nav-group-title">Master Management</div>
+          <a class="mobile-nav-link" data-tab-target="master_types"
+            onclick="switchTab('master_types'); closeMobileDrawer();">
+            <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24">
+              <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
+              <line x1="7" y1="7" x2="7.01" y2="7" />
+            </svg>
+            Project Type
+          </a>
+          <a class="mobile-nav-link" data-tab-target="master_status"
+            onclick="switchTab('master_status'); closeMobileDrawer();">
+            <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24">
+              <line x1="18" y1="20" x2="18" y2="10" />
+              <line x1="12" y1="20" x2="12" y2="4" />
+              <line x1="6" y1="20" x2="6" y2="14" />
+            </svg>
+            Status Mapping
+          </a>
+        </div>
+      </div>
+
+      <div class="mobile-drawer-footer">
+        <a class="mobile-nav-link" onclick="logout(); closeMobileDrawer();" style="color: #ef4444;">
+          <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+            <polyline points="16 17 21 12 16 7" />
+            <line x1="21" y1="12" x2="9" y2="12" />
+          </svg>
+          Logout
+        </a>
+      </div>
+    </div>
+
+    <!-- Admin Sidebar + Content Layout Container -->
+    <div class="admin-layout-container">
+
+      <!-- Desktop Sidebar for ADMIN Role -->
+      <aside class="admin-sidebar" id="adminSideNav" style="display: none;">
+
+        <!-- Sidebar Navigation List (Clean Admin Menu) -->
+        <ul class="admin-sidebar-menu">
+          <li>
+            <a class="admin-sidebar-link active" data-nav="dashboard" onclick="switchTab('dashboard')">
+              <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
+              <span>Dashboard</span>
+            </a>
+          </li>
+          <li>
+            <a class="admin-sidebar-link" data-nav="reports" onclick="openExpandedTableModal()">
+              <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+              <span>Reports</span>
+              <svg class="icon-svg icon-svg-sm" style="width:11px; height:11px; margin-left:auto;" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+            </a>
+          </li>
+        </ul>
+
+        <div class="admin-sidebar-footer">
+          <button class="btn-sidebar-logout" onclick="logout()" title="Logout from System">
+            <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            <span>Logout</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- Main Application Views Container -->
+      <main class="main-wrapper">
+
+        <!-- ==================================================================
+             TAB PANE 1: DASHBOARD (Common to Admin and User)
+             ================================================================== -->
+        <div id="tabPane_dashboard" class="tab-pane active">
+
+          <!-- 1. Horizontal Control Tower Filter Bar -->
+          <section class="control-filter-strip">
+            <div class="filter-cell">
+              <label for="filterDistrict">District</label>
+              <div class="filter-select-wrap">
+                <select id="filterDistrict">
+                  <option value="ALL">All Districts</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="filter-cell">
+              <label for="filterUlb">ULB</label>
+              <div class="filter-select-wrap">
+                <select id="filterUlb">
+                  <option value="ALL">All ULBs</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="filter-cell">
+              <label for="filterProjectType">Project Type</label>
+              <div class="filter-select-wrap">
+                <select id="filterProjectType">
+                  <option value="ALL">All Project Types</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="filter-cell filter-cell-search">
+              <label for="filterProjectName">Project Name</label>
+              <div class="filter-input-wrap">
+                <svg class="input-inline-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="#94a3b8" stroke-width="2"><circle cx="11" cy="11" r="8" fill="none" stroke="#94a3b8" stroke-width="2"/><line x1="21" y1="21" x2="16.65" y2="16.65" stroke="#94a3b8" stroke-width="2"/></svg>
+                <input type="text" id="filterProjectName" placeholder="All Projects" />
+              </div>
+            </div>
+
+            <div class="filter-cell">
+              <label for="filterStatus">Status</label>
+              <div class="filter-select-wrap">
+                <select id="filterStatus">
+                  <option value="ALL">All Status</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="filter-cell filter-cell-date">
+              <label for="filterDateRange">Date Range</label>
+              <div class="filter-input-wrap">
+                <svg class="input-inline-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="#94a3b8" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2" fill="none" stroke="#94a3b8" stroke-width="2"/><line x1="16" y1="2" x2="16" y2="6" stroke="#94a3b8" stroke-width="2"/><line x1="8" y1="2" x2="8" y2="6" stroke="#94a3b8" stroke-width="2"/><line x1="3" y1="10" x2="21" y2="10" stroke="#94a3b8" stroke-width="2"/></svg>
+                <input type="text" id="filterDateRange" value="01 Apr 2026 - 02 Nov 2026" readonly />
+              </div>
+            </div>
+
+            <div class="filter-actions-group">
+              <button type="button" class="btn-control-apply" id="btnApplyFilters" onclick="triggerControlFilterApply()">
+                <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+                <span>Apply Filters</span>
+              </button>
+              <button type="button" class="btn-control-reset" id="btnResetFilters" onclick="resetDashboardFilters()">
+                <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24"><path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/></svg>
+                <span>Reset</span>
+              </button>
+            </div>
+          </section>
+
+          <!-- 2. Top 5 KPI Cards Strip (Exact 1-Row Grid) -->
+          <section class="kpi-strip-5cards" id="kpiStripSection">
+            <!-- Card 1: Total Projects -->
+            <div class="control-kpi-card" onclick="resetDashboardFilters()" title="Click to view all projects">
+              <div class="control-kpi-inner">
+                <div class="kpi-icon-square kpi-sq-blue">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#0284c7" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+                </div>
+                <div class="kpi-text-block">
+                  <div class="kpi-card-label">Total Projects</div>
+                  <div class="kpi-big-num" id="kpiTotalProjects">128</div>
+                </div>
+                <div class="kpi-trend-box trend-green" id="kpiTotalTrend">
+                  <span class="trend-icon">▲</span> +6.7% <span class="trend-sublabel">vs. last month</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Card 2: Active Projects -->
+            <div class="control-kpi-card" title="Active in-progress projects">
+              <div class="control-kpi-inner">
+                <div class="kpi-icon-square kpi-sq-green">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="#16a34a"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8" fill="#ffffff"/></svg>
+                </div>
+                <div class="kpi-text-block">
+                  <div class="kpi-card-label">Active Projects</div>
+                  <div class="kpi-big-num" id="kpiActiveProjects">74</div>
+                </div>
+                <div class="kpi-trend-box trend-green" id="kpiActiveTrend">
+                  <span class="trend-icon">▲</span> +9.0% <span class="trend-sublabel">vs. last month</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Card 3: Completed Projects -->
+            <div class="control-kpi-card" title="Completed projects">
+              <div class="control-kpi-inner">
+                <div class="kpi-icon-square kpi-sq-green">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#16a34a" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                </div>
+                <div class="kpi-text-block">
+                  <div class="kpi-card-label">Completed Projects</div>
+                  <div class="kpi-big-num" id="kpiCompletedProjects">31</div>
+                </div>
+                <div class="kpi-trend-box trend-green" id="kpiCompletedTrend">
+                  <span class="trend-icon">▲</span> +14.8% <span class="trend-sublabel">vs. last month</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Card 4: Delayed / Blocked -->
+            <div class="control-kpi-card" title="Delayed or blocked projects">
+              <div class="control-kpi-inner">
+                <div class="kpi-icon-square kpi-sq-red">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="#dc2626"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12" stroke="#ffffff" stroke-width="2"/><circle cx="12" cy="16" r="1" fill="#ffffff"/></svg>
+                </div>
+                <div class="kpi-text-block">
+                  <div class="kpi-card-label">Delayed / Blocked</div>
+                  <div class="kpi-big-num" id="kpiDelayedProjects">18</div>
+                </div>
+                <div class="kpi-trend-box trend-red" id="kpiDelayedTrend">
+                  <span class="trend-icon">▲</span> +12.5% <span class="trend-sublabel">vs. last month</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Card 5: DPR Approval Pending -->
+            <div class="control-kpi-card" title="DPR Approval Pending">
+              <div class="control-kpi-inner">
+                <div class="kpi-icon-square kpi-sq-blue">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#2563eb" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                </div>
+                <div class="kpi-text-block">
+                  <div class="kpi-card-label">DPR Approval Pending</div>
+                  <div class="kpi-big-num" id="kpiDprPending">22</div>
+                </div>
+                <div class="kpi-trend-box trend-green" id="kpiDprTrend">
+                  <span class="trend-icon">▼</span> -4.3% <span class="trend-sublabel">vs. last month</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 2B. Financial Progress Card (5 Card-Based KPIs with Month Filter) -->
+          <section class="financial-progress-panel-card" id="financialKpiSection">
+            <div class="financial-panel-header">
+              <div class="financial-title-group">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#0b4ea2" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v12M17 10H9.5a2.5 2.5 0 0 0 0 5H15a2.5 2.5 0 0 1 0 5H7"/></svg>
+                <span class="financial-card-title">Financial Progress</span>
+              </div>
+              <div class="financial-filter-box">
+                <label for="financialMonthFilter">Month Filter:</label>
+                <div class="filter-select-wrap">
+                  <select id="financialMonthFilter" onchange="onFinancialMonthChange()">
+                    <option value="ALL">All Months</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="financial-kpi-grid">
+              <!-- KPI 1 -->
+              <div class="fin-kpi-card">
+                <div class="fin-kpi-label">Completed Project's DPR Cost</div>
+                <div class="fin-kpi-val" id="finKpiDprCost">₹ 945.40</div>
+              </div>
+              <!-- KPI 2 -->
+              <div class="fin-kpi-card">
+                <div class="fin-kpi-label">Billing Cost</div>
+                <div class="fin-kpi-val" id="finKpiBillingCost">₹ 756.32</div>
+              </div>
+              <!-- KPI 3 -->
+              <div class="fin-kpi-card">
+                <div class="fin-kpi-label">Bill Claimed</div>
+                <div class="fin-kpi-val" id="finKpiBillClaimed">₹ 45.92</div>
+              </div>
+              <!-- KPI 4 -->
+              <div class="fin-kpi-card">
+                <div class="fin-kpi-label">Received from ULB</div>
+                <div class="fin-kpi-val" id="finKpiReceivedUlb">₹ 38.12</div>
+              </div>
+              <!-- KPI 5 -->
+              <div class="fin-kpi-card fin-kpi-card-highlight">
+                <div class="fin-kpi-label">Balance Amount</div>
+                <div class="fin-kpi-val val-balance" id="finKpiBalance">₹ 710.40</div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 3. Project Lifecycle Ribbon Card (7 Major Steps Carrying 100%) -->
+          <section class="lifecycle-panel-card" id="lifecycleRibbonSection">
+            <div class="lifecycle-card-top">
+              <div class="lifecycle-title-group">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#0b4ea2" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+                <span class="lifecycle-card-title">Project Lifecycle</span>
+                
+              </div>
+              <button type="button" class="btn-substep-expand" onclick="openSubstepsModal()" title="View full 18 sub-steps breakdown">
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="#0b4ea2" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><path d="M9 12h6"/><path d="M9 16h6"/></svg>
+                <span>View 18 Sub-steps</span>
+              </button>
+            </div>
+
+            <div class="chevron-pipeline-track chevron-track-7steps">
+              <!-- Step 1: Feasibility & Concept Design (20%) -->
+              <div class="chevron-stage-box" data-stage="A" onclick="openSubstepDetailsForStep('A')" title="Step 1: Feasibility & Concept (20%) - 4 Sub-steps">
+                <div class="stage-icon-wrap">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#475569" stroke-width="2"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
+                </div>
+                <div class="stage-text-block">
+                  <span class="stage-step-tag">Step 1 &bull; 20%</span>
+                  <span class="stage-label">Concept /<br/>Design</span>
+                  <span class="stage-count-val" id="lcStageA">18</span>
+                </div>
+              </div>
+
+              <!-- Step 2: DPR & Detailed Estimation (20%) -->
+              <div class="chevron-stage-box" data-stage="B" onclick="openSubstepDetailsForStep('B')" title="Step 2: DPR & Detailed Estimation (20%) - 3 Sub-steps">
+                <div class="stage-icon-wrap">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#475569" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="16" y1="14" x2="16" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/></svg>
+                </div>
+                <div class="stage-text-block">
+                  <span class="stage-step-tag">Step 2 &bull; 20%</span>
+                  <span class="stage-label">DPR &amp;<br/>Estimation</span>
+                  <span class="stage-count-val" id="lcStageB">21</span>
+                </div>
+              </div>
+
+              <!-- Step 3: Statutory Approvals & Clearances (10%) -->
+              <div class="chevron-stage-box" data-stage="C" onclick="openSubstepDetailsForStep('C')" title="Step 3: Statutory Approvals (10%) - 2 Sub-steps">
+                <div class="stage-icon-wrap">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#475569" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                </div>
+                <div class="stage-text-block">
+                  <span class="stage-step-tag">Step 3 &bull; 10%</span>
+                  <span class="stage-label">Statutory<br/>Clearances</span>
+                  <span class="stage-count-val" id="lcStageC">14</span>
+                </div>
+              </div>
+
+              <!-- Step 4: Technical & Admin Sanction (10%) -->
+              <div class="chevron-stage-box" data-stage="D" onclick="openSubstepDetailsForStep('D')" title="Step 4: TS & AS Sanction (10%) - 2 Sub-steps">
+                <div class="stage-icon-wrap">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#475569" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                </div>
+                <div class="stage-text-block">
+                  <span class="stage-step-tag">Step 4 &bull; 10%</span>
+                  <span class="stage-label">TS &amp; AS<br/>Sanction</span>
+                  <span class="stage-count-val" id="lcStageD">22</span>
+                </div>
+              </div>
+
+              <!-- Step 5: Tendering & Award (10%) -->
+              <div class="chevron-stage-box" data-stage="E" onclick="openSubstepDetailsForStep('E')" title="Step 5: Tendering & Award (10%) - 2 Sub-steps">
+                <div class="stage-icon-wrap">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#475569" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+                </div>
+                <div class="stage-text-block">
+                  <span class="stage-step-tag">Step 5 &bull; 10%</span>
+                  <span class="stage-label">Tendering &amp;<br/>Award</span>
+                  <span class="stage-count-val" id="lcStageE">12</span>
+                </div>
+              </div>
+
+              <!-- Step 6: Civil Construction & Site Execution (20%) -->
+              <div class="chevron-stage-box" data-stage="F" onclick="openSubstepDetailsForStep('F')" title="Step 6: Civil Construction (20%) - 3 Sub-steps">
+                <div class="stage-icon-wrap">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#475569" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+                </div>
+                <div class="stage-text-block">
+                  <span class="stage-step-tag">Step 6 &bull; 20%</span>
+                  <span class="stage-label">Site<br/>Execution</span>
+                  <span class="stage-count-val" id="lcStageF">15</span>
+                </div>
+              </div>
+
+              <!-- Step 7: Commissioning & Handover (10%) -->
+              <div class="chevron-stage-box stage-approved-highlight" data-stage="G" onclick="openSubstepDetailsForStep('G')" title="Step 7: Commissioning (10%) - 2 Sub-steps">
+                <div class="stage-icon-wrap">
+                  <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#16a34a" stroke-width="2.5"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></svg>
+                </div>
+                <div class="stage-text-block">
+                  <span class="stage-step-tag val-green">Step 7 &bull; 10%</span>
+                  <span class="stage-label">Commissioned</span>
+                  <span class="stage-count-val val-green" id="lcStageG">26</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 3B. Progress Monitoring Analytics Row (Interactive Radial Gauge + Line Tracking) -->
+          <section class="progress-monitoring-row">
+            <!-- Left: Physical Progress Radial Gauge -->
+            <div class="control-card progress-gauge-card">
+              <div class="control-card-header">
+                <div class="card-title-group">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#0b4ea2" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+                  <span class="card-title">Physical Progress Monitoring</span>
+                </div>
+                <span class="card-sub-tag">Weighted Process Flow</span>
+              </div>
+              <div class="gauge-card-body">
+                <div class="gauge-canvas-wrapper">
+                  <canvas id="progressGaugeCanvas"></canvas>
+                  <div class="gauge-center-badge">
+                    <span class="gauge-pct-val" id="gaugeProgressVal">57.4%</span>
+                    <span class="gauge-pct-label">AVG. PROGRESS</span>
+                  </div>
+                </div>
+                <div class="gauge-legend-list">
+                  <div class="gauge-legend-item">
+                    <span class="g-dot bg-status-green"></span>
+                    <span class="g-name">Completed (100% wt):</span>
+                    <strong class="g-cnt" id="gaugeCntCompleted">26</strong>
+                  </div>
+                  <div class="gauge-legend-item">
+                    <span class="g-dot bg-status-blue"></span>
+                    <span class="g-name">Advanced Phase (70-99% wt):</span>
+                    <strong class="g-cnt" id="gaugeCntAdvanced">15</strong>
+                  </div>
+                  <div class="gauge-legend-item">
+                    <span class="g-dot bg-status-teal"></span>
+                    <span class="g-name">Mid-Stage Execution (30-69% wt):</span>
+                    <strong class="g-cnt" id="gaugeCntMid">69</strong>
+                  </div>
+                  <div class="gauge-legend-item">
+                    <span class="g-dot bg-status-amber"></span>
+                    <span class="g-name">Early Initiation (1-29% wt):</span>
+                    <strong class="g-cnt" id="gaugeCntEarly">18</strong>
+                  </div>
+                  <div class="gauge-legend-item">
+                    <span class="g-dot bg-status-gray"></span>
+                    <span class="g-name">Not Started (0% wt):</span>
+                    <strong class="g-cnt" id="gaugeCntNotStarted">0</strong>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: Project Progress Tracking (Target vs Actual S-Curve) -->
+            <div class="control-card progress-tracking-card">
+              <div class="control-card-header">
+                <div class="card-title-group">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#0b4ea2" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                  <span class="card-title">Project Progress Tracking</span>
+                </div>
+                <div class="tracking-legend-inline">
+                  <span class="track-legend-item"><span class="track-line-target"></span> Target S-Curve</span>
+                  <span class="track-legend-item"><span class="track-line-actual"></span> Actual Progress</span>
+                </div>
+              </div>
+              <div class="tracking-chart-body">
+                <canvas id="progressTrackingChartCanvas"></canvas>
+              </div>
+            </div>
+          </section>
+
+          <!-- 4. Middle 3-Card Row (District Map + Horizontal Bar Chart + Priority Exceptions) -->
+          <section class="control-middle-row">
+            
+            <!-- Card 1: District Status Map -->
+            <div class="control-card map-panel-card" id="districtMapCard">
+              <div class="control-card-header">
+                <div class="card-title-group">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#0b4ea2" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                  <span class="card-title">District Status Map</span>
+                </div>
+                <button class="btn-card-action btn-card-primary" onclick="openExpandedMapModal()" title="Expand map into larger view">
+                  <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+                  View
+                </button>
+              </div>
+
+              <div class="map-and-legend-split">
+                <!-- Leaflet Vector Map Canvas -->
+                <div class="map-body-container">
+                  <div id="odishaMap" class="map-container"></div>
+                </div>
+
+                <!-- Custom Right Legend Box -->
+                <div class="map-custom-legend-card">
+                  <div class="legend-box-title">Project Status<br/><span style="font-weight:normal; font-size:10px; color:#64748b;">(by District)</span></div>
+                  <div class="legend-row">
+                    <span class="legend-color-indicator bg-status-green"></span>
+                    <span class="legend-row-label">Completed<br/><small class="dist-count-sub">(12 Districts)</small></span>
+                  </div>
+                  <div class="legend-row">
+                    <span class="legend-color-indicator bg-status-blue"></span>
+                    <span class="legend-row-label">In Progress /<br/>Near Completion<br/><small class="dist-count-sub">(15 Districts)</small></span>
+                  </div>
+                  <div class="legend-row">
+                    <span class="legend-color-indicator bg-status-red"></span>
+                    <span class="legend-row-label">Not Started /<br/>Delayed<br/><small class="dist-count-sub">(4 Districts)</small></span>
+                  </div>
+                  <div class="legend-row">
+                    <span class="legend-color-indicator bg-status-gray"></span>
+                    <span class="legend-row-label">No Projects<br/><small class="dist-count-sub">(1 District)</small></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Card 2: Projects by District (Horizontal Bar Chart) -->
+            <div class="control-card bar-chart-panel-card">
+              <div class="control-card-header">
+                <div class="card-title-group">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#0b4ea2" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                  <span class="card-title">Projects by District</span>
+                </div>
+              </div>
+              <div class="barchart-body-wrap">
+                <canvas id="districtBarChartCanvas"></canvas>
+              </div>
+            </div>
+
+            <!-- Card 3: Priority Exceptions -->
+            <div class="control-card exceptions-panel-card" id="priorityExceptionsCard">
+              <div class="control-card-header">
+                <div class="card-title-group">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#dc2626" stroke-width="2"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                  <span class="card-title">Priority Exceptions</span>
+                </div>
+              </div>
+
+              <div class="exceptions-table-wrapper">
+                <table class="control-table exceptions-table">
+                  <thead>
+                    <tr>
+                      <th style="width: 20px;">#</th>
+                      <th>District</th>
+                      <th>ULB</th>
+                      <th>Project</th>
+                      <th>Current Stage</th>
+                      <th>Issue</th>
+                      <th>Owner</th>
+                      <th>Due Date</th>
+                      <th>Priority</th>
+                    </tr>
+                  </thead>
+                  <tbody id="priorityExceptionsTableBody">
+                    <tr>
+                      <td>1</td>
+                      <td>Cuttack</td>
+                      <td>Cuttack MC</td>
+                      <td class="proj-name-cell">Town Hall Renovation</td>
+                      <td><span class="stage-badge badge-submitted">DPR Submitted</span></td>
+                      <td class="issue-cell">DPR revision (structural comments)</td>
+                      <td>EE (UD)</td>
+                      <td>10 Nov 2026</td>
+                      <td><span class="prio-pill prio-high">High</span></td>
+                    </tr>
+                    <tr>
+                      <td>2</td>
+                      <td>Puri</td>
+                      <td>Puri MC</td>
+                      <td class="proj-name-cell">Park Development (Sea Beach)</td>
+                      <td><span class="stage-badge badge-pending">Approval Pending</span></td>
+                      <td class="issue-cell">Environment clearance awaited</td>
+                      <td>SE (UD)</td>
+                      <td>15 Nov 2026</td>
+                      <td><span class="prio-pill prio-high">High</span></td>
+                    </tr>
+                    <tr>
+                      <td>3</td>
+                      <td>Bhubaneswar</td>
+                      <td>BMC</td>
+                      <td class="proj-name-cell">Auditorium &amp; Cultural Centre</td>
+                      <td><span class="stage-badge badge-cost">Cost Estimation</span></td>
+                      <td class="issue-cell">Cost estimate exceeds the DPR by 12%</td>
+                      <td>PMU</td>
+                      <td>20 Nov 2026</td>
+                      <td><span class="prio-pill prio-med">Medium</span></td>
+                    </tr>
+                    <tr>
+                      <td>4</td>
+                      <td>Sambalpur</td>
+                      <td>Sambalpur MC</td>
+                      <td class="proj-name-cell">Pond Rejuvenation (Khetrajpur)</td>
+                      <td><span class="stage-badge badge-review">Structural Review</span></td>
+                      <td class="issue-cell">Technical design modification required</td>
+                      <td>AE (UD)</td>
+                      <td>18 Nov 2026</td>
+                      <td><span class="prio-pill prio-med">Medium</span></td>
+                    </tr>
+                    <tr>
+                      <td>5</td>
+                      <td>Rourkela</td>
+                      <td>Rourkela MC</td>
+                      <td class="proj-name-cell">Market Complex (Zone-II)</td>
+                      <td><span class="stage-badge badge-submitted">DPR Submitted</span></td>
+                      <td class="issue-cell">Land handover pending from ULB</td>
+                      <td>EE (UD)</td>
+                      <td>25 Nov 2026</td>
+                      <td><span class="prio-pill prio-high">High</span></td>
+                    </tr>
+                    <tr>
+                      <td>6</td>
+                      <td>Balasore</td>
+                      <td>Balasore MC</td>
+                      <td class="proj-name-cell">Bus Stand Modernization</td>
+                      <td><span class="stage-badge badge-pending">Approval Pending</span></td>
+                      <td class="issue-cell">Traffic NOC pending</td>
+                      <td>SE (UD)</td>
+                      <td>22 Nov 2026</td>
+                      <td><span class="prio-pill prio-low">Low</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- 5. Bottom Card: Project Register Table -->
+          <section class="control-card project-register-panel-card" id="projectRegisterCard">
+            <div class="control-card-header">
+              <div class="card-title-group">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#0b4ea2" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                <span class="card-title">Project Register</span>
+                <span class="record-count-badge" id="dashboardTableCountBadge">128 Records</span>
+              </div>
+
+              <div class="card-action-btns">
+                <button class="btn-card-action" onclick="exportReportToExcel()" title="Export filtered records to Excel spreadsheet">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#16a34a" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>
+                  <span>Export Excel</span>
+                </button>
+                <button class="btn-card-action" onclick="exportReportToPdf()" title="Export formatted PDF report">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#2563eb" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                  <span>Export PDF</span>
+                </button>
+                <button class="btn-card-action btn-card-royal-blue" onclick="openExpandedTableModal()" title="View full report">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#ffffff" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                  <span>View Full Report</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="table-responsive-wrapper">
+              <table class="pmis-table project-register-table" id="dashboardTable">
+                <thead>
+                  <tr>
+                    <th style="width: 38px;">#</th>
+                    <th>District</th>
+                    <th>ULB</th>
+                    <th>Project Name</th>
+                    <th>Project Type</th>
+                    <th>Current Status</th>
+                    <th>Timeline</th>
+                    <th>Remarks</th>
+                  </tr>
+                </thead>
+                <tbody id="dashboardTableBody">
+                  <tr>
+                    <td colspan="8" style="text-align: center; padding: 24px; color: #64748b;">
+                      Loading project register...
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+        </div>
+
+        <!-- ==================================================================
+             TAB PANE 2: PROJECT MANAGEMENT > CREATE PROJECT (User Page)
+             ================================================================== -->
+        <div id="tabPane_project_create" class="tab-pane">
+          <div class="form-card-container">
+            <div class="form-header-banner">
+              <h2>
+                <svg class="icon-svg" viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="10" />
+                  <line x1="12" y1="8" x2="12" y2="16" />
+                  <line x1="8" y1="12" x2="16" y2="12" />
+                </svg>
+                Create New Urban Design Project
+              </h2>
+              <p>Add an ongoing or new project with designated Odisha District, ULB, Type, and Status</p>
+            </div>
+
+            <form id="createProjectForm" class="project-form-body">
+
+              <!-- Row 1: District and Cascading ULB -->
+              <div class="form-row-2">
+                <div class="form-field-group">
+                  <label for="createProjectDistrict">
+                    Choose The District <span class="required-star">*</span>
+                  </label>
+                  <select id="createProjectDistrict" required>
+                    <option value="">-- Choose District --</option>
+                  </select>
+                </div>
+
+                <div class="form-field-group">
+                  <label for="createProjectUlbSelect">
+                    Choose The ULB Name <span class="required-star">*</span>
+                  </label>
+                  <select id="createProjectUlbSelect" required disabled>
+                    <option value="">-- Select District First --</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Row 2: Name of the Project -->
+              <div class="form-field-group" style="margin-bottom: 18px;">
+                <label for="createProjectName">
+                  Name of the Project <span class="required-star">*</span>
+                </label>
+                <input type="text" id="createProjectName" placeholder="Enter official project title..." required />
+              </div>
+
+              <!-- Row 3: Type of Project & Dynamic Current Status -->
+              <div class="form-row-2">
+                <div class="form-field-group">
+                  <label for="createProjectTypeSelect">
+                    Type of the Project <span class="required-star">*</span>
+                  </label>
+                  <select id="createProjectTypeSelect" required>
+                    <option value="">Loading project types...</option>
+                  </select>
+                </div>
+
+                <div class="form-field-group">
+                  <label for="createProjectStatusSelect">
+                    Current Status <span class="required-star">*</span>
+                  </label>
+                  <select id="createProjectStatusSelect" required>
+                    <option value="">Select Project Type first...</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Row 4: Timeline & Remarks -->
+              <div class="form-row-2">
+                <div class="form-field-group">
+                  <label for="createProjectTimeline">Timeline</label>
+                  <input type="text" id="createProjectTimeline" placeholder="e.g. Mar 2026 - Dec 2026" />
+                </div>
+
+                <div class="form-field-group">
+                  <label for="createProjectRemarks">Remarks</label>
+                  <textarea id="createProjectRemarks"
+                    placeholder="Enter project scope, milestones, or progress notes..."></textarea>
+                </div>
+              </div>
+
+              <!-- 7-Step & 18-Sub-step Interactive Lifecycle Checklist -->
+              <div class="lifecycle-form-checklist-card">
+                <div class="checklist-header-strip">
+                  <div class="chk-header-title">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#0b4ea2" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+                    <span>Project Lifecycle Progress (7 Major Steps &bull; 18 Sub-steps)</span>
+                  </div>
+                  <div class="chk-live-progress-badge">
+                    <span class="chk-prog-label">Physical Progress:</span>
+                    <strong class="chk-prog-pct" id="createProjectLiveProgress">0.0%</strong>
+                  </div>
+                </div>
+
+                <div class="progress-bar-track-wrap">
+                  <div class="progress-bar-fill-bar" id="createProjectProgressBar" style="width: 0%;"></div>
+                </div>
+                <div style="font-size: 11px; color: #64748b; margin-top: 4px; margin-bottom: 12px;">
+                  Check off the sub-steps completed so far. Overall physical progress calculates dynamically from step weightages.
+                </div>
+
+                <input type="hidden" id="createProjectCompletedSubsteps" value="" />
+                <div class="substeps-accordion-container" id="createProjectSubstepsContainer">
+                  <!-- Populated dynamically via JS -->
+                </div>
+              </div>
+
+              <!-- Row 5: Financial Progress (Manual DPR Cost, Billing %, Bill Claimed, Received from ULB) -->
+              <div
+                style="margin: 16px 0 6px; padding: 14px 16px; background: #f8fafc; border: 1px solid var(--border-color); border-radius: 8px;">
+                <div
+                  style="font-size: 13px; font-weight: 700; color: var(--gov-navy); margin-bottom: 2px; display: flex; align-items: center; gap: 6px;">
+                  <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="10" />
+                    <path d="M12 6v12M17 10H9.5a2.5 2.5 0 0 0 0 5H15a2.5 2.5 0 0 1 0 5H7" />
+                  </svg>
+                  Financial Progress Details (Manual Entry - Amounts in ₹ Lakhs)
+                </div>
+                <div style="font-size: 11.5px; color: var(--text-muted); margin-bottom: 12px;">
+                  Record DPR baseline and billing progress (e.g. 2450.00 Lakhs = ₹ 24.50 Cr)
+                </div>
+                <div class="form-row-2">
+                  <div class="form-field-group">
+                    <label for="createProjectDprCost">Completed Project's DPR Cost (X)</label>
+                    <input type="number" step="0.01" id="createProjectDprCost" placeholder="e.g. 1500.00 (in Lakhs)"
+                      value="0" />
+                  </div>
+                  <div class="form-field-group">
+                    <label for="createProjectBillingPct">Billing % as per DPR terms (%)</label>
+                    <input type="number" step="0.1" min="1" max="100" id="createProjectBillingPct"
+                      placeholder="e.g. 80.0" value="80" />
+                  </div>
+                </div>
+                <div class="form-row-2" style="margin-top: 10px;">
+                  <div class="form-field-group">
+                    <label for="createProjectBillClaimed">Bill Claimed (Auto marked / entered by User)</label>
+                    <input type="number" step="0.01" id="createProjectBillClaimed" placeholder="e.g. 1200.00 (in Lakhs)"
+                      value="0" />
+                  </div>
+                  <div class="form-field-group">
+                    <label for="createProjectReceivedUlb">Received from ULB (Actual Received manual entry)</label>
+                    <input type="number" step="0.01" id="createProjectReceivedUlb" placeholder="e.g. 1050.00 (in Lakhs)"
+                      value="0" />
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-actions-bar">
+                <button type="button" class="btn-secondary" onclick="switchTab('dashboard')">
+                  Cancel
+                </button>
+                <button type="submit" class="btn-primary" id="btnSubmitCreateProject">
+                  <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24">
+                    <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+                    <polyline points="17 21 17 13 7 13 7 21" />
+                    <polyline points="7 3 7 8 15 8" />
+                  </svg>
+                  Create Project
+                </button>
+              </div>
+
+            </form>
+          </div>
+        </div>
+
+        <!-- ==================================================================
+             TAB PANE 3: PROJECT MANAGEMENT > UPDATE PROJECT (User Page)
+             ================================================================== -->
+        <div id="tabPane_project_update" class="tab-pane">
+          <div class="content-card">
+            <div class="card-header">
+              <div class="card-title-group">
+                <span class="card-title">Update Project Registry</span>
+              </div>
+            </div>
+
+            <!-- Filters & Search Toolbar -->
+            <div
+              style="padding: 12px 18px; background: #fafcff; border-bottom: 1px solid var(--border-color); display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;">
+              <div style="display: flex; gap: 8px; flex-wrap: wrap; flex: 1;">
+                <input type="text" id="updateSearchInput" placeholder="Search by name, district, ULB..."
+                  style="min-width: 240px; padding: 8px 12px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 13px;" />
+                <select id="updateFilterDistrict"
+                  style="padding: 8px 12px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 13px;">
+                  <option value="ALL">All Districts</option>
+                </select>
+                <select id="updateFilterUlb"
+                  style="padding: 8px 12px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 13px;">
+                  <option value="ALL">All ULBs</option>
+                </select>
+                <select id="updateFilterType"
+                  style="padding: 8px 12px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 13px;">
+                  <option value="ALL">All Project Types</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Tabular Format -->
+            <div class="table-responsive-wrapper">
+              <table class="pmis-table">
+                <thead>
+                  <tr>
+                    <th style="width: 50px;">Sl. No</th>
+                    <th>District Name</th>
+                    <th>ULB Name</th>
+                    <th>Name of the Project</th>
+                    <th>Type of the Project</th>
+                    <th>Current Status</th>
+                    <th>Timeline</th>
+                    <th>Remarks</th>
+                    <th style="text-align: center; width: 140px;">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="updateProjectsTableBody">
+                  <tr>
+                    <td colspan="9" style="text-align: center; padding: 24px; color: #64748b;">
+                      Loading projects...
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- ==================================================================
+             TAB PANE 4: MASTER MANAGEMENT > PROJECT TYPE (User Page)
+             ================================================================== -->
+        <div id="tabPane_master_types" class="tab-pane">
+          <div
+            style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; align-items: start;">
+
+            <!-- Left: Add New Project Type Form -->
+            <div class="content-card">
+              <div class="card-header">
+                <span class="card-title">Add Project Type</span>
+              </div>
+              <form id="createProjectTypeForm" style="padding: 18px;">
+                <div class="form-field-group" style="margin-bottom: 14px;">
+                  <label for="newProjectTypeName">Project Type Name <span class="required-star">*</span></label>
+                  <input type="text" id="newProjectTypeName" placeholder="e.g. Structural, Pond / Water Bodies"
+                    required />
+                </div>
+                <div class="form-field-group" style="margin-bottom: 18px;">
+                  <label for="newProjectTypeDesc">Description</label>
+                  <textarea id="newProjectTypeDesc" placeholder="Scope and classification details..."></textarea>
+                </div>
+                <button type="submit" class="btn-primary" style="width: 100%;">
+                  <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="10" />
+                    <line x1="12" y1="8" x2="12" y2="16" />
+                    <line x1="8" y1="12" x2="16" y2="12" />
+                  </svg>
+                  Add Project Type
+                </button>
+              </form>
+            </div>
+
+            <!-- Right: Existing Project Types List -->
+            <div class="content-card">
+              <div class="card-header">
+                <span class="card-title">Configured Project Types</span>
+              </div>
+              <div id="projectTypesListContainer" class="table-responsive-wrapper">
+                <!-- Dynamically loaded table -->
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- ==================================================================
+             TAB PANE 5: MASTER MANAGEMENT > PROJECT TYPE STATUS MAPPING (User Page)
+             ================================================================== -->
+        <div id="tabPane_master_status" class="tab-pane">
+          <div class="content-card" style="margin-bottom: 20px;">
+            <div class="card-header">
+              <span class="card-title">Project Type Status Mapping</span>
+            </div>
+            <div style="padding: 16px 20px; background: #fafcff; border-bottom: 1px solid var(--border-color);">
+              <label for="mappingProjectTypeSelect"
+                style="display: block; font-weight: 700; font-size: 13px; color: var(--gov-navy); margin-bottom: 6px;">
+                Choose The Type of Project:
+              </label>
+              <select id="mappingProjectTypeSelect"
+                style="max-width: 380px; padding: 9px 12px; border: 1.5px solid var(--border-color); border-radius: 6px; font-size: 13.5px; font-weight: 600;">
+                <option value="">Loading project types...</option>
+              </select>
+            </div>
+
+            <!-- Status Mapping Registry Table -->
+            <div id="statusMappingListContainer" class="table-responsive-wrapper" style="padding: 14px;">
+              <!-- Dynamically loaded table -->
+            </div>
+          </div>
+
+          <!-- Add New Status under Chosen Type Form -->
+          <div class="content-card" style="max-width: 680px;">
+            <div class="card-header">
+              <span class="card-title">Add / Map New Status Under Selected Project Type</span>
+            </div>
+            <form id="createStatusMappingForm" style="padding: 18px;">
+              <div class="form-row-2">
+                <div class="form-field-group">
+                  <label for="newStatusName">Status Name <span class="required-star">*</span></label>
+                  <input type="text" id="newStatusName" placeholder="e.g. Dewatering & Desiltation" required />
+                </div>
+                <div class="form-field-group">
+                  <label for="newStatusCategory">Status Category <span class="required-star">*</span></label>
+                  <select id="newStatusCategory" required>
+                    <option value="IN_PROGRESS">In-Progress / Near Completion (Blue Map Color)</option>
+                    <option value="COMPLETED">Completed (Green Map Color)</option>
+                    <option value="DELAYED">Delayed (Red Map Color)</option>
+                    <option value="NOT_STARTED">Not Started (Red Map Color)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-row-2">
+                <div class="form-field-group">
+                  <label for="newStatusWeightage">Process Flow Weightage (%) <span
+                      class="required-star">*</span></label>
+                  <input type="number" id="newStatusWeightage" min="0" max="100" value="50"
+                    placeholder="e.g. 50 (Progress weight %)" required />
+                  <span style="font-size: 10px; color: var(--text-muted); margin-top: 2px;">
+                    Progress contribution for this milestone phase (0 - 100%)
+                  </span>
+                </div>
+                <div class="form-field-group">
+                  <label for="newStatusOrder">Display Order</label>
+                  <input type="number" id="newStatusOrder" value="1" min="1" max="99" />
+                </div>
+              </div>
+              <button type="submit" class="btn-primary" style="margin-top: 8px;">
+                <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="10" />
+                  <line x1="12" y1="8" x2="12" y2="16" />
+                  <line x1="8" y1="12" x2="16" y2="12" />
+                </svg>
+                Add Status Mapping
+              </button>
+            </form>
+          </div>
+        </div>
+
+
+        <!-- ==================================================================
+             TAB PANE 5: MASTER MANAGEMENT > STEP MASTER (User Page)
+             ================================================================== -->
+        <div id="tabPane_master_steps" class="tab-pane">
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; align-items: start;">
+
+            <!-- Left: Add New Major Step Form -->
+            <div class="content-card">
+              <div class="card-header">
+                <span class="card-title">Add / Configure Major Step</span>
+              </div>
+              <form id="createLifecycleStepForm" onsubmit="handleCreateLifecycleStep(event)" style="padding: 18px;">
+                <div class="form-row-2">
+                  <div class="form-field-group" style="margin-bottom: 12px;">
+                    <label for="newStepCode">Step Code <span class="required-star">*</span></label>
+                    <input type="text" id="newStepCode" placeholder="e.g. H" maxlength="5" required />
+                  </div>
+                  <div class="form-field-group" style="margin-bottom: 12px;">
+                    <label for="newStepNo">Step Number <span class="required-star">*</span></label>
+                    <input type="number" id="newStepNo" min="1" max="20" value="8" required />
+                  </div>
+                </div>
+                <div class="form-field-group" style="margin-bottom: 14px;">
+                  <label for="newStepName">Major Step Name <span class="required-star">*</span></label>
+                  <input type="text" id="newStepName" placeholder="e.g. Post-Handover Operation & Maintenance" required />
+                </div>
+                <div class="form-row-2">
+                  <div class="form-field-group" style="margin-bottom: 18px;">
+                    <label for="newStepWeight">Step Weight (%) <span class="required-star">*</span></label>
+                    <input type="number" step="0.1" min="1" max="100" id="newStepWeight" placeholder="e.g. 10.0" value="10.0" required />
+                  </div>
+                  <div class="form-field-group" style="margin-bottom: 18px;">
+                    <label for="newStepOrder">Display Order</label>
+                    <input type="number" id="newStepOrder" value="8" min="1" max="99" />
+                  </div>
+                </div>
+                <button type="submit" class="btn-primary" style="width: 100%;">
+                  <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+                  Save Major Step
+                </button>
+              </form>
+            </div>
+
+            <!-- Right: Configured Major Steps List with Balance Indicator -->
+            <div class="content-card">
+              <div class="card-header" style="display:flex; justify-content:space-between; align-items:center;">
+                <span class="card-title">Major Steps Master (100% Total Project Weight)</span>
+                <span id="stepMasterTotalWeightBadge" style="font-size:12px; font-weight:700; padding:3px 10px; border-radius:12px; background:#ecfdf5; color:#065f46; border:1px solid #a7f3d0;">
+                  Total: 100.0%
+                </span>
+              </div>
+              <div id="stepsMasterListContainer" class="table-responsive-wrapper" style="padding: 10px 14px;">
+                <!-- Dynamically loaded table -->
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- ==================================================================
+             TAB PANE 6: MASTER MANAGEMENT > TYPE-WISE SUB-STEPS MASTER (User Page)
+             ================================================================== -->
+        <div id="tabPane_master_type_substeps" class="tab-pane">
+          <div class="content-card" style="margin-bottom: 20px;">
+            <div class="card-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+              <div style="display:flex; align-items:center; gap:8px;">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#0052cc" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                <span class="card-title">Type-Wise Sub-steps Master & Weightage Grouping</span>
+              </div>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <button type="button" class="btn-action-edit" onclick="handleResetTypeSubstepsToDefault()" title="Reset sub-steps for this project type to standard 18 sub-steps template" style="padding: 5px 12px; font-size:12px;">
+                  Reset to Standard Template
+                </button>
+              </div>
+            </div>
+            
+            <!-- Type Selector Strip with Live Validation Status -->
+            <div style="padding: 14px 18px; background: #fafcff; border-bottom: 1px solid var(--border-color); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+              <div style="display:flex; align-items:center; gap:10px; flex:1; min-width:280px;">
+                <label for="substepMasterProjectTypeSelect" style="font-weight: 700; font-size: 13px; color: var(--gov-navy); white-space:nowrap;">
+                  Choose Project Type:
+                </label>
+                <select id="substepMasterProjectTypeSelect" onchange="loadTypeSubstepsForSelectedType(this.value)" style="flex:1; max-width: 360px; padding: 7px 12px; border: 1.5px solid var(--border-color); border-radius: 6px; font-size: 13px; font-weight: 600;">
+                  <option value="">Loading project types...</option>
+                </select>
+              </div>
+              <div id="substepTypeBalanceSummary" style="display:flex; align-items:center; gap:10px;">
+                <!-- Summary badge -->
+              </div>
+            </div>
+
+            <!-- Grouped Steps & Sub-steps Accordion Container -->
+            <div id="typeSubstepsGroupingContainer" style="padding: 16px 18px;">
+              <!-- Dynamically populated grouped steps and sub-step tables -->
+            </div>
+          </div>
+        </div>
+
+      </main>
+
+    </div>
+
+  </div>
+
+  <!-- ======================================================================
+       MODAL 1: EXPANDED TABLE VIEW (Full/Large View)
+       ====================================================================== -->
+  <div id="expandedTableModal" class="modal-overlay">
+    <div class="modal-card modal-card-full">
+      <div class="modal-header">
+        <h3>
+          <svg class="icon-svg" viewBox="0 0 24 24">
+            <rect x="3" y="3" width="18" height="18" rx="2" />
+            <line x1="3" y1="9" x2="21" y2="9" />
+            <line x1="3" y1="15" x2="21" y2="15" />
+            <line x1="9" y1="3" x2="9" y2="21" />
+            <line x1="15" y1="3" x2="15" y2="21" />
+          </svg>
+          Project Registry - Expanded Table View
+        </h3>
+        <button class="btn-modal-close" onclick="closeModal('expandedTableModal')" aria-label="Close modal">
+          <svg class="icon-svg" viewBox="0 0 24 24">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body" id="expandedTableModalContent">
+        <!-- Rendered dynamically -->
+      </div>
+      <div class="modal-footer">
+        <button class="btn-card-action" onclick="exportReportToExcel()">
+          <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <polyline points="14 2 14 8 20 8" />
+            <line x1="8" y1="13" x2="16" y2="13" />
+            <line x1="8" y1="17" x2="16" y2="17" />
+          </svg>
+          Export Excel
+        </button>
+        <button class="btn-card-action" onclick="exportReportToPdf()">
+          <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <polyline points="14 2 14 8 20 8" />
+            <line x1="16" y1="13" x2="8" y2="13" />
+            <line x1="16" y1="17" x2="8" y2="17" />
+          </svg>
+          Export PDF
+        </button>
+        <button class="btn-secondary" onclick="closeModal('expandedTableModal')">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       MODAL 2: EXPANDED MAP VIEW (Full/Large View)
+       ====================================================================== -->
+  <div id="expandedMapModal" class="modal-overlay">
+    <div class="modal-card modal-card-lg" style="height: 85vh;">
+      <div class="modal-header">
+        <h3>
+          <svg class="icon-svg" viewBox="0 0 24 24">
+            <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6" />
+            <line x1="8" y1="2" x2="8" y2="18" />
+            <line x1="16" y1="6" x2="16" y2="22" />
+          </svg>
+          Odisha State District Geovisualization - Expanded View
+        </h3>
+        <button class="btn-modal-close" onclick="closeModal('expandedMapModal')" aria-label="Close modal">
+          <svg class="icon-svg" viewBox="0 0 24 24">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+      <div class="map-legend-strip">
+        <div class="legend-items-group">
+          <div class="legend-item"><span class="legend-color-box legend-green"></span><span>Completed</span></div>
+          <div class="legend-item"><span class="legend-color-box legend-blue"></span><span>In-Progress / Near
+              Completion</span></div>
+          <div class="legend-item"><span class="legend-color-box legend-red"></span><span>Delayed / Not Started</span>
+          </div>
+          <div class="legend-item"><span class="legend-color-box legend-gray"></span><span>No Projects</span></div>
+        </div>
+      </div>
+      <div class="modal-body" style="padding: 0; position: relative;">
+        <div id="expandedMapContainer" style="width: 100%; height: 100%;"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" onclick="closeModal('expandedMapModal')">Close View</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       MODAL 2B: 18 SUB-STEPS LIFECYCLE BREAKDOWN MODAL (Admin & User)
+       ====================================================================== -->
+  <div id="substepsModal" class="modal-overlay">
+    <div class="modal-card modal-card-lg" style="max-width: 920px; max-height: 88vh; display: flex; flex-direction: column;">
+      <div class="modal-header">
+        <h3>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#0b4ea2" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+          Project Lifecycle &bull; 7 Major Steps &bull; 18 Sub-steps (100% Weightage)
+        </h3>
+        <button class="btn-modal-close" onclick="closeModal('substepsModal')" aria-label="Close modal">
+          <svg class="icon-svg" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
+        </button>
+      </div>
+      <div class="modal-body" style="overflow-y: auto; padding: 18px 22px;">
+        <div style="font-size: 12.5px; color: #64748b; margin-bottom: 16px; background: #f8fafc; padding: 10px 14px; border-radius: 6px; border: 1px solid #e2e8f0;">
+          All 7 Major Steps and 18 Sub-steps carry 100% of an entire project lifecycle. Sub-steps completed by field officers directly calculate the project physical completion percentage.
+        </div>
+        <div class="substeps-modal-list" id="substepsModalGridBody">
+          <!-- Populated dynamically via JS -->
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-primary" onclick="closeModal('substepsModal')">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       MODAL 3: EDIT PROJECT MODAL (Update Project Action)
+       ====================================================================== -->
+  <div id="editProjectModal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>
+          <svg class="icon-svg" viewBox="0 0 24 24">
+            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+          </svg>
+          Update Project Status & Details
+        </h3>
+        <button class="btn-modal-close" onclick="closeModal('editProjectModal')" aria-label="Close modal">
+          <svg class="icon-svg" viewBox="0 0 24 24">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+      <form id="editProjectForm">
+        <div class="modal-body">
+          <input type="hidden" id="editProjectId" />
+
+          <div
+            style="margin-bottom: 14px; padding: 12px; background: #f8fafc; border-radius: 8px; border: 1px solid var(--border-color);">
+            <div id="editProjectNameDisplay" style="font-weight: 700; font-size: 14px; color: var(--gov-navy);"></div>
+            <div id="editProjectLocationDisplay" style="font-size: 11.5px; color: #64748b; margin-top: 2px;"></div>
+          </div>
+
+          <div class="form-field-group" style="margin-bottom: 14px;">
+            <label for="editProjectStatusSelect">Current Status <span class="required-star">*</span></label>
+            <select id="editProjectStatusSelect" required>
+              <option value="">Loading dynamic statuses...</option>
+            </select>
+          </div>
+
+          <div class="form-field-group" style="margin-bottom: 14px;">
+            <label for="editProjectTimeline">Timeline</label>
+            <input type="text" id="editProjectTimeline" placeholder="e.g. Jan 2026 - Dec 2026" />
+          </div>
+
+          <div class="form-field-group">
+            <label for="editProjectRemarks">Remarks</label>
+            <textarea id="editProjectRemarks" placeholder="Update progress notes, clearances, or remarks..."></textarea>
+          </div>
+
+          <!-- 7-Step & 18-Sub-step Interactive Lifecycle Checklist in Edit Modal -->
+          <div class="lifecycle-form-checklist-card" style="margin-top: 14px;">
+            <div class="checklist-header-strip">
+              <div class="chk-header-title">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#0b4ea2" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+                <span>Project Lifecycle (7 Steps &bull; 18 Sub-steps)</span>
+              </div>
+              <div class="chk-live-progress-badge">
+                <span class="chk-prog-label">Physical Progress:</span>
+                <strong class="chk-prog-pct" id="editProjectLiveProgress">0.0%</strong>
+              </div>
+            </div>
+
+            <div class="progress-bar-track-wrap">
+              <div class="progress-bar-fill-bar" id="editProjectProgressBar" style="width: 0%;"></div>
+            </div>
+            <div style="font-size: 11px; color: #64748b; margin-top: 4px; margin-bottom: 10px;">
+              Check/uncheck sub-steps to update physical execution. The completion percentage is computed automatically.
+            </div>
+
+            <input type="hidden" id="editProjectCompletedSubsteps" value="" />
+            <div class="substeps-accordion-container" id="editProjectSubstepsContainer">
+              <!-- Populated dynamically via JS -->
+            </div>
+          </div>
+
+          <!-- Financial Details Section in Modal -->
+          <div
+            style="margin-top: 14px; padding: 12px 14px; background: #f8fafc; border: 1px solid var(--border-color); border-radius: 8px;">
+            <div
+              style="font-size: 13px; font-weight: 700; color: var(--gov-navy); margin-bottom: 2px; display: flex; align-items: center; gap: 6px;">
+              <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="10" />
+                <path d="M12 6v12M17 10H9.5a2.5 2.5 0 0 0 0 5H15a2.5 2.5 0 0 1 0 5H7" />
+              </svg>
+              Financial Progress (Manual Entry - Amounts in ₹ Lakhs)
+            </div>
+            <div style="font-size: 11px; color: var(--text-muted); margin-bottom: 10px;">
+              Update project DPR cost, billing %, and payment records
+            </div>
+
+            <div class="form-row-2">
+              <div class="form-field-group">
+                <label for="editProjectDprCost">Completed Project DPR Cost (X)</label>
+                <input type="number" step="0.01" id="editProjectDprCost" placeholder="e.g. 1500.00" />
+              </div>
+              <div class="form-field-group">
+                <label for="editProjectBillingPct">Billing % as per DPR terms (%)</label>
+                <input type="number" step="0.1" min="1" max="100" id="editProjectBillingPct" placeholder="e.g. 80.0" />
+              </div>
+            </div>
+
+            <div class="form-row-2" style="margin-top: 10px;">
+              <div class="form-field-group">
+                <label for="editProjectBillClaimed">Cumulative Bill Claimed (₹ Lakhs)</label>
+                <input type="number" step="0.01" id="editProjectBillClaimed" placeholder="e.g. 1200.00" />
+              </div>
+              <div class="form-field-group">
+                <label for="editProjectReceivedUlb">Received from ULB (Actual Manual)</label>
+                <input type="number" step="0.01" id="editProjectReceivedUlb" placeholder="e.g. 1050.00" />
+              </div>
+            </div>
+
+            <!-- Monthly Financial Records Section -->
+            <div style="margin-top: 14px; border-top: 1px dashed var(--border-color); padding-top: 10px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <span style="font-size: 12px; font-weight: 700; color: var(--gov-navy);">Monthly Billing
+                  Breakdown</span>
+                <button type="button" class="btn-card-action" onclick="toggleAddMonthlyRecordForm()"
+                  style="font-size: 11px; padding: 3px 8px;">
+                  + Add Monthly Cycle
+                </button>
+              </div>
+
+              <!-- Inline Add Month Form -->
+              <div id="inlineAddMonthForm"
+                style="display: none; background: #ffffff; padding: 10px; border: 1px solid var(--border-color); border-radius: 6px; margin-bottom: 10px;">
+                <div style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr auto; gap: 6px; align-items: end;">
+                  <div>
+                    <label style="font-size: 10.5px; display: block; font-weight: 600;">Month (YYYY-MM)</label>
+                    <input type="month" id="newRecMonth"
+                      style="font-size: 11.5px; padding: 5px; width: 100%; border: 1px solid var(--border-color); border-radius: 4px;" />
+                  </div>
+                  <div>
+                    <label style="font-size: 10.5px; display: block; font-weight: 600;">Billing Cost (₹ L)</label>
+                    <input type="number" step="0.01" id="newRecBilling" placeholder="Billing"
+                      style="font-size: 11.5px; padding: 5px; width: 100%; border: 1px solid var(--border-color); border-radius: 4px;" />
+                  </div>
+                  <div>
+                    <label style="font-size: 10.5px; display: block; font-weight: 600;">Claimed (₹ L)</label>
+                    <input type="number" step="0.01" id="newRecClaimed" placeholder="Claimed"
+                      style="font-size: 11.5px; padding: 5px; width: 100%; border: 1px solid var(--border-color); border-radius: 4px;" />
+                  </div>
+                  <div>
+                    <label style="font-size: 10.5px; display: block; font-weight: 600;">Received (₹ L)</label>
+                    <input type="number" step="0.01" id="newRecRecv" placeholder="Received"
+                      style="font-size: 11.5px; padding: 5px; width: 100%; border: 1px solid var(--border-color); border-radius: 4px;" />
+                  </div>
+                  <button type="button" class="btn-primary" onclick="saveMonthlyRecordFromModal()"
+                    style="padding: 6px 10px; font-size: 11px;">Save</button>
+                </div>
+              </div>
+
+              <!-- Existing Monthly Records Mini-Table Container -->
+              <div id="editProjectMonthlyRecordsContainer" style="max-height: 150px; overflow-y: auto;">
+                <!-- Populated dynamically via JS -->
+              </div>
+            </div>
+
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" onclick="closeModal('editProjectModal')">Cancel</button>
+          <button type="submit" class="btn-primary" id="btnSubmitUpdateProject">
+            <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24">
+              <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+              <polyline points="17 21 17 13 7 13 7 21" />
+            </svg>
+            Update Project
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- ======================================================================
+       SCRIPTS: Vendor & Application Modules
+       ====================================================================== -->
+  <script src="/static/vendor/leaflet.js"></script>
+  <script src="/static/vendor/xlsx.full.min.js"></script>
+  <script src="/static/vendor/jspdf.umd.min.js"></script>
+  <script src="/static/vendor/jspdf.plugin.autotable.min.js"></script>
+
+  <!-- Static Odisha GeoJSON Data -->
+  <script src="/static/data/odisha_districts.js"></script>
+
+  <!-- Application Logic Modules -->
+  <script src="/static/vendor/chart.umd.min.js"></script>
+  <script src="/static/js/dashboard_charts.js?v=2.1.0"></script>
+  <script src="/static/js/app.js?v=2.1.0"></script>
+  <script src="/static/js/map.js?v=2.1.0"></script>
+  <script src="/static/js/project_management.js?v=2.1.0"></script>
+  <script src="/static/js/master_management.js?v=2.1.0"></script>
+  <script src="/static/js/export.js?v=2.1.0"></script>
+
+
+  <!-- Modal: Add / Edit Type-Wise Sub-step -->
+  <div class="modal-overlay" id="typeSubstepModal">
+    <div class="modal-card" style="max-width: 480px;">
+      <div class="modal-header">
+        <h3 class="modal-title" id="typeSubstepModalTitle">Add Sub-step</h3>
+        <button type="button" class="btn-modal-close" onclick="closeModal('typeSubstepModal')">&times;</button>
+      </div>
+      <form id="typeSubstepForm" onsubmit="handleSaveTypeSubstep(event)" style="padding: 18px;">
+        <input type="hidden" id="modalSubstepId" value="" />
+        <input type="hidden" id="modalSubstepTypeId" value="" />
+        <div class="form-field-group" style="margin-bottom: 12px;">
+          <label for="modalSubstepStepId">Parent Major Step <span class="required-star">*</span></label>
+          <select id="modalSubstepStepId" required style="width:100%; padding:8px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:13px; font-weight:600;">
+            <!-- Populated dynamically -->
+          </select>
+        </div>
+        <div class="form-row-2">
+          <div class="form-field-group" style="margin-bottom: 12px;">
+            <label for="modalSubstepCode">Sub-step Code <span class="required-star">*</span></label>
+            <input type="text" id="modalSubstepCode" placeholder="e.g. A5, B4" required />
+          </div>
+          <div class="form-field-group" style="margin-bottom: 12px;">
+            <label for="modalSubstepWeight">Weight (%) <span class="required-star">*</span></label>
+            <input type="number" step="0.01" min="0.01" max="50" id="modalSubstepWeight" placeholder="e.g. 5.0" required />
+          </div>
+        </div>
+        <div class="form-field-group" style="margin-bottom: 14px;">
+          <label for="modalSubstepName">Sub-step Name <span class="required-star">*</span></label>
+          <input type="text" id="modalSubstepName" placeholder="e.g. Hydraulic & Catchment Study" required />
+        </div>
+        <div class="form-field-group" style="margin-bottom: 18px;">
+          <label for="modalSubstepOrder">Display Order</label>
+          <input type="number" id="modalSubstepOrder" value="1" min="1" max="99" />
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+          <button type="button" class="btn-secondary" onclick="closeModal('typeSubstepModal')">Cancel</button>
+          <button type="submit" class="btn-primary">Save Sub-step</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Edit Project Type -->
+  <div class="modal-overlay" id="editProjectTypeModal">
+    <div class="modal-card" style="max-width: 480px;">
+      <div class="modal-header">
+        <h3 class="modal-title" id="editProjectTypeModalTitle">Edit Project Type</h3>
+        <button type="button" class="btn-modal-close" onclick="closeModal('editProjectTypeModal')">&times;</button>
+      </div>
+      <form id="editProjectTypeForm" onsubmit="handleSaveEditProjectType(event)" style="padding: 18px;">
+        <input type="hidden" id="editProjectTypeId" value="" />
+        <div class="form-field-group" style="margin-bottom: 14px;">
+          <label for="editProjectTypeName">Project Type Name <span class="required-star">*</span></label>
+          <input type="text" id="editProjectTypeName" required />
+        </div>
+        <div class="form-field-group" style="margin-bottom: 18px;">
+          <label for="editProjectTypeDesc">Description</label>
+          <textarea id="editProjectTypeDesc" rows="3" style="width:100%; padding:8px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:13px;"></textarea>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+          <button type="button" class="btn-secondary" onclick="closeModal('editProjectTypeModal')">Cancel</button>
+          <button type="submit" class="btn-primary">Update Project Type</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Edit Major Step -->
+  <div class="modal-overlay" id="editStepModal">
+    <div class="modal-card" style="max-width: 480px;">
+      <div class="modal-header">
+        <h3 class="modal-title" id="editStepModalTitle">Edit Major Step</h3>
+        <button type="button" class="btn-modal-close" onclick="closeModal('editStepModal')">&times;</button>
+      </div>
+      <form id="editStepForm" onsubmit="handleSaveEditLifecycleStep(event)" style="padding: 18px;">
+        <input type="hidden" id="editStepId" value="" />
+        <div class="form-row-2">
+          <div class="form-field-group" style="margin-bottom: 12px;">
+            <label for="editStepCode">Step Code <span class="required-star">*</span></label>
+            <input type="text" id="editStepCode" maxlength="5" required />
+          </div>
+          <div class="form-field-group" style="margin-bottom: 12px;">
+            <label for="editStepNo">Step Number <span class="required-star">*</span></label>
+            <input type="number" id="editStepNo" min="1" max="50" required />
+          </div>
+        </div>
+        <div class="form-field-group" style="margin-bottom: 14px;">
+          <label for="editStepName">Major Step Name <span class="required-star">*</span></label>
+          <input type="text" id="editStepName" required />
+        </div>
+        <div class="form-row-2">
+          <div class="form-field-group" style="margin-bottom: 18px;">
+            <label for="editStepWeight">Step Weight (%) <span class="required-star">*</span></label>
+            <input type="number" step="0.1" min="0.1" max="100" id="editStepWeight" required />
+          </div>
+          <div class="form-field-group" style="margin-bottom: 18px;">
+            <label for="editStepOrder">Display Order</label>
+            <input type="number" id="editStepOrder" min="1" max="99" />
+          </div>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+          <button type="button" class="btn-secondary" onclick="closeModal('editStepModal')">Cancel</button>
+          <button type="submit" class="btn-primary">Update Major Step</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+
+</body>
+
+</html>

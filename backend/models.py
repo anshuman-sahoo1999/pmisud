@@ -1,0 +1,256 @@
+from datetime import datetime
+from sqlalchemy import Column, Integer, String, Text, DateTime, Float, ForeignKey
+from sqlalchemy.orm import relationship
+from backend.database import Base
+
+class User(Base):
+    __tablename__ = "users"
+
+    id = Column(Integer, primary_key=True, index=True)
+    username = Column(String(50), unique=True, index=True, nullable=False)
+    password = Column(String(100), nullable=False)
+    role = Column(String(20), nullable=False)  # 'admin' or 'user'
+    full_name = Column(String(100), nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "username": self.username,
+            "role": self.role,
+            "full_name": self.full_name,
+            "created_at": self.created_at.isoformat() if self.created_at else None
+        }
+
+class ProjectType(Base):
+    __tablename__ = "project_types"
+
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(100), unique=True, nullable=False)
+    description = Column(String(255), nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    statuses = relationship("ProjectTypeStatus", back_populates="project_type", cascade="all, delete-orphan")
+    projects = relationship("Project", back_populates="project_type")
+    lifecycle_substeps = relationship("ProjectTypeLifecycleSubstep", back_populates="project_type", cascade="all, delete-orphan")
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "name": self.name,
+            "description": self.description or "",
+            "statuses_count": len(self.statuses) if self.statuses else 0,
+            "substeps_count": len(self.lifecycle_substeps) if self.lifecycle_substeps else 0,
+            "projects_count": len(self.projects) if self.projects else 0,
+            "created_at": self.created_at.isoformat() if self.created_at else None
+        }
+
+class ProjectTypeStatus(Base):
+    __tablename__ = "project_type_statuses"
+
+    id = Column(Integer, primary_key=True, index=True)
+    project_type_id = Column(Integer, ForeignKey("project_types.id", ondelete="CASCADE"), nullable=False)
+    status_name = Column(String(100), nullable=False)
+    category = Column(String(30), nullable=False, default="IN_PROGRESS")  # COMPLETED, IN_PROGRESS, DELAYED, NOT_STARTED
+    weightage = Column(Integer, default=0) # Progress weightage % (0-100)
+    color_code = Column(String(20), nullable=True, default="#2563eb") # Hex color or badge type
+    display_order = Column(Integer, default=0)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    project_type = relationship("ProjectType", back_populates="statuses")
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "project_type_id": self.project_type_id,
+            "project_type_name": self.project_type.name if self.project_type else None,
+            "status_name": self.status_name,
+            "category": self.category,
+            "weightage": self.weightage if self.weightage is not None else (100 if self.category == "COMPLETED" else 0 if self.category == "NOT_STARTED" else 50),
+            "color_code": self.color_code or ("#10b981" if self.category == "COMPLETED" else "#ef4444" if self.category in ("DELAYED", "NOT_STARTED") else "#2563eb"),
+            "display_order": self.display_order,
+            "created_at": self.created_at.isoformat() if self.created_at else None
+        }
+
+class Project(Base):
+    __tablename__ = "projects"
+
+    id = Column(Integer, primary_key=True, index=True)
+    sl_no = Column(Integer, nullable=True)
+    project_name = Column(String(200), nullable=False, index=True)
+    district = Column(String(100), nullable=False, index=True)
+    ulb = Column(String(150), nullable=False, index=True)
+    project_type_id = Column(Integer, ForeignKey("project_types.id"), nullable=False)
+    current_status = Column(String(100), nullable=False)
+    timeline = Column(String(100), nullable=True)
+    remarks = Column(Text, nullable=True)
+    created_by = Column(String(50), default="user")
+
+    # Financial Progress Fields (Amounts in Lakhs, % as per DPR)
+    dpr_cost = Column(Float, default=0.0)             # Completed/Project DPR Cost (X)
+    billing_pct = Column(Float, default=100.0)        # % as per DPR terms (e.g. 80.0)
+    billing_cost = Column(Float, default=0.0)         # Billing Cost: X * (%)
+    bill_claimed = Column(Float, default=0.0)         # Bill Claimed: auto-marked by User
+    received_from_ulb = Column(Float, default=0.0)    # Received from ULB: Actual Received manual entry
+
+    # 7-Step & 18-Sub-step Lifecycle Tracking
+    completed_substeps = Column(String(255), default="")  # Comma-separated IDs: "A1,A2,A3..."
+    progress_pct = Column(Float, default=0.0)            # 0.0% to 100.0% calculated from sub-steps
+
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    project_type = relationship("ProjectType", back_populates="projects")
+    financial_records = relationship("ProjectFinancialRecord", back_populates="project", cascade="all, delete-orphan", order_by="ProjectFinancialRecord.month_year.asc()")
+
+    def to_dict(self):
+        # Determine status category and progress weightage from project type status mapping if available
+        category = "IN_PROGRESS"
+        weightage = 50
+        if self.project_type and self.project_type.statuses:
+            for st in self.project_type.statuses:
+                if st.status_name.strip().lower() == self.current_status.strip().lower():
+                    category = st.category
+                    weightage = st.weightage if st.weightage is not None else (100 if category == "COMPLETED" else 0 if category == "NOT_STARTED" else 50)
+                    break
+        else:
+            lower_st = self.current_status.strip().lower()
+            if "complete" in lower_st or "finished" in lower_st or "inaugurated" in lower_st:
+                category = "COMPLETED"
+                weightage = 100
+            elif "delay" in lower_st or "halt" in lower_st or "pending" in lower_st:
+                category = "DELAYED"
+                weightage = 25
+            elif "not start" in lower_st:
+                category = "NOT_STARTED"
+                weightage = 0
+            else:
+                category = "IN_PROGRESS"
+                weightage = 50
+
+        dpr = float(self.dpr_cost or 0.0)
+        b_pct = float(self.billing_pct if self.billing_pct is not None else 100.0)
+        # Calculated billing cost if not explicitly saved
+        b_cost = float(self.billing_cost if (self.billing_cost is not None and self.billing_cost > 0) else round(dpr * (b_pct / 100.0), 2))
+        claimed = float(self.bill_claimed or 0.0)
+        received = float(self.received_from_ulb or 0.0)
+        balance = round(b_cost - claimed, 2)
+
+        return {
+            "id": self.id,
+            "sl_no": self.sl_no or self.id,
+            "project_name": self.project_name,
+            "district": self.district,
+            "ulb": self.ulb,
+            "project_type_id": self.project_type_id,
+            "project_type_name": self.project_type.name if self.project_type else "Unknown",
+            "current_status": self.current_status,
+            "status_category": category,
+            "weightage": weightage,
+            "progress_pct": float(self.progress_pct if self.progress_pct is not None else (weightage if weightage is not None else 0.0)),
+            "completed_substeps": self.completed_substeps or "",
+            "timeline": self.timeline or "N/A",
+            "remarks": self.remarks or "",
+            "dpr_cost": dpr,
+            "billing_pct": b_pct,
+            "billing_cost": b_cost,
+            "bill_claimed": claimed,
+            "received_from_ulb": received,
+            "balance": balance,
+            "monthly_records_count": len(self.financial_records) if self.financial_records else 0,
+            "created_by": self.created_by or "user",
+            "created_at": self.created_at.strftime("%Y-%m-%d %H:%M") if self.created_at else None,
+            "updated_at": self.updated_at.strftime("%Y-%m-%d %H:%M") if self.updated_at else None
+        }
+
+class ProjectFinancialRecord(Base):
+    __tablename__ = "project_financial_records"
+
+    id = Column(Integer, primary_key=True, index=True)
+    project_id = Column(Integer, ForeignKey("projects.id", ondelete="CASCADE"), nullable=False)
+    month_year = Column(String(7), nullable=False, index=True) # e.g. "2026-01"
+    month_label = Column(String(20), nullable=True)            # e.g. "Jan 2026"
+    billing_cost = Column(Float, default=0.0)
+    bill_claimed = Column(Float, default=0.0)
+    received_from_ulb = Column(Float, default=0.0)
+    remarks = Column(String(255), nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    project = relationship("Project", back_populates="financial_records")
+
+    def to_dict(self):
+        b_cost = float(self.billing_cost or 0.0)
+        claimed = float(self.bill_claimed or 0.0)
+        return {
+            "id": self.id,
+            "project_id": self.project_id,
+            "project_name": self.project.project_name if self.project else "",
+            "month_year": self.month_year,
+            "month_label": self.month_label or self.month_year,
+            "billing_cost": b_cost,
+            "bill_claimed": claimed,
+            "received_from_ulb": float(self.received_from_ulb or 0.0),
+            "balance": round(b_cost - claimed, 2),
+            "remarks": self.remarks or ""
+        }
+
+class LifecycleStep(Base):
+    __tablename__ = "lifecycle_steps"
+
+    id = Column(Integer, primary_key=True, index=True)
+    step_code = Column(String(10), unique=True, nullable=False, index=True)  # "A", "B", "C"...
+    step_no = Column(Integer, nullable=False)                                # 1, 2, 3...
+    step_name = Column(String(200), nullable=False)                          # "Feasibility & Concept Design"
+    weight = Column(Float, nullable=False, default=10.0)                     # Step weightage % (e.g. 20.0)
+    icon = Column(String(50), default="circle")                              # "pen-tool", "file-text", etc.
+    display_order = Column(Integer, default=1)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    substeps = relationship("ProjectTypeLifecycleSubstep", back_populates="step", cascade="all, delete-orphan", order_by="ProjectTypeLifecycleSubstep.display_order.asc()")
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "step_code": self.step_code,
+            "step_no": self.step_no,
+            "step_name": self.step_name,
+            "weight": float(self.weight),
+            "icon": self.icon or "circle",
+            "display_order": self.display_order,
+            "substeps_count": len(self.substeps) if self.substeps else 0,
+            "created_at": self.created_at.isoformat() if self.created_at else None
+        }
+
+class ProjectTypeLifecycleSubstep(Base):
+    __tablename__ = "project_type_lifecycle_substeps"
+
+    id = Column(Integer, primary_key=True, index=True)
+    project_type_id = Column(Integer, ForeignKey("project_types.id", ondelete="CASCADE"), nullable=False, index=True)
+    step_id = Column(Integer, ForeignKey("lifecycle_steps.id", ondelete="CASCADE"), nullable=False, index=True)
+    substep_code = Column(String(20), nullable=False, index=True)            # "A1", "A2", "B1"...
+    substep_name = Column(String(250), nullable=False)                       # "Topographical & Drone Site Survey"
+    weight = Column(Float, nullable=False, default=5.0)                      # Substep weight % towards project total (e.g. 5.0)
+    display_order = Column(Integer, default=1)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    project_type = relationship("ProjectType", back_populates="lifecycle_substeps")
+    step = relationship("LifecycleStep", back_populates="substeps")
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "project_type_id": self.project_type_id,
+            "project_type_name": self.project_type.name if self.project_type else None,
+            "step_id": self.step_id,
+            "step_code": self.step.step_code if self.step else None,
+            "step_no": self.step.step_no if self.step else None,
+            "step_name": self.step.step_name if self.step else None,
+            "substep_code": self.substep_code,
+            "substep_name": self.substep_name,
+            "weight": float(self.weight),
+            "display_order": self.display_order,
+            "created_at": self.created_at.isoformat() if self.created_at else None
+        }
+
