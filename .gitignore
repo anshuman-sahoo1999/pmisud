@@ -27,3 +27,5 @@ desktop.ini
 inspect_neondb.py
 init_neondb.py
 
+
+.env
