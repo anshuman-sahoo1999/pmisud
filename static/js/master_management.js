@@ -10,36 +10,31 @@ let currentSelectedTypeId = null;
 let majorStepsCache = [];
 
 function initMasterManagement() {
-  loadProjectTypesList();
-  loadProjectTypesForMappingSelect();
-  loadLifecycleStepsMaster();
-  initSubstepsMaster();
-
-  // Create Project Type Form
+  // Attach event listeners first so form submits are always handled safely
   const formType = document.getElementById('createProjectTypeForm');
   if (formType) {
+    formType.removeEventListener('submit', handleCreateProjectType);
     formType.addEventListener('submit', handleCreateProjectType);
   }
 
-  // Edit Project Type Form
   const editTypeForm = document.getElementById('editProjectTypeForm');
   if (editTypeForm) {
+    editTypeForm.removeEventListener('submit', handleSaveEditProjectType);
     editTypeForm.addEventListener('submit', handleSaveEditProjectType);
   }
 
-  // Step Master Form (Create)
   const formStep = document.getElementById('createLifecycleStepForm');
   if (formStep) {
+    formStep.removeEventListener('submit', handleCreateLifecycleStep);
     formStep.addEventListener('submit', handleCreateLifecycleStep);
   }
 
-  // Edit Step Master Form
   const editStepForm = document.getElementById('editStepForm');
   if (editStepForm) {
+    editStepForm.removeEventListener('submit', handleSaveEditLifecycleStep);
     editStepForm.addEventListener('submit', handleSaveEditLifecycleStep);
   }
 
-  // Status Mapping Select & Form
   const typeMappingSelect = document.getElementById('mappingProjectTypeSelect');
   if (typeMappingSelect) {
     typeMappingSelect.addEventListener('change', function () {
@@ -49,8 +44,15 @@ function initMasterManagement() {
 
   const formStatus = document.getElementById('createStatusMappingForm');
   if (formStatus) {
+    formStatus.removeEventListener('submit', handleCreateStatusMapping);
     formStatus.addEventListener('submit', handleCreateStatusMapping);
   }
+
+  // Load data asynchronously
+  loadProjectTypesList();
+  loadProjectTypesForMappingSelect();
+  loadLifecycleStepsMaster();
+  initSubstepsMaster();
 }
 
 // ======================================================================
@@ -119,14 +121,16 @@ function loadProjectTypesList() {
 }
 
 function handleCreateProjectType(e) {
-  e.preventDefault();
+  if (e && typeof e.preventDefault === 'function') e.preventDefault();
 
-  const name = document.getElementById('newProjectTypeName').value.trim();
-  const desc = document.getElementById('newProjectTypeDesc').value.trim();
+  const nameInput = document.getElementById('newProjectTypeName');
+  const descInput = document.getElementById('newProjectTypeDesc');
+  const name = nameInput ? nameInput.value.trim() : '';
+  const desc = descInput ? descInput.value.trim() : '';
 
   if (!name) {
     showToast('Please enter a Project Type name', 'error');
-    return;
+    return false;
   }
 
   fetch('/api/project-types', {
@@ -452,9 +456,12 @@ function initSubstepsMaster() {
   if (!select) return;
 
   fetch('/api/project-types')
-    .then(res => res.json())
+    .then(res => {
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json();
+    })
     .then(types => {
-      if (!types || types.length === 0) {
+      if (!Array.isArray(types) || types.length === 0) {
         select.innerHTML = `<option value="">No Project Types Available</option>`;
         return;
       }
@@ -786,9 +793,12 @@ function loadStatusesForMapping(projectTypeId) {
   container.innerHTML = `<div style="text-align:center; padding: 20px; color: #64748b;">Loading mapped statuses...</div>`;
 
   fetch(`/api/project-type-statuses?project_type_id=${projectTypeId}`)
-    .then(res => res.json())
+    .then(res => {
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json();
+    })
     .then(statuses => {
-      if (!statuses || statuses.length === 0) {
+      if (!Array.isArray(statuses) || statuses.length === 0) {
         container.innerHTML = `<div style="text-align:center; padding: 20px; color: #64748b;">No statuses mapped for this project type yet.</div>`;
         return;
       }

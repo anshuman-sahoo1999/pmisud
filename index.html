@@ -2850,7 +2850,7 @@
               <div class="card-header">
                 <span class="card-title">Add Project Type</span>
               </div>
-              <form id="createProjectTypeForm" style="padding: 18px;">
+              <form id="createProjectTypeForm" action="javascript:void(0);" onsubmit="handleCreateProjectType(event); return false;" style="padding: 18px;">
                 <div class="form-field-group" style="margin-bottom: 14px;">
                   <label for="newProjectTypeName">Project Type Name <span class="required-star">*</span></label>
                   <input type="text" id="newProjectTypeName" placeholder="e.g. Structural, Pond / Water Bodies"
@@ -2914,7 +2914,7 @@
             <div class="card-header">
               <span class="card-title">Add / Map New Status Under Selected Project Type</span>
             </div>
-            <form id="createStatusMappingForm" style="padding: 18px;">
+            <form id="createStatusMappingForm" action="javascript:void(0);" onsubmit="handleCreateStatusMapping(event); return false;" style="padding: 18px;">
               <div class="form-row-2">
                 <div class="form-field-group">
                   <label for="newStatusName">Status Name <span class="required-star">*</span></label>
