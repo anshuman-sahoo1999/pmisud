@@ -569,10 +569,13 @@ function loadControlTowerDashboard() {
       const steps7 = data.lifecycle_7steps || [];
       lifecycle7StepsCache = steps7;
       const trackEl = document.querySelector('.chevron-pipeline-track');
+      const viewSubstepsBtn = document.querySelector('.btn-substep-expand');
       if (trackEl) {
         if (steps7.length === 0) {
           trackEl.innerHTML = `<div style="padding: 24px; text-align: center; color: #64748b; font-size: 13px; width: 100%;">No lifecycle steps created yet. Go to <strong>Master Management &gt; Step Master</strong> to define project stages.</div>`;
+          if (viewSubstepsBtn) viewSubstepsBtn.style.display = 'none';
         } else {
+          if (viewSubstepsBtn) viewSubstepsBtn.style.display = 'inline-flex';
           trackEl.innerHTML = steps7.map(s => {
             const isCompletedStep = s.step_no === steps7.length || (s.name && (s.name.toLowerCase().includes('commission') || s.name.toLowerCase().includes('handover')));
             const highlightClass = isCompletedStep ? 'stage-approved-highlight' : '';
@@ -707,6 +710,11 @@ function openSubstepsModal() {
 function renderSubstepsModalCards(steps) {
   const container = document.getElementById('substepsModalGridBody');
   if (!container) return;
+
+  if (!steps || steps.length === 0) {
+    container.innerHTML = `<div style="padding: 30px 16px; text-align: center; color: #64748b; font-size: 13px;">No lifecycle steps or sub-steps created yet.<br/><br/>Go to <strong>Master Management &gt; Step Master</strong> to add lifecycle steps.</div>`;
+    return;
+  }
 
   container.innerHTML = steps.map(s => `
     <div class="substeps-modal-step-card">
