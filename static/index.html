@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="/static/vendor/leaflet.css?v=2.0" />
 
   <!-- Custom Application Stylesheet -->
-  <link rel="stylesheet" href="/static/css/style.css?v=2.1.0" />
+  <link rel="stylesheet" href="/static/css/style.css?v=2.1.1" />
 
   <!-- Embedded Control Tower Theme Styles (Instant, Zero-Cache-Delay) -->
   <style>
@@ -176,12 +176,17 @@
       color: #0f172a !important;
       padding: 12px 0 !important;
       flex-shrink: 0 !important;
-      display: flex !important;
+      display: flex;
       flex-direction: column !important;
       justify-content: space-between !important;
       border-right: 1px solid #e2e8f0 !important;
       box-shadow: 1px 0 4px rgba(0, 0, 0, 0.02) !important;
       overflow-y: auto !important;
+    }
+    .admin-sidebar.hidden-sidebar,
+    #adminSideNav[style*="display: none"],
+    #adminSideNav[style*="display:none"] {
+      display: none !important;
     }
 
     .sidebar-brand-box {
@@ -2527,19 +2532,19 @@
                   <div class="legend-box-title">Project Status<br/><span style="font-weight:normal; font-size:10px; color:#64748b;">(by District)</span></div>
                   <div class="legend-row">
                     <span class="legend-color-indicator bg-status-green"></span>
-                    <span class="legend-row-label">Completed<br/><small class="dist-count-sub">(12 Districts)</small></span>
+                    <span class="legend-row-label">Completed<br/><small class="dist-count-sub" id="mapLegendCompletedCount">(0 Districts)</small></span>
                   </div>
                   <div class="legend-row">
                     <span class="legend-color-indicator bg-status-blue"></span>
-                    <span class="legend-row-label">In Progress /<br/>Near Completion<br/><small class="dist-count-sub">(15 Districts)</small></span>
+                    <span class="legend-row-label">In Progress /<br/>Near Completion<br/><small class="dist-count-sub" id="mapLegendInProgressCount">(0 Districts)</small></span>
                   </div>
                   <div class="legend-row">
                     <span class="legend-color-indicator bg-status-red"></span>
-                    <span class="legend-row-label">Not Started /<br/>Delayed<br/><small class="dist-count-sub">(4 Districts)</small></span>
+                    <span class="legend-row-label">Not Started /<br/>Delayed<br/><small class="dist-count-sub" id="mapLegendDelayedCount">(0 Districts)</small></span>
                   </div>
                   <div class="legend-row">
                     <span class="legend-color-indicator bg-status-gray"></span>
-                    <span class="legend-row-label">No Projects<br/><small class="dist-count-sub">(1 District)</small></span>
+                    <span class="legend-row-label">No Projects<br/><small class="dist-count-sub" id="mapLegendNoProjectsCount">(30 Districts)</small></span>
                   </div>
                 </div>
               </div>
@@ -3467,12 +3472,12 @@
 
   <!-- Application Logic Modules -->
   <script src="/static/vendor/chart.umd.min.js"></script>
-  <script src="/static/js/dashboard_charts.js?v=2.1.0"></script>
-  <script src="/static/js/app.js?v=2.1.0"></script>
-  <script src="/static/js/map.js?v=2.1.0"></script>
-  <script src="/static/js/project_management.js?v=2.1.0"></script>
-  <script src="/static/js/master_management.js?v=2.1.0"></script>
-  <script src="/static/js/export.js?v=2.1.0"></script>
+  <script src="/static/js/dashboard_charts.js?v=2.1.1"></script>
+  <script src="/static/js/app.js?v=2.1.1"></script>
+  <script src="/static/js/map.js?v=2.1.1"></script>
+  <script src="/static/js/project_management.js?v=2.1.1"></script>
+  <script src="/static/js/master_management.js?v=2.1.1"></script>
+  <script src="/static/js/export.js?v=2.1.1"></script>
 
 
   <!-- Modal: Add / Edit Type-Wise Sub-step -->

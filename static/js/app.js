@@ -149,15 +149,21 @@ function applyUserRoleUI() {
 
   if (currentUser.role === 'admin') {
     // Admin mode: side nav bar with Dashboard, Reports, Admin Settings, Logout
-    if (userNavTabs) userNavTabs.style.display = 'none';
-    if (adminSideNav) adminSideNav.style.display = 'flex';
+    if (userNavTabs) userNavTabs.style.setProperty('display', 'none', 'important');
+    if (adminSideNav) {
+      adminSideNav.style.setProperty('display', 'flex', 'important');
+      adminSideNav.classList.remove('hidden-sidebar');
+    }
     if (adminExportGroup) adminExportGroup.style.display = 'flex';
     if (mobileUserNavGroup) mobileUserNavGroup.style.display = 'none';
     switchTab('dashboard');
   } else {
     // User mode: top nav bar with Dashboard, Project Management, Master Management, Logout
-    if (userNavTabs) userNavTabs.style.display = 'flex';
-    if (adminSideNav) adminSideNav.style.display = 'none';
+    if (userNavTabs) userNavTabs.style.setProperty('display', 'flex', 'important');
+    if (adminSideNav) {
+      adminSideNav.style.setProperty('display', 'none', 'important');
+      adminSideNav.classList.add('hidden-sidebar');
+    }
     if (adminExportGroup) adminExportGroup.style.display = 'flex';
     if (mobileUserNavGroup) mobileUserNavGroup.style.display = 'block';
     switchTab('dashboard');

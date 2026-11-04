@@ -71,10 +71,47 @@ function loadMapDataAndRender(targetMap, isModal = false) {
     .then(data => {
       currentMapData = data;
       renderGeojsonLayer(targetMap, data, isModal);
+      if (!isModal) {
+        updateMapLegendCounts(data);
+      }
     })
     .catch(err => {
       console.error('Error fetching map data:', err);
     });
+}
+
+function updateMapLegendCounts(statsData) {
+  if (!statsData) return;
+  let completedCount = 0;
+  let inProgressCount = 0;
+  let delayedCount = 0;
+  let noProjectsCount = 0;
+
+  Object.values(statsData).forEach(item => {
+    if (!item || !item.total_projects || item.total_projects === 0) {
+      noProjectsCount++;
+    } else if (item.delayed > 0) {
+      delayedCount++;
+    } else if (item.in_progress > 0) {
+      inProgressCount++;
+    } else if (item.completed > 0) {
+      completedCount++;
+    } else {
+      noProjectsCount++;
+    }
+  });
+
+  const elComp = document.getElementById('mapLegendCompletedCount');
+  if (elComp) elComp.innerText = `(${completedCount} District${completedCount === 1 ? '' : 's'})`;
+
+  const elInProg = document.getElementById('mapLegendInProgressCount');
+  if (elInProg) elInProg.innerText = `(${inProgressCount} District${inProgressCount === 1 ? '' : 's'})`;
+
+  const elDelay = document.getElementById('mapLegendDelayedCount');
+  if (elDelay) elDelay.innerText = `(${delayedCount} District${delayedCount === 1 ? '' : 's'})`;
+
+  const elNoProj = document.getElementById('mapLegendNoProjectsCount');
+  if (elNoProj) elNoProj.innerText = `(${noProjectsCount} District${noProjectsCount === 1 ? '' : 's'})`;
 }
 
 function renderGeojsonLayer(mapInstance, statsData, isModal) {
