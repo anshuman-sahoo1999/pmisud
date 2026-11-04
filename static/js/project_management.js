@@ -188,15 +188,24 @@ function renderSubstepChecklist(projectTypeId, containerId, progressBadgeId, pro
         if (data.steps && data.steps.length > 0) {
           renderFromSteps(data.steps);
         } else {
-          renderFromSteps(LIFECYCLE_STEPS_DEF);
+          const container = document.getElementById(containerId);
+          if (container) {
+            container.innerHTML = '<div style="padding: 16px; text-align: center; color: #64748b; font-size: 13px;">No sub-steps defined for this project type yet. Go to Master Management &gt; Sub-steps Master to configure.</div>';
+          }
         }
       })
       .catch(err => {
-        console.warn('Could not fetch custom substeps for type, using defaults:', err);
-        renderFromSteps(LIFECYCLE_STEPS_DEF);
+        console.warn('Could not fetch custom substeps for type:', err);
+        const container = document.getElementById(containerId);
+        if (container) {
+          container.innerHTML = '<div style="padding: 16px; text-align: center; color: #64748b; font-size: 13px;">No sub-steps configured yet.</div>';
+        }
       });
   } else {
-    renderFromSteps(LIFECYCLE_STEPS_DEF);
+    const container = document.getElementById(containerId);
+    if (container) {
+      container.innerHTML = '<div style="padding: 16px; text-align: center; color: #64748b; font-size: 13px;">Please select a Project Type to load its sub-steps.</div>';
+    }
   }
 }
 
@@ -754,9 +763,12 @@ function loadProjectTypesForSelect(selectElementId, callback) {
     .then(res => res.json())
     .then(types => {
       projectTypesCache = types;
-      const isFilter = selectElementId.includes('Filter');
+      const isFilter = selectElementId.toLowerCase().includes('filter');
       let optionsHtml = isFilter ? `<option value="ALL">All Project Types</option>` : '';
-      optionsHtml += types.map(t => `<option value="${t.id}">${escapeHtml(t.name)}</option>`).join('');
+      if (!isFilter && (!types || types.length === 0)) {
+        optionsHtml = `<option value="">-- No Project Types Created Yet --</option>`;
+      }
+      optionsHtml += (types || []).map(t => `<option value="${t.id}">${escapeHtml(t.name)}</option>`).join('');
       select.innerHTML = optionsHtml;
       if (callback) callback(types);
     })

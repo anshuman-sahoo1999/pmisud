@@ -1113,13 +1113,38 @@ def map_data(db: Session = Depends(get_db)):
 # ----------------- LIFECYCLE 7-STEPS & 18-SUBSTEPS API -----------------
 
 @app.get("/api/lifecycle/steps")
-def get_lifecycle_steps():
+def get_lifecycle_steps(db: Session = Depends(get_db)):
+    db_steps = db.query(LifecycleStep).order_by(LifecycleStep.display_order.asc(), LifecycleStep.id.asc()).all()
+    steps_list = []
+    weight_map = {}
+    name_map = {}
+    total_substeps = 0
+    for s in db_steps:
+        substeps = db.query(ProjectTypeLifecycleSubstep).filter_by(step_id=s.id).order_by(ProjectTypeLifecycleSubstep.display_order.asc()).all()
+        subs_data = []
+        for ss in substeps:
+            subs_data.append({
+                "id": ss.substep_code,
+                "name": ss.substep_name,
+                "weight": float(ss.weight)
+            })
+            weight_map[ss.substep_code] = float(ss.weight)
+            name_map[ss.substep_code] = ss.substep_name
+            total_substeps += 1
+        steps_list.append({
+            "id": s.step_code,
+            "step_no": s.step_no,
+            "name": s.step_name,
+            "weight": float(s.weight),
+            "icon": s.icon or "circle",
+            "substeps": subs_data
+        })
     return {
-        "steps": LIFECYCLE_STEPS,
-        "total_steps": len(LIFECYCLE_STEPS),
-        "total_substeps": sum(len(s["substeps"]) for s in LIFECYCLE_STEPS),
-        "weight_map": SUBSTEP_WEIGHT_MAP,
-        "name_map": SUBSTEP_NAME_MAP
+        "steps": steps_list,
+        "total_steps": len(steps_list),
+        "total_substeps": total_substeps,
+        "weight_map": weight_map,
+        "name_map": name_map
     }
 
 # ----------------- ADMIN CONTROL TOWER API -----------------
@@ -1129,6 +1154,7 @@ def control_tower_data(
     district: Optional[str] = None,
     ulb: Optional[str] = None,
     project_type: Optional[str] = None,
+    project_type_id: Optional[str] = None,
     search: Optional[str] = None,
     status: Optional[str] = None,
     date_range: Optional[str] = None,
@@ -1148,10 +1174,17 @@ def control_tower_data(
     if ulb and ulb.strip() and ulb.lower() != "all":
         query = query.filter(Project.ulb.ilike(f"%{ulb.strip()}%"))
 
-    if project_type and project_type.strip() and project_type.lower() != "all":
-        pt = db.query(ProjectType).filter(ProjectType.name.ilike(f"%{project_type.strip()}%")).first()
-        if pt:
-            query = query.filter(Project.project_type_id == pt.id)
+    target_type = project_type_id or project_type
+    if target_type and str(target_type).strip() and str(target_type).lower() != "all":
+        t_str = str(target_type).strip()
+        if t_str.isdigit():
+            query = query.filter(Project.project_type_id == int(t_str))
+        else:
+            pt = db.query(ProjectType).filter(ProjectType.name.ilike(f"%{t_str}%")).first()
+            if pt:
+                query = query.filter(Project.project_type_id == pt.id)
+            else:
+                query = query.filter(Project.project_type.ilike(f"%{t_str}%"))
 
     if status and status.strip() and status.lower() != "all":
         query = query.filter(Project.current_status.ilike(f"%{status.strip()}%"))

@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="/static/vendor/leaflet.css?v=2.0" />
 
   <!-- Custom Application Stylesheet -->
-  <link rel="stylesheet" href="/static/css/style.css?v=2.1.1" />
+  <link rel="stylesheet" href="/static/css/style.css?v=2.1.2" />
 
   <!-- Embedded Control Tower Theme Styles (Instant, Zero-Cache-Delay) -->
   <style>
@@ -2352,88 +2352,8 @@
             </div>
 
             <div class="chevron-pipeline-track chevron-track-7steps">
-              <!-- Step 1: Feasibility & Concept Design (20%) -->
-              <div class="chevron-stage-box" data-stage="A" onclick="openSubstepDetailsForStep('A')" title="Step 1: Feasibility & Concept (20%) - 4 Sub-steps">
-                <div class="stage-icon-wrap">
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#475569" stroke-width="2"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
-                </div>
-                <div class="stage-text-block">
-                  <span class="stage-step-tag">Step 1 &bull; 20%</span>
-                  <span class="stage-label">Concept /<br/>Design</span>
-                  <span class="stage-count-val" id="lcStageA">18</span>
-                </div>
-              </div>
-
-              <!-- Step 2: DPR & Detailed Estimation (20%) -->
-              <div class="chevron-stage-box" data-stage="B" onclick="openSubstepDetailsForStep('B')" title="Step 2: DPR & Detailed Estimation (20%) - 3 Sub-steps">
-                <div class="stage-icon-wrap">
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#475569" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="16" y1="14" x2="16" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/></svg>
-                </div>
-                <div class="stage-text-block">
-                  <span class="stage-step-tag">Step 2 &bull; 20%</span>
-                  <span class="stage-label">DPR &amp;<br/>Estimation</span>
-                  <span class="stage-count-val" id="lcStageB">21</span>
-                </div>
-              </div>
-
-              <!-- Step 3: Statutory Approvals & Clearances (10%) -->
-              <div class="chevron-stage-box" data-stage="C" onclick="openSubstepDetailsForStep('C')" title="Step 3: Statutory Approvals (10%) - 2 Sub-steps">
-                <div class="stage-icon-wrap">
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#475569" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                </div>
-                <div class="stage-text-block">
-                  <span class="stage-step-tag">Step 3 &bull; 10%</span>
-                  <span class="stage-label">Statutory<br/>Clearances</span>
-                  <span class="stage-count-val" id="lcStageC">14</span>
-                </div>
-              </div>
-
-              <!-- Step 4: Technical & Admin Sanction (10%) -->
-              <div class="chevron-stage-box" data-stage="D" onclick="openSubstepDetailsForStep('D')" title="Step 4: TS & AS Sanction (10%) - 2 Sub-steps">
-                <div class="stage-icon-wrap">
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#475569" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-                </div>
-                <div class="stage-text-block">
-                  <span class="stage-step-tag">Step 4 &bull; 10%</span>
-                  <span class="stage-label">TS &amp; AS<br/>Sanction</span>
-                  <span class="stage-count-val" id="lcStageD">22</span>
-                </div>
-              </div>
-
-              <!-- Step 5: Tendering & Award (10%) -->
-              <div class="chevron-stage-box" data-stage="E" onclick="openSubstepDetailsForStep('E')" title="Step 5: Tendering & Award (10%) - 2 Sub-steps">
-                <div class="stage-icon-wrap">
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#475569" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
-                </div>
-                <div class="stage-text-block">
-                  <span class="stage-step-tag">Step 5 &bull; 10%</span>
-                  <span class="stage-label">Tendering &amp;<br/>Award</span>
-                  <span class="stage-count-val" id="lcStageE">12</span>
-                </div>
-              </div>
-
-              <!-- Step 6: Civil Construction & Site Execution (20%) -->
-              <div class="chevron-stage-box" data-stage="F" onclick="openSubstepDetailsForStep('F')" title="Step 6: Civil Construction (20%) - 3 Sub-steps">
-                <div class="stage-icon-wrap">
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#475569" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
-                </div>
-                <div class="stage-text-block">
-                  <span class="stage-step-tag">Step 6 &bull; 20%</span>
-                  <span class="stage-label">Site<br/>Execution</span>
-                  <span class="stage-count-val" id="lcStageF">15</span>
-                </div>
-              </div>
-
-              <!-- Step 7: Commissioning & Handover (10%) -->
-              <div class="chevron-stage-box stage-approved-highlight" data-stage="G" onclick="openSubstepDetailsForStep('G')" title="Step 7: Commissioning (10%) - 2 Sub-steps">
-                <div class="stage-icon-wrap">
-                  <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#16a34a" stroke-width="2.5"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></svg>
-                </div>
-                <div class="stage-text-block">
-                  <span class="stage-step-tag val-green">Step 7 &bull; 10%</span>
-                  <span class="stage-label">Commissioned</span>
-                  <span class="stage-count-val val-green" id="lcStageG">26</span>
-                </div>
+              <div style="padding: 24px; text-align: center; color: #64748b; font-size: 13px; width: 100%;">
+                No lifecycle steps created yet. Go to <strong>Master Management &gt; Step Master</strong> to define project stages.
               </div>
             </div>
           </section>
@@ -3472,12 +3392,12 @@
 
   <!-- Application Logic Modules -->
   <script src="/static/vendor/chart.umd.min.js"></script>
-  <script src="/static/js/dashboard_charts.js?v=2.1.1"></script>
-  <script src="/static/js/app.js?v=2.1.1"></script>
-  <script src="/static/js/map.js?v=2.1.1"></script>
-  <script src="/static/js/project_management.js?v=2.1.1"></script>
-  <script src="/static/js/master_management.js?v=2.1.1"></script>
-  <script src="/static/js/export.js?v=2.1.1"></script>
+  <script src="/static/js/dashboard_charts.js?v=2.1.2"></script>
+  <script src="/static/js/app.js?v=2.1.2"></script>
+  <script src="/static/js/map.js?v=2.1.2"></script>
+  <script src="/static/js/project_management.js?v=2.1.2"></script>
+  <script src="/static/js/master_management.js?v=2.1.2"></script>
+  <script src="/static/js/export.js?v=2.1.2"></script>
 
 
   <!-- Modal: Add / Edit Type-Wise Sub-step -->

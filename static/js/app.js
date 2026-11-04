@@ -11,6 +11,9 @@ document.addEventListener('DOMContentLoaded', function () {
   checkAuthSession();
   loadSystemStatus();
   fetchDistrictMetadata();
+  if (typeof loadProjectTypesForSelect === 'function') {
+    loadProjectTypesForSelect('filterProjectType');
+  }
 
   // Setup Event Listeners
   setupAuthEventListeners();
@@ -46,6 +49,9 @@ function showAppView() {
   // Initialize map and views
   setTimeout(() => {
     initOdishaMap();
+    if (typeof loadProjectTypesForSelect === 'function') {
+      loadProjectTypesForSelect('filterProjectType');
+    }
     loadDashboardKPIs();
     loadDashboardTable();
     initCreateProjectForm();
