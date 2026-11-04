@@ -1611,7 +1611,12 @@ def control_tower_data(
 
 # ----------------- SERVE STATIC ASSETS -----------------
 
-static_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "static"))
+# Resolve static dir – works locally AND on Vercel (/var/task)
+_this_dir = os.path.dirname(os.path.abspath(__file__))
+static_dir = os.path.abspath(os.path.join(_this_dir, "..", "static"))
+if not os.path.isdir(static_dir):
+    static_dir = os.path.join("/var/task", "static")
+
 app.mount("/static", StaticFiles(directory=static_dir), name="static")
 
 @app.get("/")
