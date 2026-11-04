@@ -227,12 +227,17 @@ function switchTab(tabId) {
 
 function fetchDistrictMetadata() {
   fetch('/api/districts')
-    .then(res => res.json())
+    .then(res => {
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json();
+    })
     .then(data => {
-      odishaDistrictsMap = data.district_ulb_map;
-      populateDistrictDropdown('filterDistrict', true);
-      populateDistrictDropdown('createProjectDistrict', false);
-      populateDistrictDropdown('updateFilterDistrict', true);
+      if (data && data.district_ulb_map && typeof data.district_ulb_map === 'object') {
+        odishaDistrictsMap = data.district_ulb_map;
+        populateDistrictDropdown('filterDistrict', true);
+        populateDistrictDropdown('createProjectDistrict', false);
+        populateDistrictDropdown('updateFilterDistrict', true);
+      }
     })
     .catch(err => {
       console.error('Error fetching districts:', err);
@@ -243,6 +248,9 @@ function populateDistrictDropdown(selectId, includeAllOption = false) {
   const select = document.getElementById(selectId);
   if (!select) return;
 
+  if (!odishaDistrictsMap || typeof odishaDistrictsMap !== 'object') {
+    return;
+  }
   const districts = Object.keys(odishaDistrictsMap).sort();
   let html = includeAllOption ? `<option value="ALL">All Districts</option>` : `<option value="">-- Choose District --</option>`;
   html += districts.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');

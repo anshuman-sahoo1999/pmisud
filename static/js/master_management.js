@@ -64,9 +64,12 @@ function loadProjectTypesList() {
   container.innerHTML = `<div style="text-align:center; padding: 20px; color: #64748b;">Loading project types...</div>`;
 
   fetch('/api/project-types')
-    .then(res => res.json())
+    .then(res => {
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json();
+    })
     .then(types => {
-      if (!types || types.length === 0) {
+      if (!Array.isArray(types) || types.length === 0) {
         container.innerHTML = `<div style="text-align:center; padding: 20px; color: #64748b;">No project types created yet.</div>`;
         return;
       }
@@ -752,9 +755,12 @@ function loadProjectTypesForMappingSelect() {
   if (!select) return;
 
   fetch('/api/project-types')
-    .then(res => res.json())
+    .then(res => {
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json();
+    })
     .then(types => {
-      if (!types || types.length === 0) {
+      if (!Array.isArray(types) || types.length === 0) {
         select.innerHTML = `<option value="">No Project Types Available</option>`;
         return;
       }

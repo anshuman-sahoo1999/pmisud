@@ -682,20 +682,27 @@ function loadProjectTypesForSelect(selectElementId, callback) {
   if (!select) return;
 
   fetch('/api/project-types')
-    .then(res => res.json())
+    .then(res => {
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json();
+    })
     .then(types => {
+      if (!Array.isArray(types)) {
+        types = [];
+      }
       projectTypesCache = types;
       const isFilter = selectElementId.toLowerCase().includes('filter');
       let optionsHtml = isFilter ? `<option value="ALL">All Project Types</option>` : '';
       if (!isFilter && (!types || types.length === 0)) {
         optionsHtml = `<option value="">-- No Project Types Created Yet --</option>`;
       }
-      optionsHtml += (types || []).map(t => `<option value="${t.id}">${escapeHtml(t.name)}</option>`).join('');
+      optionsHtml += types.map(t => `<option value="${t.id}">${escapeHtml(t.name)}</option>`).join('');
       select.innerHTML = optionsHtml;
       if (callback) callback(types);
     })
     .catch(err => {
-      console.error(err);
+      console.error('Error loading project types for select:', err);
+      select.innerHTML = `<option value="">-- No Project Types Available --</option>`;
     });
 }
 
