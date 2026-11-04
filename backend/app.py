@@ -24,17 +24,29 @@ from backend.lifecycle_steps import (
 logger = logging.getLogger("pmis_app")
 logging.basicConfig(level=logging.INFO)
 
-# Create database tables and seed initial data
-Base.metadata.create_all(bind=engine)
-ensure_schema_compatibility(engine)
-with SessionLocal() as initial_db:
-    seed_initial_data(initial_db, seed_projects=False)
+# Create database tables and seed initial data safely
+try:
+    Base.metadata.create_all(bind=engine)
+    ensure_schema_compatibility(engine)
+    with SessionLocal() as initial_db:
+        seed_initial_data(initial_db, seed_projects=False)
+except Exception as e:
+    logger.error(f"Startup database initialization note: {e}")
 
 app = FastAPI(
     title="Project Monitoring Information System (Urban Design)",
     description="PMIS for Urban Design, Odisha - Powered by FastAPI and NeonDB (PostgreSQL)",
     version="1.0.0"
 )
+@app.get("/api/health")
+def health_check():
+    return {
+        "status": "healthy",
+        "database_type": ACTIVE_DB_TYPE,
+        "database_status": DB_STATUS_MESSAGE,
+        "has_neon_env": bool(os.getenv("NEON_DATABASE_URL") or os.getenv("DATABASE_URL"))
+    }
+
 
 # Enable CORS for seamless client-server interaction
 app.add_middleware(
@@ -1617,9 +1629,16 @@ static_dir = os.path.abspath(os.path.join(_this_dir, "..", "static"))
 if not os.path.isdir(static_dir):
     static_dir = os.path.join("/var/task", "static")
 
-app.mount("/static", StaticFiles(directory=static_dir), name="static")
+# Only mount StaticFiles if directory exists (prevents crash on serverless if CDN handles static)
+if os.path.isdir(static_dir):
+    app.mount("/static", StaticFiles(directory=static_dir), name="static")
 
 @app.get("/")
 def serve_index():
     index_file = os.path.join(static_dir, "index.html")
-    return FileResponse(index_file)
+    if os.path.exists(index_file):
+        return FileResponse(index_file)
+    root_index = os.path.abspath(os.path.join(_this_dir, "..", "index.html"))
+    if os.path.exists(root_index):
+        return FileResponse(root_index)
+    return JSONResponse({"status": "PMIS Urban Design API running", "database": ACTIVE_DB_TYPE})

@@ -38,7 +38,7 @@ def get_database_engine():
                 db_url,
                 pool_pre_ping=True,
                 pool_recycle=300,
-                connect_args={"connect_timeout": 5}
+                connect_args={"connect_timeout": 15}
             )
             # Test connection
             with pg_engine.connect() as conn:
@@ -51,6 +51,9 @@ def get_database_engine():
 
     # SQLite fallback
     sqlite_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "pmis.db"))
+    # Handle read-only environments like Vercel serverless / AWS Lambda
+    if os.environ.get("VERCEL") or not os.access(os.path.dirname(sqlite_path), os.W_OK):
+        sqlite_path = "/tmp/pmis.db"
     sqlite_url = f"sqlite:///{sqlite_path}"
     engine = create_engine(
         sqlite_url,
@@ -107,6 +110,8 @@ def reconnect_db(new_url: str):
     if not new_url or not new_url.strip():
         # Revert to SQLite
         sqlite_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "pmis.db"))
+        if os.environ.get("VERCEL") or not os.access(os.path.dirname(sqlite_path), os.W_OK):
+            sqlite_path = "/tmp/pmis.db"
         sqlite_url = f"sqlite:///{sqlite_path}"
         engine = create_engine(sqlite_url, connect_args={"check_same_thread": False})
         SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
@@ -141,10 +146,13 @@ def reconnect_db(new_url: str):
         ACTIVE_DB_TYPE = "neondb"
         DB_STATUS_MESSAGE = "Connected to NeonDB (PostgreSQL)"
 
-        # Save to .env
-        env_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".env"))
-        with open(env_path, "w", encoding="utf-8") as f:
-            f.write(f"NEON_DATABASE_URL={db_url}\n")
+        # Save to .env (safely ignore if environment is read-only)
+        try:
+            env_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".env"))
+            with open(env_path, "w", encoding="utf-8") as f:
+                f.write(f"NEON_DATABASE_URL={db_url}\n")
+        except Exception as e_env:
+            logger.info(f"Note: Could not write .env file: {e_env}")
 
         return True, "Successfully connected to NeonDB!"
     except Exception as e:
