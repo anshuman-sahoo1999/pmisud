@@ -253,7 +253,10 @@ function loadLifecycleStepsMaster() {
   container.innerHTML = `<div style="text-align:center; padding: 20px; color: #64748b;">Loading major steps...</div>`;
 
   fetch('/api/masters/steps')
-    .then(res => res.json())
+    .then(res => {
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json();
+    })
     .then(data => {
       majorStepsCache = data.steps || [];
       const steps = majorStepsCache;
@@ -267,6 +270,13 @@ function loadLifecycleStepsMaster() {
         badge.style.borderColor = isBalanced ? '#a7f3d0' : '#fde68a';
         badge.style.color = isBalanced ? '#065f46' : '#92400e';
       }
+
+      // Automatically suggest next step number & display order
+      const nextStepNo = steps.length > 0 ? Math.max(...steps.map(s => s.step_no || 0)) + 1 : 1;
+      const stepNoInput = document.getElementById('newStepNo');
+      const orderInput = document.getElementById('newStepOrder');
+      if (stepNoInput) stepNoInput.value = nextStepNo;
+      if (orderInput) orderInput.value = nextStepNo;
 
       if (steps.length === 0) {
         container.innerHTML = `<div style="text-align:center; padding: 20px; color: #64748b;">No major steps found.</div>`;
@@ -318,7 +328,7 @@ function loadLifecycleStepsMaster() {
 }
 
 function handleCreateLifecycleStep(e) {
-  e.preventDefault();
+  if (e && typeof e.preventDefault === 'function') e.preventDefault();
 
   const code = document.getElementById('newStepCode').value.trim().toUpperCase();
   const stepNo = parseInt(document.getElementById('newStepNo').value, 10);
@@ -489,8 +499,12 @@ function loadTypeSubstepsForSelectedType(typeId) {
 
   container.innerHTML = `<div style="text-align:center; padding: 25px; color: #64748b;">Loading type-specific sub-steps...</div>`;
 
+  if (!typeId) return;
   fetch(`/api/masters/project-types/${typeId}/substeps`)
-    .then(res => res.json())
+    .then(res => {
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json();
+    })
     .then(data => {
       const isBalanced = data.is_overall_balanced;
       const totalSub = data.total_substeps_weight || 0.0;

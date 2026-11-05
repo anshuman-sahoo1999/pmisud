@@ -105,7 +105,10 @@ function renderSubstepChecklist(projectTypeId, containerId, progressBadgeId, pro
 
   if (projectTypeId) {
     fetch(`/api/masters/project-types/${projectTypeId}/substeps`)
-      .then(res => res.json())
+      .then(res => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
       .then(data => {
         if (data.steps && data.steps.length > 0) {
           renderFromSteps(data.steps);

@@ -1743,6 +1743,161 @@
       }
     }
 
+
+    /* ==========================================================================
+       MOBILE RESPONSIVENESS & SCROLLABILITY (<= 992px)
+       ========================================================================== */
+    .hamburger-btn {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      width: 38px;
+      height: 38px;
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 8px;
+      color: #0b1f3a;
+      cursor: pointer;
+      padding: 0;
+      flex-shrink: 0;
+      margin-right: 8px;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .hamburger-btn svg {
+      width: 20px;
+      height: 20px;
+      stroke: #0b1f3a;
+    }
+    [data-theme="dark"] .hamburger-btn {
+      background: #1e293b;
+      border-color: #334155;
+      color: #f8fafc;
+    }
+    [data-theme="dark"] .hamburger-btn svg {
+      stroke: #f8fafc;
+    }
+
+    @media (max-width: 992px) {
+      /* Enable smooth, natural window scrolling on mobile */
+      html, body {
+        height: auto !important;
+        min-height: 100% !important;
+        overflow-x: hidden !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch !important;
+      }
+
+      #appScreen {
+        height: auto !important;
+        min-height: 100vh !important;
+        max-height: none !important;
+        overflow: visible !important;
+        display: flex !important;
+        flex-direction: column !important;
+      }
+
+      .admin-layout-container {
+        display: block !important;
+        flex: none !important;
+        height: auto !important;
+        min-height: auto !important;
+        overflow: visible !important;
+      }
+
+      .main-wrapper {
+        height: auto !important;
+        min-height: auto !important;
+        overflow: visible !important;
+        padding: 10px 8px 35px !important;
+        -webkit-overflow-scrolling: touch !important;
+      }
+
+      .tab-pane.active {
+        height: auto !important;
+        overflow: visible !important;
+      }
+
+      /* Mobile Navigation based on Hamburger Drawer */
+      .hamburger-btn {
+        display: flex !important;
+      }
+
+      .app-navigation-bar {
+        display: none !important;
+      }
+
+      .admin-sidebar {
+        display: none !important;
+      }
+
+      .mobile-drawer {
+        position: fixed !important;
+        top: 0 !important;
+        left: -290px !important;
+        width: 280px !important;
+        height: 100% !important;
+        background: #ffffff !important;
+        z-index: 10000 !important;
+        box-shadow: 4px 0 24px rgba(0,0,0,0.2) !important;
+        transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1) !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch !important;
+      }
+      .mobile-drawer.open {
+        transform: translateX(290px) !important;
+      }
+      .mobile-drawer-overlay {
+        position: fixed !important;
+        top: 0 !important;
+        left: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+        background: rgba(11, 31, 58, 0.6) !important;
+        backdrop-filter: blur(4px) !important;
+        z-index: 9999 !important;
+      }
+      [data-theme="dark"] .mobile-drawer {
+        background: #111827 !important;
+        border-right: 1px solid #1f2937 !important;
+      }
+
+      /* Clean mobile header */
+      .top-header, .admin-control-header {
+        height: auto !important;
+        min-height: 52px !important;
+        padding: 6px 12px !important;
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        flex-wrap: wrap !important;
+        gap: 6px !important;
+      }
+      .control-tower-title-box h1 {
+        font-size: 13.5px !important;
+        line-height: 1.2 !important;
+        margin: 0 !important;
+      }
+      .control-tower-title-box p {
+        display: none !important;
+      }
+      .refresh-status-wrap .refresh-text {
+        display: none !important;
+      }
+      .admin-profile-info {
+        display: none !important;
+      }
+      .admin-profile-pill {
+        padding: 4px !important;
+      }
+
+      /* Stack two-column master/form layouts vertically on mobile */
+      .master-page-layout-grid, [style*="grid-template-columns: 360px 1fr"], [style*="grid-template-columns: 380px 1fr"] {
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 14px !important;
+      }
+    }
   </style>
 </head>
 
@@ -2026,8 +2181,18 @@
           </svg>
           Dashboard
         </a>
+        <a class="mobile-nav-link" id="mobileDrawerReportsLink"
+          onclick="openExpandedTableModal(); closeMobileDrawer();">
+          <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <line x1="16" y1="13" x2="8" y2="13"/>
+            <line x1="16" y1="17" x2="8" y2="17"/>
+          </svg>
+          Master Project Register
+        </a>
 
-        <!-- User Specific Mobile Links -->
+        <!-- Mobile Project & Master Links -->
         <div id="mobileUserNavGroup">
           <div class="mobile-nav-group-title">Project Management</div>
           <a class="mobile-nav-link" data-tab-target="project_create"
@@ -2055,7 +2220,28 @@
               <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
               <line x1="7" y1="7" x2="7.01" y2="7" />
             </svg>
-            Project Type
+            Project Type Master
+          </a>
+          <a class="mobile-nav-link" data-tab-target="master_steps"
+            onclick="switchTab('master_steps'); closeMobileDrawer();">
+            <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24">
+              <polygon points="12 2 2 7 12 12 22 7 12 2" />
+              <polyline points="2 17 12 22 22 17" />
+              <polyline points="2 12 12 17 22 12" />
+            </svg>
+            Step Master (Major Steps)
+          </a>
+          <a class="mobile-nav-link" data-tab-target="master_type_substeps"
+            onclick="switchTab('master_type_substeps'); closeMobileDrawer();">
+            <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24">
+              <line x1="8" y1="6" x2="21" y2="6" />
+              <line x1="8" y1="12" x2="21" y2="12" />
+              <line x1="8" y1="18" x2="21" y2="18" />
+              <line x1="3" y1="6" x2="3.01" y2="6" />
+              <line x1="3" y1="12" x2="3.01" y2="12" />
+              <line x1="3" y1="18" x2="3.01" y2="18" />
+            </svg>
+            Type-Wise Sub-steps Master
           </a>
           <a class="mobile-nav-link" data-tab-target="master_status"
             onclick="switchTab('master_status'); closeMobileDrawer();">
@@ -2064,9 +2250,31 @@
               <line x1="12" y1="20" x2="12" y2="4" />
               <line x1="6" y1="20" x2="6" y2="14" />
             </svg>
-            Status Mapping
+            Project Type Status Mapping
           </a>
         </div>
+
+        <div class="mobile-nav-group-title">Settings & System</div>
+        <a class="mobile-nav-link" onclick="openDbConfigModal(); closeMobileDrawer();">
+          <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24">
+            <ellipse cx="12" cy="5" rx="9" ry="3"/>
+            <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/>
+            <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
+          </svg>
+          NeonDB Database Connection
+        </a>
+        <a class="mobile-nav-link" onclick="toggleTheme(); closeMobileDrawer();">
+          <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="5"/>
+            <line x1="12" y1="1" x2="12" y2="3"/>
+            <line x1="12" y1="21" x2="12" y2="23"/>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+            <line x1="1" y1="12" x2="3" y2="12"/>
+            <line x1="21" y1="12" x2="23" y2="12"/>
+          </svg>
+          Toggle Dark / Light Theme
+        </a>
       </div>
 
       <div class="mobile-drawer-footer">
@@ -2627,7 +2835,7 @@
               <p>Add an ongoing or new project with designated Odisha District, ULB, Type, and Status</p>
             </div>
 
-            <form id="createProjectForm" class="project-form-body">
+            <form id="createProjectForm" action="javascript:void(0);" onsubmit="handleCreateProjectSubmit(event); return false;" class="project-form-body">
 
               <!-- Row 1: District and Cascading ULB -->
               <div class="form-row-2">
@@ -2969,7 +3177,7 @@
               <div class="card-header">
                 <span class="card-title">Add / Configure Major Step</span>
               </div>
-              <form id="createLifecycleStepForm" onsubmit="handleCreateLifecycleStep(event)" style="padding: 18px;">
+              <form id="createLifecycleStepForm" action="javascript:void(0);" onsubmit="handleCreateLifecycleStep(event); return false;" style="padding: 18px;">
                 <div class="form-row-2">
                   <div class="form-field-group" style="margin-bottom: 12px;">
                     <label for="newStepCode">Step Code <span class="required-star">*</span></label>
@@ -3200,7 +3408,7 @@
           </svg>
         </button>
       </div>
-      <form id="editProjectForm">
+      <form id="editProjectForm" action="javascript:void(0);" onsubmit="handleUpdateProjectSubmit(event); return false;">
         <div class="modal-body">
           <input type="hidden" id="editProjectId" />
 
@@ -3385,7 +3593,7 @@
         <h3 class="modal-title" id="typeSubstepModalTitle">Add Sub-step</h3>
         <button type="button" class="btn-modal-close" onclick="closeModal('typeSubstepModal')">&times;</button>
       </div>
-      <form id="typeSubstepForm" onsubmit="handleSaveTypeSubstep(event)" style="padding: 18px;">
+      <form id="typeSubstepForm" action="javascript:void(0);" onsubmit="handleSaveTypeSubstep(event); return false;" style="padding: 18px;">
         <input type="hidden" id="modalSubstepId" value="" />
         <input type="hidden" id="modalSubstepTypeId" value="" />
         <div class="form-field-group" style="margin-bottom: 12px;">
@@ -3427,7 +3635,7 @@
         <h3 class="modal-title" id="editProjectTypeModalTitle">Edit Project Type</h3>
         <button type="button" class="btn-modal-close" onclick="closeModal('editProjectTypeModal')">&times;</button>
       </div>
-      <form id="editProjectTypeForm" onsubmit="handleSaveEditProjectType(event)" style="padding: 18px;">
+      <form id="editProjectTypeForm" action="javascript:void(0);" onsubmit="handleSaveEditProjectType(event); return false;" style="padding: 18px;">
         <input type="hidden" id="editProjectTypeId" value="" />
         <div class="form-field-group" style="margin-bottom: 14px;">
           <label for="editProjectTypeName">Project Type Name <span class="required-star">*</span></label>
@@ -3452,7 +3660,7 @@
         <h3 class="modal-title" id="editStepModalTitle">Edit Major Step</h3>
         <button type="button" class="btn-modal-close" onclick="closeModal('editStepModal')">&times;</button>
       </div>
-      <form id="editStepForm" onsubmit="handleSaveEditLifecycleStep(event)" style="padding: 18px;">
+      <form id="editStepForm" action="javascript:void(0);" onsubmit="handleSaveEditLifecycleStep(event); return false;" style="padding: 18px;">
         <input type="hidden" id="editStepId" value="" />
         <div class="form-row-2">
           <div class="form-field-group" style="margin-bottom: 12px;">

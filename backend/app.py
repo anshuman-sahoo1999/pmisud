@@ -246,6 +246,34 @@ def create_project_type(item: ProjectTypeCreate, db: Session = Depends(get_db)):
     db.add(pt)
     db.commit()
     db.refresh(pt)
+
+    # Automatically populate default sub-steps for the new project type
+    try:
+        major_steps = db.query(LifecycleStep).order_by(LifecycleStep.display_order.asc(), LifecycleStep.id.asc()).all()
+        step_code_map = {s.step_code: s.id for s in major_steps}
+        order = 1
+        new_subs = []
+        for step_def in LIFECYCLE_STEPS:
+            p_step_id = step_code_map.get(step_def["id"])
+            if not p_step_id:
+                continue
+            for ss in step_def["substeps"]:
+                sub_obj = ProjectTypeLifecycleSubstep(
+                    project_type_id=pt.id,
+                    step_id=p_step_id,
+                    substep_code=ss["id"],
+                    substep_name=ss["name"],
+                    weight=float(ss["weight"]),
+                    display_order=order
+                )
+                new_subs.append(sub_obj)
+                order += 1
+        if new_subs:
+            db.add_all(new_subs)
+            db.commit()
+    except Exception as e_sub:
+        logger.warning(f"Could not auto-populate substeps for new project type: {e_sub}")
+
     return pt.to_dict()
 
 @app.put("/api/project-types/{id}")
@@ -471,6 +499,31 @@ def get_type_substeps(type_id: int, db: Session = Depends(get_db)):
                  .filter_by(project_type_id=type_id)\
                  .order_by(ProjectTypeLifecycleSubstep.display_order.asc(), ProjectTypeLifecycleSubstep.id.asc())\
                  .all()
+    
+    # Auto-seed standard substeps if none exist for this project type
+    if len(substeps) == 0 and major_steps:
+        step_code_map = {s.step_code: s.id for s in major_steps}
+        order = 1
+        new_subs = []
+        for step_def in LIFECYCLE_STEPS:
+            p_step_id = step_code_map.get(step_def["id"])
+            if not p_step_id:
+                continue
+            for ss in step_def["substeps"]:
+                sub_obj = ProjectTypeLifecycleSubstep(
+                    project_type_id=type_id,
+                    step_id=p_step_id,
+                    substep_code=ss["id"],
+                    substep_name=ss["name"],
+                    weight=float(ss["weight"]),
+                    display_order=order
+                )
+                new_subs.append(sub_obj)
+                order += 1
+        if new_subs:
+            db.add_all(new_subs)
+            db.commit()
+            substeps = new_subs
     
     grouped_steps = []
     total_steps_weight = 0.0

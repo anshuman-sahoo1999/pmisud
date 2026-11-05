@@ -161,7 +161,7 @@ function applyUserRoleUI() {
       adminSideNav.classList.remove('hidden-sidebar');
     }
     if (adminExportGroup) adminExportGroup.style.display = 'flex';
-    if (mobileUserNavGroup) mobileUserNavGroup.style.display = 'none';
+    if (mobileUserNavGroup) mobileUserNavGroup.style.display = 'block';
     switchTab('dashboard');
   } else {
     // User mode: top nav bar with Dashboard, Project Management, Master Management, Logout
