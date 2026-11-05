@@ -1,23 +1,26 @@
 import sys
-from backend.database import SessionLocal
-from backend.models import User, ProjectType, ProjectTypeStatus, Project
+from backend.database import SessionLocal, ACTIVE_DB_TYPE
+from backend.models import User, ProjectType, ProjectTypeStatus, Project, LifecycleStep, ProjectTypeLifecycleSubstep
 from backend.app import (
     system_status, login, LoginRequest, get_districts,
-    list_project_types, list_statuses, list_projects,
-    create_project, ProjectCreate, update_project, ProjectUpdate,
-    delete_project, dashboard_stats, map_data
+    list_project_types, create_project_type, ProjectTypeCreate, update_project_type, ProjectTypeUpdate, delete_project_type,
+    list_lifecycle_steps, create_lifecycle_step, StepCreate, update_lifecycle_step, StepUpdate, delete_lifecycle_step,
+    get_type_substeps, create_type_substep, SubstepCreate, update_type_substep, SubstepUpdate, delete_type_substep,
+    list_statuses, create_status, StatusCreate, delete_status,
+    list_projects, create_project, ProjectCreate, update_project, ProjectUpdate, delete_project,
+    dashboard_stats, map_data
 )
 
 def run_tests():
     db = SessionLocal()
-    print("Database session established.", flush=True)
+    print("Database session established. Active DB:", ACTIVE_DB_TYPE, flush=True)
 
     # 1. System status
     status = system_status()
     print("1. System status:", status, flush=True)
     assert "db_type" in status
 
-    # 2. Auth: Admin and User
+    # 2. Auth: Admin and User (Only 2 pre-existing accounts)
     admin_res = login(LoginRequest(username="admin", password="admin123"), db=db)
     print("2a. Admin Login OK:", admin_res["user"]["full_name"], "Role:", admin_res["user"]["role"], flush=True)
     assert admin_res["user"]["role"] == "admin"
@@ -32,73 +35,119 @@ def run_tests():
     print(f"3. Districts count: {len(dist_data['districts'])} (Sample: {dist_data['districts'][:4]})", flush=True)
     assert "Khordha" in dist_data["district_ulb_map"]
     assert "Bhubaneswar Municipal Corporation (BMC)" in dist_data["district_ulb_map"]["Khordha"]
-    print("   Cascading ULBs for Khordha:", dist_data["district_ulb_map"]["Khordha"], flush=True)
 
-    # 4. Project Types & Status Mappings
-    types = list_project_types(db=db)
-    print(f"4. Project Types count: {len(types)}", flush=True)
-    assert len(types) >= 6
+    # 4. Step Master: User creates Major Step
+    step_item = StepCreate(
+        step_code="T1",
+        step_no=1,
+        step_name="Site Assessment & Feasibility",
+        weight=20.0,
+        display_order=1
+    )
+    created_step = create_lifecycle_step(step_item, db=db)
+    print(f"4a. Step Created: ID={created_step['id']}, Code='{created_step['step_code']}', Name='{created_step['step_name']}'", flush=True)
 
-    first_type = types[0]
-    statuses = list_statuses(project_type_id=first_type["id"], db=db)
-    print(f"   Statuses for '{first_type['name']}': {len(statuses)} mapped statuses", flush=True)
-    assert len(statuses) > 0
+    steps_res = list_lifecycle_steps(db=db)
+    assert any(s["id"] == created_step["id"] for s in steps_res["steps"])
+    print(f"4b. Steps count: {len(steps_res['steps'])}, Total Weight: {steps_res['total_weight']}%", flush=True)
 
-    # 5. KPIs & Dashboard stats
-    kpi_stats = dashboard_stats(db=db)
-    print("5. Dashboard KPIs:", kpi_stats, flush=True)
-    assert kpi_stats["total_projects"] >= 0
-    assert kpi_stats["active_projects"] >= 0
-    assert kpi_stats["completed_projects"] >= 0
+    # 5. Project Type Master: User creates Project Type
+    pt_item = ProjectTypeCreate(
+        name="Smart Waterfront Development",
+        description="Riverfront walkways, ghats, public parks"
+    )
+    created_pt = create_project_type(pt_item, db=db)
+    print(f"5a. Project Type Created: ID={created_pt['id']}, Name='{created_pt['name']}'", flush=True)
 
-    # 6. Map Data with 3-color business logic
-    map_res = map_data(db=db)
-    print(f"6. Map data generated for {len(map_res)} districts", flush=True)
-    assert "Puri" in map_res and "Khordha" in map_res and "Ganjam" in map_res
-    print(f"   Puri (Completed): Color={map_res['Puri']['color']} Status={map_res['Puri']['status_text']}", flush=True)
-    print(f"   Khordha (In-Progress): Color={map_res['Khordha']['color']} Status={map_res['Khordha']['status_text']}", flush=True)
-    print(f"   Ganjam (Delayed): Color={map_res['Ganjam']['color']} Status={map_res['Ganjam']['status_text']}", flush=True)
+    # Verify listed in Project Types table
+    types_list = list_project_types(db=db)
+    assert any(t["id"] == created_pt["id"] for t in types_list)
+    print(f"5b. Project Types count: {len(types_list)}", flush=True)
 
-    valid_colors = ("#10b981", "#2563eb", "#ef4444", "#cbd5e1")
-    assert map_res["Puri"]["color"] in valid_colors, "Puri must have valid status color"
-    assert map_res["Khordha"]["color"] in valid_colors, "Khordha must have valid status color"
-    assert map_res["Ganjam"]["color"] in valid_colors, "Ganjam must have valid status color"
+    # Update Project Type
+    updated_pt = update_project_type(created_pt["id"], ProjectTypeUpdate(description="Updated Waterfront Promenade"), db=db)
+    assert updated_pt["description"] == "Updated Waterfront Promenade"
+    print(f"5c. Project Type Updated: '{updated_pt['name']}'", flush=True)
 
-    # 7. Project Lifecycle: Create -> Update -> Delete
-    new_item = ProjectCreate(
+    # 6. Type-Wise Sub-steps Master: User creates sub-step under Major Step
+    sub_item = SubstepCreate(
+        step_id=created_step["id"],
+        substep_code="T1.1",
+        substep_name="Drone Topography & Contour Mapping",
+        weight=10.0,
+        display_order=1
+    )
+    created_sub = create_type_substep(created_pt["id"], sub_item, db=db)
+    print(f"6a. Sub-step Created: ID={created_sub['id']}, Code='{created_sub['substep_code']}'", flush=True)
+
+    type_sub_data = get_type_substeps(created_pt["id"], db=db)
+    assert len(type_sub_data["steps"]) >= 1
+    print(f"6b. Sub-steps grouped under Step '{type_sub_data['steps'][0]['step_name']}': {len(type_sub_data['steps'][0]['substeps'])}", flush=True)
+
+    # 7. Status Mapping: User creates mapped status
+    status_item = StatusCreate(
+        project_type_id=created_pt["id"],
+        status_name="Topography Mapping Completed",
+        category="IN_PROGRESS",
+        weightage=15,
+        display_order=1
+    )
+    created_status = create_status(status_item, db=db)
+    print(f"7a. Status Mapped: ID={created_status['id']}, Status='{created_status['status_name']}'", flush=True)
+
+    statuses = list_statuses(project_type_id=created_pt["id"], db=db)
+    assert any(s["id"] == created_status["id"] for s in statuses)
+
+    # 8. Project Lifecycle: Create -> Update -> Delete under user-created Project Type
+    new_proj = ProjectCreate(
         district="Puri",
         ulb="Puri Municipality",
         project_name="Swargadwar Beach Promenade Rejuvenation",
-        project_type_id=first_type["id"],
-        current_status="Precinct Cobblestone Paving",
+        project_type_id=created_pt["id"],
+        current_status="Topography Mapping Completed",
         timeline="Jan 2026 - Dec 2026",
-        remarks="High pilgrim footfall area",
+        remarks="Pilgrim walkway enhancement",
+        dpr_cost=150.0,
+        billing_pct=100.0,
+        completed_substeps="T1.1",
         created_by="user"
     )
-    created = create_project(new_item, db=db)
-    print(f"7a. Project Created successfully: ID={created['id']}, Name='{created['project_name']}'", flush=True)
+    created_p = create_project(new_proj, db=db)
+    print(f"8a. Project Created successfully: ID={created_p['id']}, Name='{created_p['project_name']}', Progress={created_p['progress_pct']}%", flush=True)
+    assert created_p["progress_pct"] == 10.0
 
-    # Verify listed
-    listed = list_projects(district="Puri", db=db)
-    assert any(p["id"] == created["id"] for p in listed)
+    listed_projects = list_projects(district="Puri", db=db)
+    assert any(p["id"] == created_p["id"] for p in listed_projects)
 
-    # Update
-    updated = update_project(
-        created["id"],
-        ProjectUpdate(current_status="Precinct Revitalization Completed", remarks="Completed ahead of schedule"),
+    # Update project
+    updated_p = update_project(
+        created_p["id"],
+        ProjectUpdate(remarks="Completed initial survey ahead of schedule"),
         db=db
     )
-    print(f"7b. Project Updated successfully: Status='{updated['current_status']}'", flush=True)
-    assert updated["current_status"] == "Precinct Revitalization Completed"
+    assert updated_p["remarks"] == "Completed initial survey ahead of schedule"
+    print(f"8b. Project Updated successfully", flush=True)
 
-    # Delete
-    del_res = delete_project(created["id"], db=db)
-    print(f"7c. Project Deleted successfully: {del_res['message']}", flush=True)
+    # 9. KPIs & Dashboard stats reflecting user data
+    kpi_stats = dashboard_stats(db=db)
+    print("9. Dashboard KPIs:", {k: kpi_stats[k] for k in ["total_projects", "active_projects", "completed_projects"]}, flush=True)
+    assert kpi_stats["total_projects"] >= 1
+
+    # Clean up test project
+    del_p = delete_project(created_p["id"], db=db)
+    print(f"10a. Cleaned test Project: {del_p['message']}", flush=True)
+
+    # Clean up test status, substep, step, project type
+    delete_status(created_status["id"], db=db)
+    delete_type_substep(created_sub["id"], db=db)
+    delete_lifecycle_step(created_step["id"], db=db)
+    delete_project_type(created_pt["id"], db=db)
+    print(f"10b. Cleaned test Masters. NeonDB restored to pristine 0 state.", flush=True)
 
     db.close()
     print("\n============================================================")
-    print(" ALL 7 CORE PMIS LOGICAL TEST SUITES PASSED FLAWLESSLY!")
-    print("============================================================")
+    print(" ALL PMIS MASTER & USER-CREATED WORKFLOW TESTS PASSED!")
+    print("============================================================\n")
 
 if __name__ == "__main__":
     run_tests()

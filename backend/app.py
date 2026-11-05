@@ -246,34 +246,6 @@ def create_project_type(item: ProjectTypeCreate, db: Session = Depends(get_db)):
     db.add(pt)
     db.commit()
     db.refresh(pt)
-
-    # Automatically populate default sub-steps for the new project type
-    try:
-        major_steps = db.query(LifecycleStep).order_by(LifecycleStep.display_order.asc(), LifecycleStep.id.asc()).all()
-        step_code_map = {s.step_code: s.id for s in major_steps}
-        order = 1
-        new_subs = []
-        for step_def in LIFECYCLE_STEPS:
-            p_step_id = step_code_map.get(step_def["id"])
-            if not p_step_id:
-                continue
-            for ss in step_def["substeps"]:
-                sub_obj = ProjectTypeLifecycleSubstep(
-                    project_type_id=pt.id,
-                    step_id=p_step_id,
-                    substep_code=ss["id"],
-                    substep_name=ss["name"],
-                    weight=float(ss["weight"]),
-                    display_order=order
-                )
-                new_subs.append(sub_obj)
-                order += 1
-        if new_subs:
-            db.add_all(new_subs)
-            db.commit()
-    except Exception as e_sub:
-        logger.warning(f"Could not auto-populate substeps for new project type: {e_sub}")
-
     return pt.to_dict()
 
 @app.put("/api/project-types/{id}")
@@ -500,31 +472,7 @@ def get_type_substeps(type_id: int, db: Session = Depends(get_db)):
                  .order_by(ProjectTypeLifecycleSubstep.display_order.asc(), ProjectTypeLifecycleSubstep.id.asc())\
                  .all()
     
-    # Auto-seed standard substeps if none exist for this project type
-    if len(substeps) == 0 and major_steps:
-        step_code_map = {s.step_code: s.id for s in major_steps}
-        order = 1
-        new_subs = []
-        for step_def in LIFECYCLE_STEPS:
-            p_step_id = step_code_map.get(step_def["id"])
-            if not p_step_id:
-                continue
-            for ss in step_def["substeps"]:
-                sub_obj = ProjectTypeLifecycleSubstep(
-                    project_type_id=type_id,
-                    step_id=p_step_id,
-                    substep_code=ss["id"],
-                    substep_name=ss["name"],
-                    weight=float(ss["weight"]),
-                    display_order=order
-                )
-                new_subs.append(sub_obj)
-                order += 1
-        if new_subs:
-            db.add_all(new_subs)
-            db.commit()
-            substeps = new_subs
-    
+    # Return user-defined substeps grouped by major step (no pre-seeding)
     grouped_steps = []
     total_steps_weight = 0.0
     total_substeps_weight = 0.0
@@ -1394,27 +1342,6 @@ def control_tower_data(
             "dpr_pending_trend": ""
         }
         lifecycle_counts = lifecycle_legacy
-    elif is_unfiltered and total_projects == 128:
-        kpis = {
-            "total_projects": 128,
-            "total_projects_trend": "▲ +6.7% vs. last month",
-            "active_projects": 74,
-            "active_projects_trend": "▲ +9.0% vs. last month",
-            "completed_projects": 31,
-            "completed_projects_trend": "▲ +14.8% vs. last month",
-            "delayed_projects": 18,
-            "delayed_projects_trend": "▲ +12.5% vs. last month",
-            "dpr_pending": 22,
-            "dpr_pending_trend": "▼ -4.3% vs. last month"
-        }
-        lifecycle_counts = {
-            "concept_design": 18,
-            "structural_review": 14,
-            "cost_estimation": 21,
-            "dpr_submitted": 27,
-            "approval_pending": 22,
-            "approved": 26
-        }
     else:
         kpis = {
             "total_projects": total_projects,

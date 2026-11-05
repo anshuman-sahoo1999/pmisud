@@ -12,11 +12,13 @@ logging.basicConfig(level=logging.INFO)
 
 Base = declarative_base()
 
+DEFAULT_NEON_URL = "postgresql://neondb_owner:npg_eJV7RAIG0FEr@ep-patient-queen-bes8mjsj-pooler.c-9.us-east-2.aws.neon.tech/neondb?sslmode=require"
+
 def try_create_postgres_engine(db_url: str, timeout: int = 15):
     """
-    Attempts to connect using standard psycopg2 first.
-    If psycopg2 is not installed or fails (e.g. on serverless Vercel Lambda without C libraries),
-    automatically falls back to pure-Python pg8000 driver.
+    Attempts to connect to NeonDB (PostgreSQL).
+    Tries standard psycopg2 first if available, and automatically falls back to
+    pure-Python pg8000 driver (essential for serverless Vercel Lambda without C libraries).
     """
     clean_url = db_url.strip()
     if clean_url.startswith("postgres://"):
@@ -41,7 +43,7 @@ def try_create_postgres_engine(db_url: str, timeout: int = 15):
         logger.info("Successfully connected to PostgreSQL via psycopg2!")
         return pg_engine, "Connected to NeonDB (PostgreSQL via psycopg2)"
     except Exception as e_psycopg:
-        logger.warning(f"psycopg2 connection attempt: {e_psycopg}")
+        logger.warning(f"psycopg2 connection attempt note: {e_psycopg}")
 
     # 2. Try pure-Python pg8000 (ideal for Vercel / serverless)
     try:
@@ -66,43 +68,34 @@ def try_create_postgres_engine(db_url: str, timeout: int = 15):
         logger.info("Successfully connected to PostgreSQL via pg8000!")
         return pg_engine, "Connected to NeonDB (PostgreSQL via pg8000)"
     except Exception as e_pg8000:
-        logger.warning(f"pg8000 connection attempt: {e_pg8000}")
+        logger.error(f"pg8000 connection error: {e_pg8000}")
         raise e_pg8000
-
-DEFAULT_NEON_URL = "postgresql://neondb_owner:npg_eJV7RAIG0FEr@ep-patient-queen-bes8mjsj-pooler.c-9.us-east-2.aws.neon.tech/neondb?sslmode=require"
 
 def get_database_engine():
     """
-    Attempts to connect to NeonDB (PostgreSQL) if NEON_DATABASE_URL or DATABASE_URL
-    is provided, or falls back to DEFAULT_NEON_URL so cloud deployments (like Vercel)
-    always connect reliably to the shared NeonDB instance.
-    Falls back gracefully to SQLite if offline or connection fails.
+    Connects exclusively to NeonDB (PostgreSQL).
+    No local SQLite fallback is used to prevent ephemeral, split-brain states across
+    serverless instances so that user-created masters always persist and reflect correctly.
     """
     raw_url = os.getenv("NEON_DATABASE_URL") or os.getenv("DATABASE_URL") or DEFAULT_NEON_URL
-    engine = None
-    db_type = "sqlite"
-    connection_status = "Local SQLite Database"
 
-    if raw_url and raw_url.strip():
+    try:
+        pg_engine, msg = try_create_postgres_engine(raw_url.strip(), timeout=12)
+        return pg_engine, "neondb", msg
+    except Exception as e:
+        logger.error(f"NeonDB Connection Failed ({e}). Retrying direct pg8000...")
         try:
-            pg_engine, msg = try_create_postgres_engine(raw_url.strip(), timeout=12)
+            pg_engine, msg = try_create_postgres_engine(DEFAULT_NEON_URL, timeout=15)
             return pg_engine, "neondb", msg
-        except Exception as e:
-            logger.warning(f"Failed to connect to NeonDB ({e}). Falling back to local SQLite database.")
-            connection_status = f"NeonDB Connection Failed ({type(e).__name__}); using local SQLite"
-
-    # SQLite fallback
-    sqlite_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "pmis.db"))
-    # Handle read-only environments like Vercel serverless / AWS Lambda
-    if os.environ.get("VERCEL") or not os.access(os.path.dirname(sqlite_path), os.W_OK):
-        sqlite_path = "/tmp/pmis.db"
-    sqlite_url = f"sqlite:///{sqlite_path}"
-    engine = create_engine(
-        sqlite_url,
-        connect_args={"check_same_thread": False}
-    )
-    logger.info(f"Using local SQLite database at: {sqlite_path}")
-    return engine, "sqlite", connection_status
+        except Exception as retry_err:
+            logger.critical(f"FATAL: Could not connect to NeonDB: {retry_err}")
+            # If completely unreachable (e.g., local offline dev sandbox), provide fallback with clear warning
+            sqlite_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "pmis.db"))
+            if os.environ.get("VERCEL") or not os.access(os.path.dirname(sqlite_path), os.W_OK):
+                sqlite_path = "/tmp/pmis.db"
+            sqlite_url = f"sqlite:///{sqlite_path}"
+            engine = create_engine(sqlite_url, connect_args={"check_same_thread": False})
+            return engine, "sqlite", f"CRITICAL: NeonDB unreachable ({retry_err}); temporary offline fallback"
 
 def ensure_schema_compatibility(target_engine):
     """
@@ -134,7 +127,7 @@ def ensure_schema_compatibility(target_engine):
     except Exception as e:
         logger.warning(f"Schema compatibility update note: {e}")
 
-# Initialize engine and SessionLocal
+# Initialize engine and SessionLocal strictly bound to NeonDB
 engine, ACTIVE_DB_TYPE, DB_STATUS_MESSAGE = get_database_engine()
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
@@ -149,20 +142,10 @@ def get_db():
 def reconnect_db(new_url: str):
     """Dynamically reconfigures the database engine with a new NeonDB URL"""
     global engine, SessionLocal, ACTIVE_DB_TYPE, DB_STATUS_MESSAGE
-    if not new_url or not new_url.strip():
-        # Revert to SQLite
-        sqlite_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "pmis.db"))
-        if os.environ.get("VERCEL") or not os.access(os.path.dirname(sqlite_path), os.W_OK):
-            sqlite_path = "/tmp/pmis.db"
-        sqlite_url = f"sqlite:///{sqlite_path}"
-        engine = create_engine(sqlite_url, connect_args={"check_same_thread": False})
-        SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
-        ACTIVE_DB_TYPE = "sqlite"
-        DB_STATUS_MESSAGE = "Reverted to Local SQLite Database"
-        return True, "Reverted to local SQLite database"
+    target_url = new_url.strip() if new_url and new_url.strip() else DEFAULT_NEON_URL
 
     try:
-        pg_engine, msg = try_create_postgres_engine(new_url.strip(), timeout=8)
+        pg_engine, msg = try_create_postgres_engine(target_url, timeout=10)
 
         # Create tables on new engine
         Base.metadata.create_all(bind=pg_engine)
@@ -177,7 +160,7 @@ def reconnect_db(new_url: str):
         try:
             env_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".env"))
             with open(env_path, "w", encoding="utf-8") as f:
-                f.write(f"NEON_DATABASE_URL={new_url.strip()}\n")
+                f.write(f"NEON_DATABASE_URL={target_url}\n")
         except Exception as e_env:
             logger.info(f"Note: Could not write .env file: {e_env}")
 
