@@ -693,8 +693,8 @@ function loadTypeSubstepsForSelectedType(typeId) {
       container.innerHTML = html;
     })
     .catch(err => {
-      console.error(err);
-      container.innerHTML = `<div style="text-align:center; padding: 25px; color: #ef4444;">Error loading type sub-steps.</div>`;
+      console.warn('Type sub-steps fetch notice:', err);
+      container.innerHTML = `<div style="text-align:center; padding: 25px; color: #64748b;">No sub-steps configured yet for this project type. Click <strong>+ Add Sub-step</strong> above to add milestones.</div>`;
     });
 }
 

@@ -1259,54 +1259,248 @@
       overflow: hidden;
     }
 
-    .step-acc-header {
+    /* -------------------------------------------------------------
+       PROJECT LIFECYCLE 3-STATE SUBSTEPS PROGRESS CONTROLS
+       ------------------------------------------------------------- */
+    .substeps-step-accordion {
+      border: 1px solid #e2e8f0;
+      border-radius: 9px;
+      margin-bottom: 12px;
+      overflow: hidden;
       background: #ffffff;
-      padding: 7px 10px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+      transition: border-color 0.2s ease;
+    }
+
+    .substeps-step-accordion.step-accordion-completed {
+      border-color: #86efac;
+    }
+
+    .substeps-step-accordion.step-accordion-in-progress {
+      border-color: #93c5fd;
+    }
+
+    .step-acc-header {
+      background: #f8fafc;
+      padding: 10px 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       cursor: pointer;
-      font-size: 11.5px;
+      font-size: 13px;
       font-weight: 600;
       color: #0f172a;
-      border-bottom: 1px solid transparent;
+      border-bottom: 1px solid #e2e8f0;
+      user-select: none;
+      transition: background 0.15s ease;
     }
 
     .step-acc-header:hover {
-      background: #f8fafc;
+      background: #f1f5f9;
     }
 
     .step-acc-header.expanded {
-      border-bottom-color: #f1f5f9;
       background: #f8fafc;
     }
 
-    .step-acc-body {
-      padding: 6px 12px;
-      background: #ffffff;
+    .step-acc-header.expanded .chevron-icon {
+      transform: rotate(180deg);
     }
 
-    .substep-check-item {
+    .step-num-bubble {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 12px;
+      background: #e2e8f0;
+      color: #475569;
+      letter-spacing: 0.3px;
+      flex-shrink: 0;
+    }
+
+    .step-num-bubble.bubble-completed {
+      background: #10b981;
+      color: #ffffff;
+    }
+
+    .step-num-bubble.bubble-in-progress {
+      background: #2563eb;
+      color: #ffffff;
+    }
+
+    .step-status-badge {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 14px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .step-status-completed {
+      background: #ecfdf5;
+      color: #059669;
+      border: 1px solid #a7f3d0;
+    }
+
+    .step-status-in-progress {
+      background: #eff6ff;
+      color: #2563eb;
+      border: 1px solid #bfdbfe;
+    }
+
+    .step-status-yet-to-start {
+      background: #f8fafc;
+      color: #64748b;
+      border: 1px solid #e2e8f0;
+    }
+
+    .btn-micro-action {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      color: #475569;
+      padding: 2px 7px;
+      font-size: 10.5px;
+      font-weight: 700;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-micro-action:hover {
+      background: #f1f5f9;
+      color: #0f172a;
+      border-color: #94a3b8;
+    }
+
+    .substep-row-card {
       display: flex;
       align-items: center;
-      gap: 8px;
-      padding: 4px 0;
-      font-size: 11.5px;
-      color: #334155;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 9px 12px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      margin-bottom: 8px;
+      transition: all 0.15s ease;
     }
 
-    .substep-check-item input[type="checkbox"] {
-      width: 15px;
-      height: 15px;
-      accent-color: #0284c7;
-      cursor: pointer;
+    .substep-row-card:last-child {
+      margin-bottom: 0;
     }
 
-    .substep-weight-tag {
-      font-size: 10px;
-      color: #64748b;
-      margin-left: auto;
+    .substep-row-card:hover {
+      border-color: #cbd5e1;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+
+    .substep-row-card.is-completed {
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+    }
+
+    .substep-row-card.is-in-progress {
+      background: #eff6ff;
+      border-color: #bfdbfe;
+    }
+
+    .substep-info-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .substep-badge-code {
+      font-weight: 800;
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 5px;
+      background: #e0f2fe;
+      color: #0284c7;
+      letter-spacing: 0.3px;
+      flex-shrink: 0;
+    }
+
+    .substep-title-text {
       font-weight: 600;
+      font-size: 12.5px;
+      color: #0f172a;
+      line-height: 1.3;
+    }
+
+    .substep-status-segmented-group {
+      display: inline-flex;
+      align-items: center;
+      background: #f1f5f9;
+      padding: 3px;
+      border-radius: 8px;
+      border: 1px solid #e2e8f0;
+      flex-shrink: 0;
+    }
+
+    .substep-status-btn {
+      border: none;
+      background: transparent;
+      padding: 5px 9px;
+      font-size: 11px;
+      font-weight: 600;
+      border-radius: 6px;
+      cursor: pointer;
+      color: #64748b;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    .substep-status-btn:hover {
+      color: #0f172a;
+    }
+
+    .substep-status-btn.active-not-started {
+      background: #ffffff;
+      color: #475569;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+      font-weight: 700;
+    }
+
+    .substep-status-btn.active-in-progress {
+      background: #2563eb;
+      color: #ffffff;
+      box-shadow: 0 1px 3px rgba(37, 99, 235, 0.3);
+      font-weight: 700;
+    }
+
+    .substep-status-btn.active-completed {
+      background: #10b981;
+      color: #ffffff;
+      box-shadow: 0 1px 3px rgba(16, 185, 129, 0.3);
+      font-weight: 700;
+    }
+
+    @media (max-width: 680px) {
+      .substep-row-card {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+      }
+      .substep-status-segmented-group {
+        width: 100%;
+        display: flex;
+        justify-content: space-between;
+      }
+      .substep-status-btn {
+        flex: 1;
+        justify-content: center;
+        padding: 6px 4px;
+        font-size: 10.5px;
+      }
     }
 
     /* -------------------------------------------------------------
@@ -3185,7 +3379,7 @@
                   </div>
                   <div class="form-field-group" style="margin-bottom: 12px;">
                     <label for="newStepNo">Step Number <span class="required-star">*</span></label>
-                    <input type="number" id="newStepNo" min="1" max="20" value="8" required />
+                    <input type="number" id="newStepNo" min="1" max="20" placeholder="e.g. 1" required />
                   </div>
                 </div>
                 <div class="form-field-group" style="margin-bottom: 14px;">
@@ -3195,11 +3389,11 @@
                 <div class="form-row-2">
                   <div class="form-field-group" style="margin-bottom: 18px;">
                     <label for="newStepWeight">Step Weight (%) <span class="required-star">*</span></label>
-                    <input type="number" step="0.1" min="1" max="100" id="newStepWeight" placeholder="e.g. 10.0" value="10.0" required />
+                    <input type="number" step="0.1" min="1" max="100" id="newStepWeight" placeholder="e.g. 10.0" required />
                   </div>
                   <div class="form-field-group" style="margin-bottom: 18px;">
                     <label for="newStepOrder">Display Order</label>
-                    <input type="number" id="newStepOrder" value="8" min="1" max="99" />
+                    <input type="number" id="newStepOrder" placeholder="e.g. 1" min="1" max="99" />
                   </div>
                 </div>
                 <button type="submit" class="btn-primary" style="width: 100%;">

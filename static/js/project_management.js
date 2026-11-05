@@ -53,104 +53,292 @@ function initCreateProjectForm() {
   }
 }
 
+// Global store for project sub-step states: { [containerId]: { [substepCode]: 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED' } }
+window._pmisSubstepStates = window._pmisSubstepStates || {};
+window._pmisStepsCache = window._pmisStepsCache || {};
+
+function parseClientSubstepState(raw) {
+  if (!raw) return {};
+  if (typeof raw === 'object' && raw !== null) return raw;
+  const s = String(raw).trim();
+  if (s.startsWith('{') && s.endsWith('}')) {
+    try {
+      const parsed = JSON.parse(s);
+      if (typeof parsed === 'object' && parsed !== null) {
+        const out = {};
+        for (const [k, v] of Object.entries(parsed)) {
+          out[String(k).toUpperCase()] = String(v).toUpperCase();
+        }
+        return out;
+      }
+    } catch (e) {}
+  }
+  // Legacy comma-separated fallback (e.g. "A1,A2")
+  const out = {};
+  s.split(',').forEach(c => {
+    const clean = c.trim().toUpperCase();
+    if (clean) out[clean] = 'COMPLETED';
+  });
+  return out;
+}
+
 function renderSubstepChecklist(projectTypeId, containerId, progressBadgeId, progressBarId, hiddenInputId, initialCompletedSubs) {
   const container = document.getElementById(containerId);
   if (!container) return;
 
-  const completedList = (initialCompletedSubs || '').split(',').map(s => s.trim().toUpperCase()).filter(Boolean);
-  const completedSet = new Set(completedList);
+  container.innerHTML = `<div style="text-align:center; padding: 20px; color: #64748b;"><span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Loading project steps & sub-steps...</div>`;
 
-  function renderFromSteps(steps) {
-    container.innerHTML = steps.map(s => {
-      const subs = s.substeps || [];
-      const stepCode = s.step_code || s.id;
-      const stepName = s.step_name || s.name;
-      const stepWeight = s.step_weight !== undefined ? s.step_weight : s.weight;
-      const isStepCleared = subs.length > 0 && subs.every(ss => completedSet.has((ss.substep_code || ss.id).toUpperCase()));
+  const states = parseClientSubstepState(initialCompletedSubs);
+  window._pmisSubstepStates[containerId] = states;
 
-      return `
-        <div class="substeps-step-accordion">
-          <div class="step-acc-header expanded" onclick="toggleAccordionStep(this)">
-            <span>Step ${s.step_no} (${stepCode}): ${escapeHtml(stepName)}</span>
-            <span style="display:flex; align-items:center; gap:8px;">
-              <span class="substep-weight-tag">${parseFloat(stepWeight).toFixed(1)}% Total</span>
-              ${isStepCleared ? '<span style="color:#16a34a; font-weight:700;">✓ Complete</span>' : ''}
-            </span>
-          </div>
-          <div class="step-acc-body">
-            ${subs.length === 0 ? `
-              <div style="padding:8px 12px; font-size:11px; color:#94a3b8; font-style:italic;">No sub-steps defined for this step.</div>
-            ` : subs.map(ss => {
-              const code = (ss.substep_code || ss.id).toUpperCase();
-              const name = ss.substep_name || ss.name;
-              const wt = parseFloat(ss.weight || 0);
-              return `
-                <label class="substep-check-item">
-                  <input type="checkbox" data-id="${escapeHtml(code)}" data-weight="${wt}"
-                    ${completedSet.has(code) ? 'checked' : ''}
-                    onchange="onSubstepCheckChange('${containerId}', '${progressBadgeId}', '${progressBarId}', '${hiddenInputId}')" />
-                  <strong>${escapeHtml(code)}</strong>
-                  <span>${escapeHtml(name)}</span>
-                  <span class="substep-weight-tag">${wt.toFixed(2)}%</span>
-                </label>
-              `;
-            }).join('')}
-          </div>
-        </div>
-      `;
-    }).join('');
-
-    updateChecklistProgressMetrics(containerId, progressBadgeId, progressBarId, hiddenInputId);
+  if (!projectTypeId) {
+    container.innerHTML = '<div style="padding: 16px; text-align: center; color: #64748b; font-size: 13px;">Please select a Project Type to configure its lifecycle steps & sub-steps.</div>';
+    return;
   }
 
-  if (projectTypeId) {
-    fetch(`/api/masters/project-types/${projectTypeId}/substeps`)
-      .then(res => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.json();
-      })
-      .then(data => {
-        if (data.steps && data.steps.length > 0) {
-          renderFromSteps(data.steps);
-        } else {
-          const container = document.getElementById(containerId);
-          if (container) {
-            container.innerHTML = '<div style="padding: 16px; text-align: center; color: #64748b; font-size: 13px;">No sub-steps defined for this project type yet. Go to Master Management &gt; Sub-steps Master to configure.</div>';
-          }
-        }
-      })
-      .catch(err => {
-        console.warn('Could not fetch custom substeps for type:', err);
-        const container = document.getElementById(containerId);
-        if (container) {
-          container.innerHTML = '<div style="padding: 16px; text-align: center; color: #64748b; font-size: 13px;">No sub-steps configured yet.</div>';
-        }
-      });
-  } else {
-    const container = document.getElementById(containerId);
-    if (container) {
-      container.innerHTML = '<div style="padding: 16px; text-align: center; color: #64748b; font-size: 13px;">Please select a Project Type to load its sub-steps.</div>';
-    }
-  }
+  fetch(`/api/masters/project-types/${projectTypeId}/substeps`)
+    .then(res => {
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json();
+    })
+    .then(data => {
+      const steps = data.steps || [];
+      window._pmisStepsCache[containerId] = steps;
+
+      if (steps.length === 0) {
+        container.innerHTML = `
+          <div style="padding: 18px; text-align: center; color: #64748b; font-size: 13px; background: #f8fafc; border-radius: 8px; border: 1px dashed #cbd5e1;">
+            No lifecycle steps created yet. Go to <strong>Master Management &gt; Step Master</strong> to create project steps.
+          </div>
+        `;
+        updateChecklistProgressMetrics(containerId, progressBadgeId, progressBarId, hiddenInputId);
+        return;
+      }
+
+      renderStepsHTML(containerId, progressBadgeId, progressBarId, hiddenInputId);
+    })
+    .catch(err => {
+      console.warn('Could not fetch custom substeps for type:', err);
+      container.innerHTML = '<div style="padding: 16px; text-align: center; color: #ef4444; font-size: 13px;">Error loading steps.</div>';
+    });
 }
 
-function onSubstepCheckChange(containerId, progressBadgeId, progressBarId, hiddenInputId) {
-  updateChecklistProgressMetrics(containerId, progressBadgeId, progressBarId, hiddenInputId);
-}
-
-function updateChecklistProgressMetrics(containerId, progressBadgeId, progressBarId, hiddenInputId) {
+function renderStepsHTML(containerId, progressBadgeId, progressBarId, hiddenInputId) {
   const container = document.getElementById(containerId);
   if (!container) return;
 
-  const checkedBoxes = container.querySelectorAll('input[type="checkbox"]:checked');
-  let totalPct = 0;
-  const checkedIds = [];
+  const steps = window._pmisStepsCache[containerId] || [];
+  const states = window._pmisSubstepStates[containerId] || {};
 
-  checkedBoxes.forEach(chk => {
-    const id = chk.getAttribute('data-id');
-    const wt = parseFloat(chk.getAttribute('data-weight') || 0);
-    totalPct += wt;
-    if (id) checkedIds.push(id);
+  container.innerHTML = steps.map(s => {
+    const subs = s.substeps || [];
+    const stepCode = s.step_code || s.id;
+    const stepName = s.step_name || s.name;
+    const stepWeight = parseFloat(s.step_weight !== undefined ? s.step_weight : s.weight || 0);
+
+    // Compute parent step status from its sub-steps
+    let stepStatus = 'NOT_STARTED'; // 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED'
+    let completedCount = 0;
+    let inProgressCount = 0;
+    let earnedWeight = 0.0;
+
+    if (subs.length > 0) {
+      subs.forEach(ss => {
+        const code = (ss.substep_code || ss.id).toUpperCase();
+        const st = states[code] || 'NOT_STARTED';
+        const wt = parseFloat(ss.weight || 0);
+        if (st === 'COMPLETED') {
+          completedCount++;
+          earnedWeight += wt;
+        } else if (st === 'IN_PROGRESS') {
+          inProgressCount++;
+        }
+      });
+
+      if (completedCount === subs.length) {
+        stepStatus = 'COMPLETED';
+      } else if (completedCount > 0 || inProgressCount > 0) {
+        stepStatus = 'IN_PROGRESS';
+      } else {
+        stepStatus = 'NOT_STARTED';
+      }
+    } else {
+      // Step has no sub-steps: user controls parent step directly
+      const directKey = `STEP_${stepCode}`.toUpperCase();
+      stepStatus = states[directKey] || states[stepCode.toUpperCase()] || 'NOT_STARTED';
+      if (stepStatus === 'COMPLETED') {
+        earnedWeight = stepWeight;
+      }
+    }
+
+    // Header badge markup
+    let badgeHtml = '';
+    if (stepStatus === 'COMPLETED') {
+      badgeHtml = `<span class="step-status-badge step-status-completed"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg> Completed (${earnedWeight.toFixed(1)}%)</span>`;
+    } else if (stepStatus === 'IN_PROGRESS') {
+      const countLabel = subs.length > 0 ? `${completedCount}/${subs.length} Done` : 'In-Progress';
+      badgeHtml = `<span class="step-status-badge step-status-in-progress"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="9"/><polyline points="12 6 12 12 16 14"/></svg> In-Progress (${countLabel})</span>`;
+    } else {
+      badgeHtml = `<span class="step-status-badge step-status-yet-to-start"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/></svg> Yet to Start</span>`;
+    }
+
+    return `
+      <div class="substeps-step-accordion ${stepStatus === 'COMPLETED' ? 'step-accordion-completed' : (stepStatus === 'IN_PROGRESS' ? 'step-accordion-in-progress' : '')}" id="stepCard_${containerId}_${stepCode}">
+        <!-- Step Accordion Header -->
+        <div class="step-acc-header expanded" onclick="toggleAccordionStep(this)">
+          <div style="display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0;">
+            <span class="step-num-bubble ${stepStatus === 'COMPLETED' ? 'bubble-completed' : (stepStatus === 'IN_PROGRESS' ? 'bubble-in-progress' : '')}">Step ${s.step_no}</span>
+            <div style="min-width: 0;">
+              <span style="font-weight: 700; font-size: 13.5px; color: #0b1f3a;">${escapeHtml(stepName)}</span>
+              <span style="font-size: 11px; color: #64748b; margin-left: 6px; font-weight: 600;">(${escapeHtml(stepCode)})</span>
+            </div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px; flex-shrink: 0;" onclick="event.stopPropagation();">
+            <span class="substep-weight-tag">${stepWeight.toFixed(1)}% Weight</span>
+            ${badgeHtml}
+            ${subs.length > 0 ? `
+              <div style="display: inline-flex; gap: 4px; margin-left: 6px;">
+                <button type="button" class="btn-micro-action" onclick="setAllSubstepsForStep('${containerId}', '${escapeHtml(stepCode)}', 'COMPLETED', '${progressBadgeId}', '${progressBarId}', '${hiddenInputId}')" title="Mark all sub-steps in this step as Completed">
+                  ✓ All Done
+                </button>
+                <button type="button" class="btn-micro-action" onclick="setAllSubstepsForStep('${containerId}', '${escapeHtml(stepCode)}', 'NOT_STARTED', '${progressBadgeId}', '${progressBarId}', '${hiddenInputId}')" title="Reset all sub-steps in this step">
+                  ↺ Reset
+                </button>
+              </div>
+            ` : ''}
+            <svg class="chevron-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#64748b" stroke-width="2" style="margin-left: 4px; transition: transform 0.2s;"><polyline points="6 9 12 15 18 9"/></svg>
+          </div>
+        </div>
+
+        <!-- Step Body (List of Sub-steps with 3-Option Segmented Pill) -->
+        <div class="step-acc-body" style="padding: 12px 14px; background: #fafcff;">
+          ${subs.length === 0 ? `
+            <div style="padding: 12px 14px; background: #ffffff; border: 1px dashed #cbd5e1; border-radius: 8px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+              <div>
+                <div style="font-weight: 600; font-size: 12.5px; color: #334155;">No sub-steps defined under this step.</div>
+                <div style="font-size: 11px; color: #64748b;">Update the execution status for this major step directly:</div>
+              </div>
+              <div class="substep-status-segmented-group">
+                <button type="button" class="substep-status-btn ${stepStatus === 'NOT_STARTED' ? 'active-not-started' : ''}"
+                  onclick="setDirectStepState('${containerId}', '${escapeHtml(stepCode)}', 'NOT_STARTED', ${stepWeight}, '${progressBadgeId}', '${progressBarId}', '${hiddenInputId}')">
+                  ⚪ Yet to Start
+                </button>
+                <button type="button" class="substep-status-btn ${stepStatus === 'IN_PROGRESS' ? 'active-in-progress' : ''}"
+                  onclick="setDirectStepState('${containerId}', '${escapeHtml(stepCode)}', 'IN_PROGRESS', ${stepWeight}, '${progressBadgeId}', '${progressBarId}', '${hiddenInputId}')">
+                  ⏳ In-Progress
+                </button>
+                <button type="button" class="substep-status-btn ${stepStatus === 'COMPLETED' ? 'active-completed' : ''}"
+                  onclick="setDirectStepState('${containerId}', '${escapeHtml(stepCode)}', 'COMPLETED', ${stepWeight}, '${progressBadgeId}', '${progressBarId}', '${hiddenInputId}')">
+                  ✓ Completed (+${stepWeight.toFixed(1)}%)
+                </button>
+              </div>
+            </div>
+          ` : subs.map(ss => {
+            const code = (ss.substep_code || ss.id).toUpperCase();
+            const name = ss.substep_name || ss.name;
+            const wt = parseFloat(ss.weight || 0);
+            const currentSubStatus = states[code] || 'NOT_STARTED';
+
+            return `
+              <div class="substep-row-card ${currentSubStatus === 'COMPLETED' ? 'is-completed' : (currentSubStatus === 'IN_PROGRESS' ? 'is-in-progress' : '')}" id="row_${containerId}_${code}">
+                <div class="substep-info-left">
+                  <span class="substep-badge-code">${escapeHtml(code)}</span>
+                  <div style="min-width: 0; flex: 1;">
+                    <div class="substep-title-text" title="${escapeHtml(name)}">${escapeHtml(name)}</div>
+                    <div style="font-size: 10.5px; color: #64748b;">Milestone weight: <strong style="color: #0b1f3a;">${wt.toFixed(2)}%</strong></div>
+                  </div>
+                </div>
+
+                <!-- 3 Clear Options: Yet to Start, In-Progress, Completed -->
+                <div class="substep-status-segmented-group" role="group" aria-label="Status for ${code}">
+                  <button type="button" class="substep-status-btn ${currentSubStatus === 'NOT_STARTED' ? 'active-not-started' : ''}"
+                    onclick="setSubstepState('${containerId}', '${escapeHtml(code)}', 'NOT_STARTED', '${progressBadgeId}', '${progressBarId}', '${hiddenInputId}')"
+                    title="Mark ${code} as Yet to Start">
+                    ⚪ Yet to Start
+                  </button>
+                  <button type="button" class="substep-status-btn ${currentSubStatus === 'IN_PROGRESS' ? 'active-in-progress' : ''}"
+                    onclick="setSubstepState('${containerId}', '${escapeHtml(code)}', 'IN_PROGRESS', '${progressBadgeId}', '${progressBarId}', '${hiddenInputId}')"
+                    title="Mark ${code} as In-Progress">
+                    ⏳ In-Progress
+                  </button>
+                  <button type="button" class="substep-status-btn ${currentSubStatus === 'COMPLETED' ? 'active-completed' : ''}"
+                    onclick="setSubstepState('${containerId}', '${escapeHtml(code)}', 'COMPLETED', '${progressBadgeId}', '${progressBarId}', '${hiddenInputId}')"
+                    title="Mark ${code} as Completed (+${wt.toFixed(1)}%)">
+                    ✓ Completed
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  updateChecklistProgressMetrics(containerId, progressBadgeId, progressBarId, hiddenInputId);
+}
+
+function setSubstepState(containerId, code, newStatus, progressBadgeId, progressBarId, hiddenInputId) {
+  window._pmisSubstepStates[containerId] = window._pmisSubstepStates[containerId] || {};
+  window._pmisSubstepStates[containerId][code.toUpperCase()] = newStatus;
+  renderStepsHTML(containerId, progressBadgeId, progressBarId, hiddenInputId);
+}
+
+function setDirectStepState(containerId, stepCode, newStatus, stepWeight, progressBadgeId, progressBarId, hiddenInputId) {
+  window._pmisSubstepStates[containerId] = window._pmisSubstepStates[containerId] || {};
+  const key = `STEP_${stepCode}`.toUpperCase();
+  window._pmisSubstepStates[containerId][key] = newStatus;
+  renderStepsHTML(containerId, progressBadgeId, progressBarId, hiddenInputId);
+}
+
+function setAllSubstepsForStep(containerId, stepCode, newStatus, progressBadgeId, progressBarId, hiddenInputId) {
+  const steps = window._pmisStepsCache[containerId] || [];
+  const targetStep = steps.find(s => (s.step_code || s.id).toUpperCase() === stepCode.toUpperCase());
+  if (!targetStep) return;
+
+  window._pmisSubstepStates[containerId] = window._pmisSubstepStates[containerId] || {};
+  const subs = targetStep.substeps || [];
+  subs.forEach(ss => {
+    const code = (ss.substep_code || ss.id).toUpperCase();
+    window._pmisSubstepStates[containerId][code] = newStatus;
+  });
+
+  renderStepsHTML(containerId, progressBadgeId, progressBarId, hiddenInputId);
+}
+
+function updateChecklistProgressMetrics(containerId, progressBadgeId, progressBarId, hiddenInputId) {
+  const steps = window._pmisStepsCache[containerId] || [];
+  const states = window._pmisSubstepStates[containerId] || {};
+
+  let totalPct = 0.0;
+  let totalCompletedSubs = 0;
+  let totalInProgressSubs = 0;
+
+  steps.forEach(s => {
+    const subs = s.substeps || [];
+    const stepCode = s.step_code || s.id;
+    const stepWeight = parseFloat(s.step_weight !== undefined ? s.step_weight : s.weight || 0);
+
+    if (subs.length > 0) {
+      subs.forEach(ss => {
+        const code = (ss.substep_code || ss.id).toUpperCase();
+        const st = states[code] || 'NOT_STARTED';
+        const wt = parseFloat(ss.weight || 0);
+        if (st === 'COMPLETED') {
+          totalPct += wt;
+          totalCompletedSubs++;
+        } else if (st === 'IN_PROGRESS') {
+          totalInProgressSubs++;
+        }
+      });
+    } else {
+      // Step without sub-steps
+      const directKey = `STEP_${stepCode}`.toUpperCase();
+      const st = states[directKey] || states[stepCode.toUpperCase()] || 'NOT_STARTED';
+      if (st === 'COMPLETED') {
+        totalPct += stepWeight;
+      }
+    }
   });
 
   totalPct = Math.min(100.0, Math.round(totalPct * 10) / 10);
@@ -181,7 +369,7 @@ function updateChecklistProgressMetrics(containerId, progressBadgeId, progressBa
 
   const hiddenInp = document.getElementById(hiddenInputId);
   if (hiddenInp) {
-    hiddenInp.value = checkedIds.join(',');
+    hiddenInp.value = JSON.stringify(states);
   }
 }
 

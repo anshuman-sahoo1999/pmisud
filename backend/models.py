@@ -1,7 +1,29 @@
 from datetime import datetime
+import json
 from sqlalchemy import Column, Integer, String, Text, DateTime, Float, ForeignKey
 from sqlalchemy.orm import relationship
 from backend.database import Base
+
+def parse_substeps_state(raw_str: str) -> dict:
+    """
+    Parses sub-step status string.
+    Supports:
+      1. JSON string: '{"A1": "COMPLETED", "A2": "IN_PROGRESS"}'
+      2. Legacy comma-separated codes: 'A1,A2' (all mapped to 'COMPLETED')
+    Returns: {CODE: STATUS} with uppercase status e.g. 'COMPLETED', 'IN_PROGRESS', 'NOT_STARTED'
+    """
+    if not raw_str or not raw_str.strip():
+        return {}
+    s = raw_str.strip()
+    if s.startswith("{") and s.endswith("}"):
+        try:
+            parsed = json.loads(s)
+            if isinstance(parsed, dict):
+                return {str(k).strip().upper(): str(v).strip().upper() for k, v in parsed.items()}
+        except Exception:
+            pass
+    # Legacy comma-separated fallback
+    return {c.strip().upper(): "COMPLETED" for c in s.split(",") if c and c.strip()}
 
 class User(Base):
     __tablename__ = "users"
@@ -93,9 +115,9 @@ class Project(Base):
     bill_claimed = Column(Float, default=0.0)         # Bill Claimed: auto-marked by User
     received_from_ulb = Column(Float, default=0.0)    # Received from ULB: Actual Received manual entry
 
-    # 7-Step & 18-Sub-step Lifecycle Tracking
-    completed_substeps = Column(String(255), default="")  # Comma-separated IDs: "A1,A2,A3..."
-    progress_pct = Column(Float, default=0.0)            # 0.0% to 100.0% calculated from sub-steps
+    # 7-Step & Sub-step Lifecycle Tracking with 3-state statuses (YET_TO_START, IN_PROGRESS, COMPLETED)
+    completed_substeps = Column(Text, default="")        # JSON string e.g. {"A1": "COMPLETED", "A2": "IN_PROGRESS"}
+    progress_pct = Column(Float, default=0.0)            # 0.0% to 100.0% calculated from completed sub-steps
 
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
@@ -136,6 +158,9 @@ class Project(Base):
         received = float(self.received_from_ulb or 0.0)
         balance = round(b_cost - claimed, 2)
 
+        raw_subs = self.completed_substeps or ""
+        substep_states = parse_substeps_state(raw_subs)
+
         return {
             "id": self.id,
             "sl_no": self.sl_no or self.id,
@@ -148,7 +173,8 @@ class Project(Base):
             "status_category": category,
             "weightage": weightage,
             "progress_pct": float(self.progress_pct if self.progress_pct is not None else (weightage if weightage is not None else 0.0)),
-            "completed_substeps": self.completed_substeps or "",
+            "completed_substeps": raw_subs,
+            "substep_states": substep_states,
             "timeline": self.timeline or "N/A",
             "remarks": self.remarks or "",
             "dpr_cost": dpr,

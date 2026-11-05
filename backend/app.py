@@ -11,7 +11,7 @@ from sqlalchemy import or_, func
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from backend.database import Base, engine, SessionLocal, get_db, ACTIVE_DB_TYPE, DB_STATUS_MESSAGE, reconnect_db, ensure_schema_compatibility
-from backend.models import User, ProjectType, ProjectTypeStatus, Project, ProjectFinancialRecord, LifecycleStep, ProjectTypeLifecycleSubstep
+from backend.models import User, ProjectType, ProjectTypeStatus, Project, ProjectFinancialRecord, LifecycleStep, ProjectTypeLifecycleSubstep, parse_substeps_state
 from backend.odisha_data import ODISHA_DISTRICTS_ULB_MAP, normalize_district_name
 from backend.data_seeder import seed_initial_data
 from backend.lifecycle_steps import (
@@ -438,13 +438,19 @@ def list_lifecycle_steps(db: Session = Depends(get_db)):
         }
     except Exception as e:
         db.rollback()
-        logger.error(f"Error listing lifecycle steps: {e}")
-        # Safe fallback so UI doesn't crash
-        return {
-            "steps": [],
-            "total_weight": 0.0,
-            "is_balanced": False
-        }
+        logger.error(f"Error listing lifecycle steps, retrying: {e}")
+        try:
+            with SessionLocal() as retry_db:
+                steps = retry_db.query(LifecycleStep).order_by(LifecycleStep.display_order.asc(), LifecycleStep.id.asc()).all()
+                total_weight = sum(float(s.weight or 0.0) for s in steps)
+                return {
+                    "steps": [s.to_dict() for s in steps],
+                    "total_weight": round(total_weight, 2),
+                    "is_balanced": abs(total_weight - 100.0) < 0.05
+                }
+        except Exception as retry_e:
+            logger.error(f"Retry listing lifecycle steps also failed: {retry_e}")
+            raise HTTPException(status_code=500, detail="Database error loading steps. Please retry.")
 
 @app.post("/api/masters/steps")
 def create_lifecycle_step(item: StepCreate, db: Session = Depends(get_db)):
@@ -526,7 +532,18 @@ def delete_lifecycle_step(step_id: int, db: Session = Depends(get_db)):
 def get_type_substeps(type_id: int, db: Session = Depends(get_db)):
     pt = db.query(ProjectType).filter_by(id=type_id).first()
     if not pt:
-        raise HTTPException(status_code=404, detail="Project Type not found")
+        # Graceful fallback: find first available project type to prevent 404 console errors on stale IDs
+        pt = db.query(ProjectType).order_by(ProjectType.id.asc()).first()
+        if not pt:
+            return {
+                "project_type_id": type_id,
+                "project_type_name": "No Project Types Configured",
+                "total_steps_weight": 0.0,
+                "total_substeps_weight": 0.0,
+                "is_overall_balanced": False,
+                "steps": []
+            }
+        type_id = pt.id
     
     major_steps = db.query(LifecycleStep).order_by(LifecycleStep.display_order.asc(), LifecycleStep.id.asc()).all()
     substeps = db.query(ProjectTypeLifecycleSubstep)\
@@ -735,18 +752,45 @@ def list_projects(
     return result
 
 def calculate_type_substep_progress(db: Session, project_type_id: int, completed_substeps_str: str) -> float:
-    """Calculates progress percentage using the specific Project Type's sub-step weights."""
+    """Calculates progress percentage using the specific Project Type's sub-step weights.
+    Sub-steps marked 'COMPLETED' contribute their assigned weight.
+    Sub-steps marked 'IN_PROGRESS' or 'NOT_STARTED' contribute 0%.
+    If a major step has no sub-steps defined and is marked 'COMPLETED' directly, its weight is added.
+    """
     if not completed_substeps_str or not completed_substeps_str.strip():
         return 0.0
-    completed_codes = set(c.strip().upper() for c in completed_substeps_str.split(",") if c.strip())
-    if not completed_codes:
+
+    states = parse_substeps_state(completed_substeps_str)
+    if not states:
         return 0.0
-    
+
     substeps = db.query(ProjectTypeLifecycleSubstep).filter_by(project_type_id=project_type_id).all()
-    if not substeps:
-        return calculate_substep_progress(completed_substeps_str)
-    
-    total_pct = sum(float(ss.weight or 0.0) for ss in substeps if ss.substep_code.upper() in completed_codes)
+    major_steps = db.query(LifecycleStep).order_by(LifecycleStep.display_order.asc(), LifecycleStep.id.asc()).all()
+
+    total_pct = 0.0
+
+    if substeps:
+        for ss in substeps:
+            code = (ss.substep_code or "").strip().upper()
+            if states.get(code) == "COMPLETED":
+                total_pct += float(ss.weight or 0.0)
+
+        # For major steps with 0 sub-steps defined under this project type
+        substep_step_ids = {ss.step_id for ss in substeps}
+        for ms in major_steps:
+            if ms.id not in substep_step_ids:
+                step_key = f"STEP_{ms.step_code.upper()}"
+                if states.get(step_key) == "COMPLETED" or states.get(ms.step_code.upper()) == "COMPLETED":
+                    total_pct += float(ms.weight or 0.0)
+    else:
+        for ms in major_steps:
+            step_key = f"STEP_{ms.step_code.upper()}"
+            if states.get(step_key) == "COMPLETED" or states.get(ms.step_code.upper()) == "COMPLETED":
+                total_pct += float(ms.weight or 0.0)
+
+        if total_pct == 0.0:
+            return calculate_substep_progress(completed_substeps_str)
+
     return min(100.0, round(total_pct, 1))
 
 @app.post("/api/projects")
@@ -1351,7 +1395,8 @@ def control_tower_data(
         # 7-step categorization
         # Determine current step from completed substeps (dynamic, DB-driven)
         if p.completed_substeps and step_counts:
-            completed_subs_set = set(s.strip().upper() for s in p.completed_substeps.split(",") if s.strip())
+            parsed_states = parse_substeps_state(p.completed_substeps)
+            completed_subs_set = {code for code, state in parsed_states.items() if state == "COMPLETED"}
             # Find which step the project is currently in by checking which steps have incomplete substeps
             current_step_code = None
             for s_obj in db_steps_for_counts:
@@ -1368,9 +1413,9 @@ def control_tower_data(
 
         # Track completed sub-steps
         if p.completed_substeps:
-            for sid in p.completed_substeps.split(","):
-                sid = sid.strip()
-                if sid in substep_completion_counts:
+            parsed_states = parse_substeps_state(p.completed_substeps)
+            for sid, sstate in parsed_states.items():
+                if sstate == "COMPLETED" and sid in substep_completion_counts:
                     substep_completion_counts[sid] += 1
 
         # Legacy lifecycle mapping

@@ -4,6 +4,7 @@ import logging
 from dotenv import load_dotenv
 from sqlalchemy import create_engine, text
 from sqlalchemy.orm import declarative_base, sessionmaker
+from sqlalchemy.pool import NullPool
 
 load_dotenv()
 
@@ -14,11 +15,14 @@ Base = declarative_base()
 
 DEFAULT_NEON_URL = "postgresql://neondb_owner:npg_eJV7RAIG0FEr@ep-patient-queen-bes8mjsj-pooler.c-9.us-east-2.aws.neon.tech/neondb?sslmode=require"
 
+is_serverless = bool(os.getenv("VERCEL") or os.getenv("AWS_LAMBDA_FUNCTION_NAME"))
+
 def try_create_postgres_engine(db_url: str, timeout: int = 15):
     """
     Attempts to connect to NeonDB (PostgreSQL).
     Tries standard psycopg2 first if available, and automatically falls back to
     pure-Python pg8000 driver (essential for serverless Vercel Lambda without C libraries).
+    Uses NullPool on serverless to prevent idle socket drop errors across lambda freezes.
     """
     clean_url = db_url.strip()
     if clean_url.startswith("postgres://"):
@@ -32,12 +36,16 @@ def try_create_postgres_engine(db_url: str, timeout: int = 15):
             psycopg_url = f"{psycopg_url}{separator}sslmode=require"
 
         logger.info("Attempting connection to PostgreSQL via psycopg2...")
-        pg_engine = create_engine(
-            psycopg_url,
-            pool_pre_ping=True,
-            pool_recycle=300,
-            connect_args={"connect_timeout": timeout}
-        )
+        engine_kwargs = {
+            "pool_pre_ping": True,
+            "connect_args": {"connect_timeout": timeout}
+        }
+        if is_serverless:
+            engine_kwargs["poolclass"] = NullPool
+        else:
+            engine_kwargs["pool_recycle"] = 120
+
+        pg_engine = create_engine(psycopg_url, **engine_kwargs)
         with pg_engine.connect() as conn:
             conn.execute(text("SELECT 1"))
         logger.info("Successfully connected to PostgreSQL via psycopg2!")
@@ -57,12 +65,16 @@ def try_create_postgres_engine(db_url: str, timeout: int = 15):
         # Strip query parameters for pg8000 URL
         base_url = pg8000_url.split("?")[0]
         ctx = ssl.create_default_context()
-        pg_engine = create_engine(
-            base_url,
-            pool_pre_ping=True,
-            pool_recycle=300,
-            connect_args={"ssl_context": ctx, "timeout": timeout}
-        )
+        engine_kwargs = {
+            "pool_pre_ping": True,
+            "connect_args": {"ssl_context": ctx, "timeout": timeout}
+        }
+        if is_serverless:
+            engine_kwargs["poolclass"] = NullPool
+        else:
+            engine_kwargs["pool_recycle"] = 120
+
+        pg_engine = create_engine(base_url, **engine_kwargs)
         with pg_engine.connect() as conn:
             conn.execute(text("SELECT 1"))
         logger.info("Successfully connected to PostgreSQL via pg8000!")
@@ -120,7 +132,12 @@ def ensure_schema_compatibility(target_engine):
                 if "received_from_ulb" not in cols:
                     conn.execute(text("ALTER TABLE projects ADD COLUMN received_from_ulb FLOAT DEFAULT 0.0"))
                 if "completed_substeps" not in cols:
-                    conn.execute(text("ALTER TABLE projects ADD COLUMN completed_substeps VARCHAR(255) DEFAULT ''"))
+                    conn.execute(text("ALTER TABLE projects ADD COLUMN completed_substeps TEXT DEFAULT ''"))
+                else:
+                    try:
+                        conn.execute(text("ALTER TABLE projects ALTER COLUMN completed_substeps TYPE TEXT"))
+                    except Exception:
+                        pass
                 if "progress_pct" not in cols:
                     conn.execute(text("ALTER TABLE projects ADD COLUMN progress_pct FLOAT DEFAULT 0.0"))
                 conn.commit()
