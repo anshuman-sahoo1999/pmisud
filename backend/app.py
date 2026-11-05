@@ -8,6 +8,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from sqlalchemy import or_, func
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from backend.database import Base, engine, SessionLocal, get_db, ACTIVE_DB_TYPE, DB_STATUS_MESSAGE, reconnect_db, ensure_schema_compatibility
 from backend.models import User, ProjectType, ProjectTypeStatus, Project, ProjectFinancialRecord, LifecycleStep, ProjectTypeLifecycleSubstep
@@ -242,11 +243,19 @@ def create_project_type(item: ProjectTypeCreate, db: Session = Depends(get_db)):
     if existing:
         raise HTTPException(status_code=400, detail=f"Project Type '{name}' already exists")
 
-    pt = ProjectType(name=name, description=item.description or "")
-    db.add(pt)
-    db.commit()
-    db.refresh(pt)
-    return pt.to_dict()
+    try:
+        pt = ProjectType(name=name, description=item.description or "")
+        db.add(pt)
+        db.commit()
+        db.refresh(pt)
+        return pt.to_dict()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=f"Project Type '{name}' already exists")
+    except Exception as e:
+        db.rollback()
+        logger.error(f"Error creating project type: {e}")
+        raise HTTPException(status_code=400, detail=str(e))
 
 @app.put("/api/project-types/{id}")
 def update_project_type(id: int, item: ProjectTypeUpdate, db: Session = Depends(get_db)):
@@ -267,9 +276,16 @@ def update_project_type(id: int, item: ProjectTypeUpdate, db: Session = Depends(
     if item.description is not None:
         pt.description = item.description.strip()
         
-    db.commit()
-    db.refresh(pt)
-    return pt.to_dict()
+    try:
+        db.commit()
+        db.refresh(pt)
+        return pt.to_dict()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="Database integrity error updating project type")
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
 
 @app.delete("/api/project-types/{id}")
 def delete_project_type(id: int, db: Session = Depends(get_db)):
@@ -282,9 +298,13 @@ def delete_project_type(id: int, db: Session = Depends(get_db)):
     if proj_count > 0:
         raise HTTPException(status_code=400, detail=f"Cannot delete Project Type '{pt.name}' because {proj_count} project(s) are linked to it. Please reassign or delete them first.")
     
-    db.delete(pt)
-    db.commit()
-    return {"success": True, "message": f"Project Type '{pt.name}' deleted successfully"}
+    try:
+        db.delete(pt)
+        db.commit()
+        return {"success": True, "message": f"Project Type '{pt.name}' deleted successfully"}
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
 
 # ----------------- MASTER MANAGEMENT: STATUS MAPPING -----------------
 
@@ -323,18 +343,22 @@ def create_status(item: StatusCreate, db: Session = Depends(get_db)):
     # Calculate default weightage if not specified
     weight = item.weightage if item.weightage is not None else (100 if cat == "COMPLETED" else 0 if cat == "NOT_STARTED" else 50)
 
-    new_status = ProjectTypeStatus(
-        project_type_id=item.project_type_id,
-        status_name=status_name,
-        category=cat,
-        weightage=weight,
-        color_code=color,
-        display_order=item.display_order or 0
-    )
-    db.add(new_status)
-    db.commit()
-    db.refresh(new_status)
-    return new_status.to_dict()
+    try:
+        new_status = ProjectTypeStatus(
+            project_type_id=item.project_type_id,
+            status_name=status_name,
+            category=cat,
+            weightage=weight,
+            color_code=color,
+            display_order=item.display_order or 0
+        )
+        db.add(new_status)
+        db.commit()
+        db.refresh(new_status)
+        return new_status.to_dict()
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
 
 @app.put("/api/project-type-statuses/{id}")
 def update_status(id: int, item: StatusUpdate, db: Session = Depends(get_db)):
@@ -367,9 +391,13 @@ def update_status(id: int, item: StatusUpdate, db: Session = Depends(get_db)):
     if item.display_order is not None:
         st.display_order = item.display_order
 
-    db.commit()
-    db.refresh(st)
-    return st.to_dict()
+    try:
+        db.commit()
+        db.refresh(st)
+        return st.to_dict()
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
 
 @app.delete("/api/project-type-statuses/{id}")
 def delete_status(id: int, db: Session = Depends(get_db)):
@@ -388,41 +416,64 @@ def delete_status(id: int, db: Session = Depends(get_db)):
             detail=f"Cannot delete status '{st.status_name}' because it is currently assigned to {in_use} project(s)."
         )
 
-    db.delete(st)
-    db.commit()
-    return {"success": True, "message": f"Status '{st.status_name}' deleted successfully"}
+    try:
+        db.delete(st)
+        db.commit()
+        return {"success": True, "message": f"Status '{st.status_name}' deleted successfully"}
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
 
 # ----------------- MASTER MANAGEMENT: STEP MASTER -----------------
 
 @app.get("/api/masters/steps")
 def list_lifecycle_steps(db: Session = Depends(get_db)):
-    steps = db.query(LifecycleStep).order_by(LifecycleStep.display_order.asc(), LifecycleStep.id.asc()).all()
-    total_weight = sum(float(s.weight or 0.0) for s in steps)
-    return {
-        "steps": [s.to_dict() for s in steps],
-        "total_weight": round(total_weight, 2),
-        "is_balanced": abs(total_weight - 100.0) < 0.05
-    }
+    try:
+        steps = db.query(LifecycleStep).order_by(LifecycleStep.display_order.asc(), LifecycleStep.id.asc()).all()
+        total_weight = sum(float(s.weight or 0.0) for s in steps)
+        return {
+            "steps": [s.to_dict() for s in steps],
+            "total_weight": round(total_weight, 2),
+            "is_balanced": abs(total_weight - 100.0) < 0.05
+        }
+    except Exception as e:
+        db.rollback()
+        logger.error(f"Error listing lifecycle steps: {e}")
+        # Safe fallback so UI doesn't crash
+        return {
+            "steps": [],
+            "total_weight": 0.0,
+            "is_balanced": False
+        }
 
 @app.post("/api/masters/steps")
 def create_lifecycle_step(item: StepCreate, db: Session = Depends(get_db)):
     s_code = item.step_code.strip().upper()
-    existing = db.query(LifecycleStep).filter_by(step_code=s_code).first()
+    existing = db.query(LifecycleStep).filter(func.upper(LifecycleStep.step_code) == s_code).first()
     if existing:
         raise HTTPException(status_code=400, detail=f"Step with code '{s_code}' already exists")
     
-    new_step = LifecycleStep(
-        step_code=s_code,
-        step_no=item.step_no,
-        step_name=item.step_name.strip(),
-        weight=float(item.weight),
-        icon=item.icon or "circle",
-        display_order=item.display_order or item.step_no
-    )
-    db.add(new_step)
-    db.commit()
-    db.refresh(new_step)
-    return new_step.to_dict()
+    try:
+        new_step = LifecycleStep(
+            step_code=s_code,
+            step_no=item.step_no,
+            step_name=item.step_name.strip(),
+            weight=float(item.weight),
+            icon=item.icon or "circle",
+            display_order=item.display_order or item.step_no
+        )
+        db.add(new_step)
+        db.commit()
+        db.refresh(new_step)
+        return new_step.to_dict()
+    except IntegrityError as ie:
+        db.rollback()
+        logger.warning(f"IntegrityError in create_lifecycle_step: {ie}")
+        raise HTTPException(status_code=400, detail=f"Step with code '{s_code}' or number {item.step_no} already exists.")
+    except Exception as e:
+        db.rollback()
+        logger.error(f"Error creating lifecycle step: {e}")
+        raise HTTPException(status_code=400, detail=str(e))
 
 @app.put("/api/masters/steps/{step_id}")
 def update_lifecycle_step(step_id: int, item: StepUpdate, db: Session = Depends(get_db)):
@@ -443,9 +494,16 @@ def update_lifecycle_step(step_id: int, item: StepUpdate, db: Session = Depends(
     if item.display_order is not None:
         step_obj.display_order = item.display_order
     
-    db.commit()
-    db.refresh(step_obj)
-    return step_obj.to_dict()
+    try:
+        db.commit()
+        db.refresh(step_obj)
+        return step_obj.to_dict()
+    except IntegrityError as ie:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="Database integrity error: Step code must be unique.")
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
 
 @app.delete("/api/masters/steps/{step_id}")
 def delete_lifecycle_step(step_id: int, db: Session = Depends(get_db)):
@@ -454,9 +512,13 @@ def delete_lifecycle_step(step_id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Step not found")
     
     name = step_obj.step_name
-    db.delete(step_obj)
-    db.commit()
-    return {"success": True, "message": f"Step '{name}' deleted successfully"}
+    try:
+        db.delete(step_obj)
+        db.commit()
+        return {"success": True, "message": f"Step '{name}' deleted successfully"}
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
 
 # ----------------- MASTER MANAGEMENT: TYPE-WISE SUB-STEPS MASTER -----------------
 
@@ -527,18 +589,25 @@ def create_type_substep(type_id: int, item: SubstepCreate, db: Session = Depends
     max_order = db.query(func.max(ProjectTypeLifecycleSubstep.display_order))\
                   .filter_by(project_type_id=type_id).scalar() or 0
 
-    sub_obj = ProjectTypeLifecycleSubstep(
-        project_type_id=type_id,
-        step_id=step.id,
-        substep_code=code,
-        substep_name=item.substep_name.strip(),
-        weight=float(item.weight),
-        display_order=item.display_order or (max_order + 1)
-    )
-    db.add(sub_obj)
-    db.commit()
-    db.refresh(sub_obj)
-    return sub_obj.to_dict()
+    try:
+        sub_obj = ProjectTypeLifecycleSubstep(
+            project_type_id=type_id,
+            step_id=step.id,
+            substep_code=code,
+            substep_name=item.substep_name.strip(),
+            weight=float(item.weight),
+            display_order=item.display_order or (max_order + 1)
+        )
+        db.add(sub_obj)
+        db.commit()
+        db.refresh(sub_obj)
+        return sub_obj.to_dict()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=f"Sub-step with code '{code}' already exists for this Project Type")
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
 
 @app.put("/api/masters/substeps/{substep_id}")
 def update_type_substep(substep_id: int, item: SubstepUpdate, db: Session = Depends(get_db)):
@@ -559,9 +628,16 @@ def update_type_substep(substep_id: int, item: SubstepUpdate, db: Session = Depe
     if item.display_order is not None:
         sub_obj.display_order = item.display_order
     
-    db.commit()
-    db.refresh(sub_obj)
-    return sub_obj.to_dict()
+    try:
+        db.commit()
+        db.refresh(sub_obj)
+        return sub_obj.to_dict()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="Sub-step code must be unique within this Project Type")
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
 
 @app.delete("/api/masters/substeps/{substep_id}")
 def delete_type_substep(substep_id: int, db: Session = Depends(get_db)):
@@ -570,9 +646,13 @@ def delete_type_substep(substep_id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Sub-step not found")
     
     code = sub_obj.substep_code
-    db.delete(sub_obj)
-    db.commit()
-    return {"success": True, "message": f"Sub-step '{code}' deleted successfully"}
+    try:
+        db.delete(sub_obj)
+        db.commit()
+        return {"success": True, "message": f"Sub-step '{code}' deleted successfully"}
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
 
 @app.post("/api/masters/project-types/{type_id}/substeps/reset")
 def reset_type_substeps_to_default(type_id: int, db: Session = Depends(get_db)):

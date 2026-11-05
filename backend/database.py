@@ -132,12 +132,21 @@ engine, ACTIVE_DB_TYPE, DB_STATUS_MESSAGE = get_database_engine()
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 def get_db():
-    """FastAPI dependency for DB session"""
+    """FastAPI dependency for DB session with automatic rollback on error"""
     db = SessionLocal()
     try:
         yield db
+    except Exception:
+        try:
+            db.rollback()
+        except Exception:
+            pass
+        raise
     finally:
-        db.close()
+        try:
+            db.close()
+        except Exception:
+            pass
 
 def reconnect_db(new_url: str):
     """Dynamically reconfigures the database engine with a new NeonDB URL"""

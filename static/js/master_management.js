@@ -9,43 +9,39 @@
 let currentSelectedTypeId = null;
 let majorStepsCache = [];
 
+// Submission guards to prevent accidental double-clicks or duplicate requests
+let isSavingType = false;
+let isSavingEditType = false;
+let isSavingStep = false;
+let isSavingEditStep = false;
+let isSavingSubstep = false;
+let isSavingStatus = false;
+
 function initMasterManagement() {
-  // Attach event listeners first so form submits are always handled safely
+  // Bind submit handlers cleanly without duplicate triggers
   const formType = document.getElementById('createProjectTypeForm');
-  if (formType) {
-    formType.removeEventListener('submit', handleCreateProjectType);
-    formType.addEventListener('submit', handleCreateProjectType);
-  }
+  if (formType) formType.onsubmit = handleCreateProjectType;
 
   const editTypeForm = document.getElementById('editProjectTypeForm');
-  if (editTypeForm) {
-    editTypeForm.removeEventListener('submit', handleSaveEditProjectType);
-    editTypeForm.addEventListener('submit', handleSaveEditProjectType);
-  }
+  if (editTypeForm) editTypeForm.onsubmit = handleSaveEditProjectType;
 
   const formStep = document.getElementById('createLifecycleStepForm');
-  if (formStep) {
-    formStep.removeEventListener('submit', handleCreateLifecycleStep);
-    formStep.addEventListener('submit', handleCreateLifecycleStep);
-  }
+  if (formStep) formStep.onsubmit = handleCreateLifecycleStep;
 
   const editStepForm = document.getElementById('editStepForm');
-  if (editStepForm) {
-    editStepForm.removeEventListener('submit', handleSaveEditLifecycleStep);
-    editStepForm.addEventListener('submit', handleSaveEditLifecycleStep);
-  }
+  if (editStepForm) editStepForm.onsubmit = handleSaveEditLifecycleStep;
+
+  const formStatus = document.getElementById('createStatusMappingForm');
+  if (formStatus) formStatus.onsubmit = handleCreateStatusMapping;
+
+  const formSubstep = document.getElementById('typeSubstepForm');
+  if (formSubstep) formSubstep.onsubmit = handleSaveTypeSubstep;
 
   const typeMappingSelect = document.getElementById('mappingProjectTypeSelect');
   if (typeMappingSelect) {
-    typeMappingSelect.addEventListener('change', function () {
+    typeMappingSelect.onchange = function () {
       loadStatusesForMapping(this.value);
-    });
-  }
-
-  const formStatus = document.getElementById('createStatusMappingForm');
-  if (formStatus) {
-    formStatus.removeEventListener('submit', handleCreateStatusMapping);
-    formStatus.addEventListener('submit', handleCreateStatusMapping);
+    };
   }
 
   // Load data asynchronously
@@ -122,6 +118,11 @@ function loadProjectTypesList() {
 
 function handleCreateProjectType(e) {
   if (e && typeof e.preventDefault === 'function') e.preventDefault();
+  if (isSavingType) return false;
+
+  const form = document.getElementById('createProjectTypeForm');
+  const btn = form ? form.querySelector('button[type="submit"]') : null;
+  const originalBtnHtml = btn ? btn.innerHTML : '';
 
   const nameInput = document.getElementById('newProjectTypeName');
   const descInput = document.getElementById('newProjectTypeDesc');
@@ -131,6 +132,12 @@ function handleCreateProjectType(e) {
   if (!name) {
     showToast('Please enter a Project Type name', 'error');
     return false;
+  }
+
+  isSavingType = true;
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = `<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Saving...`;
   }
 
   fetch('/api/project-types', {
@@ -146,7 +153,7 @@ function handleCreateProjectType(e) {
     })
     .then(data => {
       showToast(`Project Type "${name}" created successfully!`, 'success');
-      document.getElementById('createProjectTypeForm').reset();
+      if (form) form.reset();
       loadProjectTypesList();
       loadProjectTypesForMappingSelect();
       if (typeof initSubstepsMaster === 'function') initSubstepsMaster();
@@ -158,7 +165,16 @@ function handleCreateProjectType(e) {
     })
     .catch(err => {
       showToast(err.message, 'error');
+    })
+    .finally(() => {
+      isSavingType = false;
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = originalBtnHtml;
+      }
     });
+
+  return false;
 }
 
 function openEditProjectTypeModal(id, currentName, currentDesc) {
@@ -173,7 +189,12 @@ function openEditProjectTypeModal(id, currentName, currentDesc) {
 }
 
 function handleSaveEditProjectType(e) {
-  e.preventDefault();
+  if (e && typeof e.preventDefault === 'function') e.preventDefault();
+  if (isSavingEditType) return false;
+
+  const form = document.getElementById('editProjectTypeForm');
+  const btn = form ? form.querySelector('button[type="submit"]') : null;
+  const originalBtnHtml = btn ? btn.innerHTML : '';
 
   const id = document.getElementById('editProjectTypeId').value;
   const name = document.getElementById('editProjectTypeName').value.trim();
@@ -181,7 +202,13 @@ function handleSaveEditProjectType(e) {
 
   if (!name) {
     showToast('Project Type name cannot be empty', 'error');
-    return;
+    return false;
+  }
+
+  isSavingEditType = true;
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = `<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Saving...`;
   }
 
   fetch(`/api/project-types/${id}`, {
@@ -209,7 +236,16 @@ function handleSaveEditProjectType(e) {
     })
     .catch(err => {
       showToast(err.message, 'error');
+    })
+    .finally(() => {
+      isSavingEditType = false;
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = originalBtnHtml;
+      }
     });
+
+  return false;
 }
 
 function handleDeleteProjectType(id, name) {
@@ -329,16 +365,33 @@ function loadLifecycleStepsMaster() {
 
 function handleCreateLifecycleStep(e) {
   if (e && typeof e.preventDefault === 'function') e.preventDefault();
+  if (isSavingStep) return false;
 
-  const code = document.getElementById('newStepCode').value.trim().toUpperCase();
-  const stepNo = parseInt(document.getElementById('newStepNo').value, 10);
-  const name = document.getElementById('newStepName').value.trim();
-  const weight = parseFloat(document.getElementById('newStepWeight').value);
-  const order = parseInt(document.getElementById('newStepOrder').value, 10) || stepNo;
+  const form = document.getElementById('createLifecycleStepForm');
+  const btn = form ? form.querySelector('button[type="submit"]') : null;
+  const originalBtnHtml = btn ? btn.innerHTML : '';
 
-  if (!code || !name || isNaN(weight)) {
+  const codeInput = document.getElementById('newStepCode');
+  const stepNoInput = document.getElementById('newStepNo');
+  const nameInput = document.getElementById('newStepName');
+  const weightInput = document.getElementById('newStepWeight');
+  const orderInput = document.getElementById('newStepOrder');
+
+  const code = codeInput ? codeInput.value.trim().toUpperCase() : '';
+  const stepNo = stepNoInput ? parseInt(stepNoInput.value, 10) : NaN;
+  const name = nameInput ? nameInput.value.trim() : '';
+  const weight = weightInput ? parseFloat(weightInput.value) : NaN;
+  const order = (orderInput && orderInput.value) ? parseInt(orderInput.value, 10) : stepNo;
+
+  if (!code || !name || isNaN(weight) || isNaN(stepNo)) {
     showToast('Please fill all required step fields', 'error');
-    return;
+    return false;
+  }
+
+  isSavingStep = true;
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = `<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Saving...`;
   }
 
   fetch('/api/masters/steps', {
@@ -361,7 +414,7 @@ function handleCreateLifecycleStep(e) {
     })
     .then(data => {
       showToast(`Major Step "${code}: ${name}" created successfully!`, 'success');
-      document.getElementById('createLifecycleStepForm').reset();
+      if (form) form.reset();
       loadLifecycleStepsMaster();
       if (currentSelectedTypeId) {
         loadTypeSubstepsForSelectedType(currentSelectedTypeId);
@@ -369,7 +422,16 @@ function handleCreateLifecycleStep(e) {
     })
     .catch(err => {
       showToast(err.message, 'error');
+    })
+    .finally(() => {
+      isSavingStep = false;
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = originalBtnHtml;
+      }
     });
+
+  return false;
 }
 
 function openEditStepModal(id, code, stepNo, name, weight, order) {
@@ -387,7 +449,12 @@ function openEditStepModal(id, code, stepNo, name, weight, order) {
 }
 
 function handleSaveEditLifecycleStep(e) {
-  e.preventDefault();
+  if (e && typeof e.preventDefault === 'function') e.preventDefault();
+  if (isSavingEditStep) return false;
+
+  const form = document.getElementById('editStepForm');
+  const btn = form ? form.querySelector('button[type="submit"]') : null;
+  const originalBtnHtml = btn ? btn.innerHTML : '';
 
   const id = document.getElementById('editStepId').value;
   const code = document.getElementById('editStepCode').value.trim().toUpperCase();
@@ -396,9 +463,15 @@ function handleSaveEditLifecycleStep(e) {
   const weight = parseFloat(document.getElementById('editStepWeight').value);
   const order = parseInt(document.getElementById('editStepOrder').value, 10) || stepNo;
 
-  if (!name || !code || isNaN(weight)) {
+  if (!name || !code || isNaN(weight) || isNaN(stepNo)) {
     showToast('Please fill in all required step fields', 'error');
-    return;
+    return false;
+  }
+
+  isSavingEditStep = true;
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = `<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Saving...`;
   }
 
   fetch(`/api/masters/steps/${id}`, {
@@ -428,7 +501,16 @@ function handleSaveEditLifecycleStep(e) {
     })
     .catch(err => {
       showToast(err.message, 'error');
+    })
+    .finally(() => {
+      isSavingEditStep = false;
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = originalBtnHtml;
+      }
     });
+
+  return false;
 }
 
 function handleDeleteLifecycleStep(id, name) {
@@ -671,7 +753,12 @@ function populateModalStepDropdown(selectedStepId) {
 }
 
 function handleSaveTypeSubstep(e) {
-  e.preventDefault();
+  if (e && typeof e.preventDefault === 'function') e.preventDefault();
+  if (isSavingSubstep) return false;
+
+  const form = document.getElementById('typeSubstepForm');
+  const btn = form ? form.querySelector('button[type="submit"]') : null;
+  const originalBtnHtml = btn ? btn.innerHTML : '';
 
   const substepId = document.getElementById('modalSubstepId').value;
   const typeId = document.getElementById('modalSubstepTypeId').value || currentSelectedTypeId;
@@ -683,7 +770,13 @@ function handleSaveTypeSubstep(e) {
 
   if (!code || !name || isNaN(weight) || isNaN(stepId)) {
     showToast('Please fill all required sub-step fields', 'error');
-    return;
+    return false;
+  }
+
+  isSavingSubstep = true;
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = `<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Saving...`;
   }
 
   const isEdit = !!substepId;
@@ -716,7 +809,16 @@ function handleSaveTypeSubstep(e) {
     })
     .catch(err => {
       showToast(err.message, 'error');
+    })
+    .finally(() => {
+      isSavingSubstep = false;
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = originalBtnHtml;
+      }
     });
+
+  return false;
 }
 
 function handleDeleteTypeSubstep(substepId, code, name) {
@@ -860,7 +962,12 @@ function loadStatusesForMapping(projectTypeId) {
 }
 
 function handleCreateStatusMapping(e) {
-  e.preventDefault();
+  if (e && typeof e.preventDefault === 'function') e.preventDefault();
+  if (isSavingStatus) return false;
+
+  const form = document.getElementById('createStatusMappingForm');
+  const btn = form ? form.querySelector('button[type="submit"]') : null;
+  const originalBtnHtml = btn ? btn.innerHTML : '';
 
   const typeId = document.getElementById('mappingProjectTypeSelect').value;
   const statusName = document.getElementById('newStatusName').value.trim();
@@ -870,11 +977,17 @@ function handleCreateStatusMapping(e) {
 
   if (!typeId) {
     showToast('Please select a project type first', 'error');
-    return;
+    return false;
   }
   if (!statusName) {
     showToast('Please enter a status name', 'error');
-    return;
+    return false;
+  }
+
+  isSavingStatus = true;
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = `<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Saving...`;
   }
 
   fetch('/api/project-type-statuses', {
@@ -902,7 +1015,16 @@ function handleCreateStatusMapping(e) {
     })
     .catch(err => {
       showToast(err.message, 'error');
+    })
+    .finally(() => {
+      isSavingStatus = false;
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = originalBtnHtml;
+      }
     });
+
+  return false;
 }
 
 function handleDeleteStatusMapping(id, name) {
