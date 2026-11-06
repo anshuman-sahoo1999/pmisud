@@ -824,7 +824,11 @@ function setupModalEventListeners() {
 
 function openModal(modalId) {
   const modal = document.getElementById(modalId);
-  if (modal) modal.classList.add('active');
+  if (modal) {
+    modal.classList.add('active');
+    const mb = modal.querySelector('.modal-body');
+    if (mb) mb.scrollTop = 0;
+  }
 }
 
 function closeModal(modalId) {
