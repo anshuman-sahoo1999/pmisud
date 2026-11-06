@@ -850,12 +850,6 @@ function setupModalEventListeners() {
     }
   });
 
-  // Edit project form submission
-  const editForm = document.getElementById('editProjectForm');
-  if (editForm) {
-    editForm.addEventListener('submit', handleUpdateProjectSubmit);
-  }
-
   // NeonDB config form
   const neonForm = document.getElementById('neonDbConfigForm');
   if (neonForm) {

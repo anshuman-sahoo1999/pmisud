@@ -1,5 +1,6 @@
 import os
 import logging
+from datetime import datetime, timezone
 from typing import Optional, List
 from fastapi import FastAPI, Depends, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -800,10 +801,26 @@ def calculate_type_substep_progress(db: Session, project_type_id: int, completed
 @app.post("/api/projects")
 def create_project(item: ProjectCreate, db: Session = Depends(get_db)):
     norm_dist = normalize_district_name(item.district.strip())
+    norm_name = item.project_name.strip()
     
     pt = db.query(ProjectType).filter(ProjectType.id == item.project_type_id).first()
     if not pt:
         raise HTTPException(status_code=400, detail="Invalid Project Type selected")
+
+    # Duplicate prevention: Check if identical project was created within the last 15 seconds
+    recent_dup = db.query(Project).filter(
+        Project.project_name.ilike(norm_name),
+        Project.district == norm_dist,
+        Project.ulb == item.ulb.strip(),
+        Project.project_type_id == item.project_type_id
+    ).order_by(Project.id.desc()).first()
+
+    if recent_dup and recent_dup.created_at:
+        now = datetime.now(timezone.utc) if recent_dup.created_at.tzinfo else datetime.utcnow()
+        time_diff = (now - recent_dup.created_at).total_seconds()
+        if time_diff < 15.0:
+            logger.warning(f"Duplicate project creation prevented for '{norm_name}' ({time_diff:.2f}s). Returning existing record ID {recent_dup.id}.")
+            return recent_dup.to_dict()
 
     max_id = db.query(func.max(Project.id)).scalar() or 0
     next_sl_no = max_id + 1

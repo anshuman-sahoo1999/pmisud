@@ -147,11 +147,6 @@ function initCreateProjectForm() {
     });
   }
 
-  const form = document.getElementById('createProjectForm');
-  if (form) {
-    form.addEventListener('submit', handleCreateProjectSubmit);
-  }
-
   const tStart = document.getElementById('createProjectTimelineStart');
   if (tStart) {
     tStart.addEventListener('input', syncCreateTimeline);
@@ -516,8 +511,15 @@ function toggleAccordionStep(headerEl) {
   }
 }
 
+let isSubmittingProject = false;
+
 function handleCreateProjectSubmit(e) {
-  e.preventDefault();
+  if (e) e.preventDefault();
+
+  if (isSubmittingProject) {
+    console.warn('Project creation already in progress. Ignoring duplicate submission.');
+    return;
+  }
 
   const district = document.getElementById('createProjectDistrict').value;
   const ulb = document.getElementById('createProjectUlbSelect').value;
@@ -553,6 +555,8 @@ function handleCreateProjectSubmit(e) {
     progress_pct: parseFloat(document.getElementById('createProjectLiveProgress')?.getAttribute('data-pct') || 0),
     created_by: currentUser ? currentUser.username : 'user'
   };
+
+  isSubmittingProject = true;
 
   const submitBtn = document.getElementById('btnSubmitCreateProject');
   if (submitBtn) {
@@ -590,6 +594,7 @@ function handleCreateProjectSubmit(e) {
       showToast('Error creating project: ' + err.message, 'error');
     })
     .finally(() => {
+      isSubmittingProject = false;
       if (submitBtn) {
         submitBtn.disabled = false;
         submitBtn.innerText = 'Create Project';
@@ -810,8 +815,15 @@ function openEditProjectModal(projectId) {
     });
 }
 
+let isUpdatingProject = false;
+
 function handleUpdateProjectSubmit(e) {
-  e.preventDefault();
+  if (e) e.preventDefault();
+
+  if (isUpdatingProject) {
+    console.warn('Project update already in progress. Ignoring duplicate submission.');
+    return;
+  }
 
   const projectId = document.getElementById('editProjectId').value;
   const newTimeline = syncEditTimeline() || (document.getElementById('editProjectTimeline') ? document.getElementById('editProjectTimeline').value.trim() : '') || 'N/A';
@@ -836,6 +848,8 @@ function handleUpdateProjectSubmit(e) {
     completed_substeps: completedSubs,
     progress_pct: progPct
   };
+
+  isUpdatingProject = true;
 
   const updateBtn = document.getElementById('btnSubmitUpdateProject');
   if (updateBtn) {
@@ -865,6 +879,7 @@ function handleUpdateProjectSubmit(e) {
       showToast('Error updating project: ' + err.message, 'error');
     })
     .finally(() => {
+      isUpdatingProject = false;
       if (updateBtn) {
         updateBtn.disabled = false;
         updateBtn.innerText = 'Update Project';
