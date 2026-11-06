@@ -871,52 +871,418 @@ function closeModal(modalId) {
   if (modal) modal.classList.remove('active');
 }
 
+let expandedProjectsCache = [];
+
 function openExpandedTableModal() {
   const modalBody = document.getElementById('expandedTableModalContent');
   if (!modalBody) return;
 
-  if (!allProjectsCache || allProjectsCache.length === 0) {
-    modalBody.innerHTML = `<div style="text-align:center; padding: 40px; color: #64748b;">No projects available to view.</div>`;
-    openModal('expandedTableModal');
+  modalBody.innerHTML = `<div style="text-align:center; padding: 40px; color: #64748b;">Loading full project registry...</div>`;
+  openModal('expandedTableModal');
+
+  fetch('/api/projects')
+    .then(res => res.json())
+    .then(projects => {
+      expandedProjectsCache = projects || [];
+      allProjectsCache = expandedProjectsCache;
+      renderExpandedTableModalStructure();
+    })
+    .catch(err => {
+      console.error(err);
+      expandedProjectsCache = allProjectsCache || [];
+      renderExpandedTableModalStructure();
+    });
+}
+
+function renderExpandedTableModalStructure() {
+  const modalBody = document.getElementById('expandedTableModalContent');
+  if (!modalBody) return;
+
+  const districts = [...new Set(expandedProjectsCache.map(p => p.district).filter(Boolean))].sort();
+  const types = [...new Set(expandedProjectsCache.map(p => p.project_type_name).filter(Boolean))].sort();
+  const timelines = [...new Set(expandedProjectsCache.map(p => p.timeline).filter(t => t && t !== 'N/A'))].sort();
+
+  modalBody.innerHTML = `
+    <!-- Top Filter Bar inside Expanded View -->
+    <div class="expanded-filters-panel">
+      <div class="exp-filter-cell">
+        <label for="expFilterDistrict">District Name</label>
+        <select id="expFilterDistrict" onchange="onExpDistrictChange()">
+          <option value="ALL">All Districts</option>
+          ${districts.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('')}
+        </select>
+      </div>
+
+      <div class="exp-filter-cell">
+        <label for="expFilterUlb">ULB Name</label>
+        <select id="expFilterUlb" onchange="filterExpandedTable()">
+          <option value="ALL">All ULBs</option>
+        </select>
+      </div>
+
+      <div class="exp-filter-cell">
+        <label for="expFilterType">Project Type</label>
+        <select id="expFilterType" onchange="filterExpandedTable()">
+          <option value="ALL">All Project Types</option>
+          ${types.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('')}
+        </select>
+      </div>
+
+      <div class="exp-filter-cell">
+        <label for="expFilterProject">Project Selection</label>
+        <select id="expFilterProject" onchange="onExpProjectSelectChange()">
+          <option value="ALL">All Projects (${expandedProjectsCache.length})</option>
+          ${expandedProjectsCache.map(p => `<option value="${p.id}">${escapeHtml(p.project_name)}</option>`).join('')}
+        </select>
+      </div>
+
+      <div class="exp-filter-cell">
+        <label for="expFilterTimeline">Timeline</label>
+        <select id="expFilterTimeline" onchange="filterExpandedTable()">
+          <option value="ALL">All Timelines</option>
+          ${timelines.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('')}
+        </select>
+      </div>
+
+      <div class="exp-filter-actions">
+        <button type="button" class="btn-primary" id="btnExpViewAction" onclick="handleExpandedViewProjectClick()" style="height: 32px; padding: 0 14px; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px;" title="View Phase/Step and Sub-step execution breakdown for selected project">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          <span>View</span>
+        </button>
+        <button type="button" class="btn-secondary" onclick="resetExpandedTableFilters()" style="height: 32px; padding: 0 12px; font-size: 12px;" title="Reset filters">
+          Reset
+        </button>
+      </div>
+    </div>
+
+    <!-- Scrollable Full Width Table Wrapper -->
+    <div class="expanded-table-scroll-wrap">
+      <table class="pmis-table" id="expandedProjectsTable">
+        <thead>
+          <tr>
+            <th style="width: 50px; text-align: center;">Sl. No</th>
+            <th style="width: 120px;">Name of District</th>
+            <th style="width: 140px;">Name of the ULB</th>
+            <th style="width: 170px;">Name of the Project</th>
+            <th style="width: 170px;">Type of the Project</th>
+            <th style="width: 125px;">Current Status</th>
+            <th style="width: 115px;">Progress (%)</th>
+            <th style="width: 130px;">Timeline</th>
+            <th style="width: 140px;">Remarks</th>
+            <th style="width: 110px; text-align: center;">Action</th>
+          </tr>
+        </thead>
+        <tbody id="expandedTableBody">
+          <!-- Rendered by filterExpandedTable -->
+        </tbody>
+      </table>
+    </div>
+  `;
+
+  onExpDistrictChange();
+  filterExpandedTable();
+}
+
+function onExpDistrictChange() {
+  const dist = document.getElementById('expFilterDistrict') ? document.getElementById('expFilterDistrict').value : 'ALL';
+  const ulbSelect = document.getElementById('expFilterUlb');
+  if (!ulbSelect) return;
+
+  const currentUlb = ulbSelect.value;
+  let ulbs = [];
+  if (dist === 'ALL') {
+    ulbs = [...new Set(expandedProjectsCache.map(p => p.ulb).filter(Boolean))].sort();
+  } else {
+    ulbs = [...new Set(expandedProjectsCache.filter(p => p.district === dist).map(p => p.ulb).filter(Boolean))].sort();
+  }
+
+  ulbSelect.innerHTML = '<option value="ALL">All ULBs</option>' + ulbs.map(u => `<option value="${escapeHtml(u)}">${escapeHtml(u)}</option>`).join('');
+  if (ulbs.includes(currentUlb)) {
+    ulbSelect.value = currentUlb;
+  }
+  filterExpandedTable();
+}
+
+function onExpProjectSelectChange() {
+  filterExpandedTable();
+}
+
+function resetExpandedTableFilters() {
+  if (document.getElementById('expFilterDistrict')) document.getElementById('expFilterDistrict').value = 'ALL';
+  onExpDistrictChange();
+  if (document.getElementById('expFilterUlb')) document.getElementById('expFilterUlb').value = 'ALL';
+  if (document.getElementById('expFilterType')) document.getElementById('expFilterType').value = 'ALL';
+  if (document.getElementById('expFilterProject')) document.getElementById('expFilterProject').value = 'ALL';
+  if (document.getElementById('expFilterTimeline')) document.getElementById('expFilterTimeline').value = 'ALL';
+  filterExpandedTable();
+}
+
+function filterExpandedTable() {
+  const dist = document.getElementById('expFilterDistrict') ? document.getElementById('expFilterDistrict').value : 'ALL';
+  const ulb = document.getElementById('expFilterUlb') ? document.getElementById('expFilterUlb').value : 'ALL';
+  const typeName = document.getElementById('expFilterType') ? document.getElementById('expFilterType').value : 'ALL';
+  const projId = document.getElementById('expFilterProject') ? document.getElementById('expFilterProject').value : 'ALL';
+  const timeline = document.getElementById('expFilterTimeline') ? document.getElementById('expFilterTimeline').value : 'ALL';
+
+  let filtered = expandedProjectsCache.filter(p => {
+    if (dist !== 'ALL' && p.district !== dist) return false;
+    if (ulb !== 'ALL' && p.ulb !== ulb) return false;
+    if (typeName !== 'ALL' && p.project_type_name !== typeName) return false;
+    if (projId !== 'ALL' && String(p.id) !== String(projId)) return false;
+    if (timeline !== 'ALL' && (!p.timeline || !p.timeline.includes(timeline))) return false;
+    return true;
+  });
+
+  // Update candidate projects in Project dropdown if ALL is selected
+  const projSelect = document.getElementById('expFilterProject');
+  if (projSelect && projId === 'ALL') {
+    const candidateProjects = expandedProjectsCache.filter(p => {
+      if (dist !== 'ALL' && p.district !== dist) return false;
+      if (ulb !== 'ALL' && p.ulb !== ulb) return false;
+      if (typeName !== 'ALL' && p.project_type_name !== typeName) return false;
+      return true;
+    });
+    projSelect.innerHTML = `<option value="ALL">All Projects (${candidateProjects.length})</option>` +
+      candidateProjects.map(p => `<option value="${p.id}">${escapeHtml(p.project_name)}</option>`).join('');
+  }
+
+  const tbody = document.getElementById('expandedTableBody');
+  if (!tbody) return;
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; padding: 40px; color: #64748b;">No projects found matching the selected filter criteria.</td></tr>`;
     return;
   }
 
-  modalBody.innerHTML = `
-    <table class="pmis-table">
-      <thead>
-        <tr>
-          <th style="width: 50px;">Sl. No</th>
-          <th>Name of District</th>
-          <th>Name of the ULB</th>
-          <th>Name of the Project</th>
-          <th>Type of the Project</th>
-          <th>Current Status</th>
-          <th>Timeline</th>
-          <th>Remarks</th>
-        </tr>
-      </thead>
-      <tbody>
-        ${allProjectsCache.map((p, idx) => `
-          <tr>
-            <td style="font-weight:600; text-align:center;">${idx + 1}</td>
-            <td><strong>${escapeHtml(p.district)}</strong></td>
-            <td>${escapeHtml(p.ulb)}</td>
-            <td style="font-weight:600; color: #0b1f3a;">${escapeHtml(p.project_name)}</td>
-            <td><span style="font-size:12px; background:#f1f5f9; padding:2px 8px; border-radius:4px;">${escapeHtml(p.project_type_name)}</span></td>
-            <td>
-              <span class="status-badge ${getBadgeClass(p.status_category)}">
-                ${escapeHtml(p.current_status)}
-              </span>
-            </td>
-            <td><span style="font-size:12px; color:#475569;">${escapeHtml(p.timeline || 'N/A')}</span></td>
-            <td style="font-size:12px; color:#64748b;">${escapeHtml(p.remarks || '-')}</td>
-          </tr>
-        `).join('')}
-      </tbody>
-    </table>
+  tbody.innerHTML = filtered.map((p, idx) => {
+    const pct = parseFloat(p.progress_pct || 0);
+    const badgeHtml = renderStatusPill(p.current_status);
+    return `
+      <tr data-project-id="${p.id}">
+        <td style="font-weight:600; text-align:center;">${idx + 1}</td>
+        <td><strong>${escapeHtml(p.district)}</strong></td>
+        <td>${escapeHtml(p.ulb)}</td>
+        <td style="font-weight:600; color: #0b1f3a;">${escapeHtml(p.project_name)}</td>
+        <td><span style="font-size:11.5px; background:#f1f5f9; padding:2px 7px; border-radius:4px; border:1px solid #e2e8f0;">${escapeHtml(p.project_type_name)}</span></td>
+        <td>${badgeHtml}</td>
+        <td>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <div style="flex:1; height:6px; background:#e2e8f0; border-radius:3px; overflow:hidden;">
+              <div style="width:${pct}%; height:100%; background:${pct>=100?'#10b981':(pct>0?'#0284c7':'#94a3b8')};"></div>
+            </div>
+            <strong style="font-size:11px; min-width:32px;">${pct.toFixed(1)}%</strong>
+          </div>
+        </td>
+        <td><span style="font-size:12px; color:#475569;">${escapeHtml(p.timeline || 'N/A')}</span></td>
+        <td style="font-size:12px; color:#64748b;">${escapeHtml(p.remarks || '-')}</td>
+        <td style="text-align:center;">
+          <button type="button" class="btn-action-view-steps" onclick="openProjectStepDetailsModal(${p.id})">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            <span>View Steps</span>
+          </button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function handleExpandedViewProjectClick() {
+  const projSelect = document.getElementById('expFilterProject');
+  const projId = projSelect ? projSelect.value : 'ALL';
+
+  if (projId && projId !== 'ALL') {
+    openProjectStepDetailsModal(parseInt(projId, 10));
+    return;
+  }
+
+  const visibleRows = document.querySelectorAll('#expandedTableBody tr[data-project-id]');
+  if (visibleRows.length === 1) {
+    const singleId = visibleRows[0].getAttribute('data-project-id');
+    openProjectStepDetailsModal(parseInt(singleId, 10));
+  } else {
+    showToast('Please select a specific project from the "Project Selection" dropdown, or click "View Steps" on any project below.', 'info');
+  }
+}
+
+// ----------------- PROJECT PHASE / STEP & SUB-STEP DETAILS MODAL -----------------
+
+function openProjectStepDetailsModal(projectId) {
+  const modal = document.getElementById('projectStepDetailsModal');
+  const body = document.getElementById('projectStepDetailsModalBody');
+  const title = document.getElementById('stepDetailsModalProjectName');
+  const sub = document.getElementById('stepDetailsModalProjectSub');
+  const badge = document.getElementById('stepDetailsModalLiveStatusBadge');
+  const summary = document.getElementById('stepDetailsProgressSummary');
+
+  if (!body) return;
+  body.innerHTML = `<div style="text-align:center; padding: 40px; color: #64748b;">Loading step &amp; sub-step execution breakdown...</div>`;
+  openModal('projectStepDetailsModal');
+
+  fetch(`/api/projects/${projectId}`)
+    .then(res => {
+      if (!res.ok) throw new Error('Could not fetch project details');
+      return res.json();
+    })
+    .then(proj => {
+      if (title) title.innerText = proj.project_name;
+      if (sub) sub.innerText = `${proj.district} • ${proj.ulb} (${proj.project_type_name || 'Project'}) • Timeline: ${proj.timeline || 'N/A'}`;
+      if (badge) {
+        badge.innerText = proj.current_status || 'Yet to Start';
+        const stLower = (proj.current_status || '').toLowerCase();
+        if (stLower.includes('complete')) {
+          badge.style.background = '#ecfdf5'; badge.style.color = '#065f46'; badge.style.borderColor = '#a7f3d0';
+        } else if (stLower.includes('progress')) {
+          badge.style.background = '#e0f2fe'; badge.style.color = '#0369a1'; badge.style.borderColor = '#bae6fd';
+        } else {
+          badge.style.background = '#f1f5f9'; badge.style.color = '#64748b'; badge.style.borderColor = '#cbd5e1';
+        }
+      }
+      if (summary) {
+        summary.innerHTML = `Physical Execution Progress: <strong>${parseFloat(proj.progress_pct || 0).toFixed(1)}%</strong>`;
+      }
+
+      // Fetch type-wise steps & substeps hierarchy
+      fetch(`/api/masters/project-types/${proj.project_type_id}/substeps`)
+        .then(res => res.json())
+        .then(typeData => {
+          renderProjectStepDetailsTree(proj, typeData.steps || []);
+        })
+        .catch(err => {
+          console.error(err);
+          body.innerHTML = `<div style="padding: 24px; color: #ef4444; text-align: center;">Could not load lifecycle steps for this project type.</div>`;
+        });
+    })
+    .catch(err => {
+      console.error(err);
+      body.innerHTML = `<div style="padding: 24px; color: #ef4444; text-align: center;">Failed to load project details: ${err.message}</div>`;
+    });
+}
+
+function parseSubstepStatesClient(raw) {
+  if (!raw) return {};
+  if (typeof raw === 'object' && raw !== null) return raw;
+  const s = String(raw).trim();
+  if (s.startsWith('{') && s.endsWith('}')) {
+    try {
+      return JSON.parse(s);
+    } catch(e) {}
+  }
+  const states = {};
+  s.split(',').forEach(item => {
+    const t = item.trim();
+    if (!t) return;
+    if (t.includes(':')) {
+      const parts = t.split(':');
+      states[parts[0].trim().toUpperCase()] = parts[1].trim().toUpperCase();
+    } else {
+      states[t.toUpperCase()] = 'COMPLETED';
+    }
+  });
+  return states;
+}
+
+function renderProjectStepDetailsTree(proj, steps) {
+  const body = document.getElementById('projectStepDetailsModalBody');
+  if (!body) return;
+
+  if (!steps || steps.length === 0) {
+    body.innerHTML = `<div style="padding: 30px; text-align:center; color:#64748b;">No lifecycle steps or sub-steps configured for <strong>${escapeHtml(proj.project_type_name)}</strong>.<br/><br/>Configure them in <strong>Master Management &gt; Step Master</strong>.</div>`;
+    return;
+  }
+
+  const clientStates = parseSubstepStatesClient(proj.completed_substeps || proj.substep_states);
+  const curProg = parseFloat(proj.progress_pct || 0);
+
+  let html = `
+    <!-- Overall Progress Banner -->
+    <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:8px; padding:14px 16px; margin-bottom:16px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <span style="font-size:12px; font-weight:700; color:#1e293b; text-transform:uppercase; letter-spacing:0.5px;">Current Execution Status</span>
+        <span style="font-size:13px; font-weight:700; color:${curProg>=100?'#16a34a':(curProg>0?'#0284c7':'#64748b')};">${curProg.toFixed(1)}% Completed</span>
+      </div>
+      <div style="width:100%; height:8px; background:#e2e8f0; border-radius:4px; overflow:hidden;">
+        <div style="width:${curProg}%; height:100%; background:${curProg>=100?'#10b981':(curProg>0?'#0284c7':'#94a3b8')}; transition:width 0.3s;"></div>
+      </div>
+    </div>
   `;
 
-  openModal('expandedTableModal');
+  steps.forEach(s => {
+    const substeps = s.substeps || [];
+    let completedCount = 0;
+    let earnedWeight = 0.0;
+
+    substeps.forEach(ss => {
+      const st = (clientStates[ss.substep_code.toUpperCase()] || 'NOT_STARTED').toUpperCase();
+      if (st === 'COMPLETED') {
+        completedCount++;
+        earnedWeight += parseFloat(ss.weight || 0);
+      }
+    });
+
+    const isStepFullyDone = substeps.length > 0 && completedCount === substeps.length;
+    const isStepStarted = completedCount > 0 || substeps.some(ss => (clientStates[ss.substep_code.toUpperCase()] || '').toUpperCase() === 'IN_PROGRESS');
+
+    let stepBadgeHtml = '';
+    if (isStepFullyDone) {
+      stepBadgeHtml = `<span style="font-size:11px; font-weight:700; padding:3px 9px; border-radius:12px; background:#ecfdf5; color:#065f46; border:1px solid #a7f3d0;">✓ Phase / Step Completed</span>`;
+    } else if (isStepStarted) {
+      stepBadgeHtml = `<span style="font-size:11px; font-weight:700; padding:3px 9px; border-radius:12px; background:#e0f2fe; color:#0369a1; border:1px solid #bae6fd;">⏳ Phase / Step In-Progress</span>`;
+    } else {
+      stepBadgeHtml = `<span style="font-size:11px; font-weight:600; padding:3px 9px; border-radius:12px; background:#f1f5f9; color:#64748b; border:1px solid #cbd5e1;">⚪ Yet to Start</span>`;
+    }
+
+    html += `
+      <div class="step-phase-detail-card">
+        <div class="step-phase-detail-header">
+          <div>
+            <strong style="font-size:13px; color:#0f172a;">Step ${s.step_no} (${escapeHtml(s.step_code)}): ${escapeHtml(s.step_name)}</strong>
+            <span style="font-size:11.5px; color:#64748b; margin-left:8px;">[Weight: ${parseFloat(s.weight).toFixed(1)}%]</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span style="font-size:11px; color:#0369a1; font-weight:600;">Earned: ${earnedWeight.toFixed(1)}%</span>
+            ${stepBadgeHtml}
+          </div>
+        </div>
+
+        <div class="substeps-grid-container">
+          ${substeps.length === 0 ? `<div style="grid-column: 1/-1; font-size:11.5px; color:#94a3b8; font-style:italic;">No sub-steps configured under this major step.</div>` : ''}
+          ${substeps.map(ss => {
+            const ssState = (clientStates[ss.substep_code.toUpperCase()] || 'NOT_STARTED').toUpperCase();
+            let ssBadge = '';
+            let cardBorder = '#e2e8f0';
+            let cardBg = '#ffffff';
+
+            if (ssState === 'COMPLETED') {
+              ssBadge = `<span style="font-size:11px; font-weight:700; color:#065f46; background:#ecfdf5; padding:3px 8px; border-radius:6px; border:1px solid #a7f3d0;">✓ Completed (${parseFloat(ss.weight).toFixed(1)}%)</span>`;
+              cardBorder = '#a7f3d0';
+              cardBg = '#fcfdfd';
+            } else if (ssState === 'IN_PROGRESS') {
+              ssBadge = `<span style="font-size:11px; font-weight:700; color:#0369a1; background:#e0f2fe; padding:3px 8px; border-radius:6px; border:1px solid #bae6fd;">⏳ In-Progress (0.0%)</span>`;
+              cardBorder = '#bae6fd';
+              cardBg = '#fbfdff';
+            } else {
+              ssBadge = `<span style="font-size:11px; font-weight:600; color:#64748b; background:#f1f5f9; padding:3px 8px; border-radius:6px; border:1px solid #cbd5e1;">⚪ Yet to Start</span>`;
+            }
+
+            return `
+              <div class="substep-status-chip" style="border-color:${cardBorder}; background:${cardBg};">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <strong style="font-size:12px; color:#0f172a;">${escapeHtml(ss.substep_code)}</strong>
+                  <span style="font-size:10.5px; font-weight:700; color:#64748b;">${parseFloat(ss.weight).toFixed(1)}% Weight</span>
+                </div>
+                <div style="font-size:12px; color:#334155; margin:3px 0 6px;">${escapeHtml(ss.substep_name)}</div>
+                <div style="display:flex; justify-content:flex-end;">
+                  ${ssBadge}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  });
+
+  body.innerHTML = html;
 }
 
 // ----------------- SYSTEM STATUS & NEONDB -----------------

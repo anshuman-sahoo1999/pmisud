@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="/static/vendor/leaflet.css?v=2.0" />
 
   <!-- Custom Application Stylesheet -->
-  <link rel="stylesheet" href="/static/css/style.css?v=2.3.0" />
+  <link rel="stylesheet" href="/static/css/style.css?v=2.4.0" />
 
   <!-- Embedded Control Tower Theme Styles (Instant, Zero-Cache-Delay) -->
   <style>
@@ -3654,6 +3654,31 @@
     </div>
   </div>
 
+  <!-- Modal: Project Phase/Step & Sub-step Execution Breakdown -->
+  <div class="modal-overlay" id="projectStepDetailsModal" style="z-index: 10050;">
+    <div class="modal-card" style="width: 92vw; max-width: 900px; height: 86vh; max-height: 88vh; display: flex; flex-direction: column;">
+      <div class="modal-header" style="background: #ffffff; border-bottom: 1px solid #e2e8f0; padding: 14px 20px;">
+        <div>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <h3 id="stepDetailsModalProjectName" style="margin: 0; font-size: 16px; font-weight: 700; color: #0f172a;">Project Execution Breakdown</h3>
+            <span id="stepDetailsModalLiveStatusBadge" style="font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 10px; background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd;">In-Progress</span>
+          </div>
+          <p id="stepDetailsModalProjectSub" style="margin: 3px 0 0; font-size: 12px; color: #64748b;"></p>
+        </div>
+        <button type="button" class="btn-modal-close" onclick="closeModal('projectStepDetailsModal')" aria-label="Close modal">&times;</button>
+      </div>
+
+      <div class="modal-body" id="projectStepDetailsModalBody" style="overflow-y: auto; flex: 1; padding: 18px; background: #f8fafc;">
+        <!-- Dynamically rendered -->
+      </div>
+
+      <div class="modal-footer" style="display: flex; justify-content: space-between; align-items: center; background: #ffffff; padding: 12px 20px;">
+        <div id="stepDetailsProgressSummary" style="font-size: 13px; font-weight: 600; color: #1e293b;"></div>
+        <button type="button" class="btn-secondary" onclick="closeModal('projectStepDetailsModal')">Close</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ======================================================================
        MODAL 2: EXPANDED MAP VIEW (Full/Large View)
        ====================================================================== -->
@@ -3922,12 +3947,12 @@
 
   <!-- Application Logic Modules -->
   <script src="/static/vendor/chart.umd.min.js"></script>
-  <script src="/static/js/dashboard_charts.js?v=2.3.1"></script>
-  <script src="/static/js/app.js?v=2.3.1"></script>
-  <script src="/static/js/map.js?v=2.3.1"></script>
-  <script src="/static/js/project_management.js?v=2.3.1"></script>
-  <script src="/static/js/master_management.js?v=2.3.1"></script>
-  <script src="/static/js/export.js?v=2.3.1"></script>
+  <script src="/static/js/dashboard_charts.js?v=2.4.0"></script>
+  <script src="/static/js/app.js?v=2.4.0"></script>
+  <script src="/static/js/map.js?v=2.4.0"></script>
+  <script src="/static/js/project_management.js?v=2.4.0"></script>
+  <script src="/static/js/master_management.js?v=2.4.0"></script>
+  <script src="/static/js/export.js?v=2.4.0"></script>
 
 
   <!-- Modal: Add / Edit Type-Wise Sub-step -->
