@@ -1539,12 +1539,15 @@ def control_tower_data(
         for ss in substeps:
             step_substeps.append({
                 "id": ss.substep_code,
+                "substep_code": ss.substep_code,
                 "name": ss.substep_name,
                 "weight": float(ss.weight),
                 "completed_count": substep_completion_counts.get(ss.substep_code, 0)
             })
         lifecycle_7steps.append({
             "id": s.step_code,
+            "step_code": s.step_code,
+            "step_id": s.id,
             "step_no": s.step_no,
             "name": s.step_name,
             "weight": float(s.weight),

@@ -630,7 +630,7 @@ function loadControlTowerDashboard() {
             const highlightClass = isCompletedStep ? 'stage-approved-highlight' : '';
             const greenClass = isCompletedStep ? 'val-green' : '';
             return `
-              <div class="chevron-stage-box ${highlightClass}" data-stage="${escapeHtml(s.id)}" onclick="openSubstepDetailsForStep('${escapeHtml(s.id)}')" title="${escapeHtml(s.name)} (${s.weight}%)">
+              <div class="chevron-stage-box ${highlightClass}" data-stage="${escapeHtml(s.id)}" onclick="openStageProjectsModal('${escapeHtml(s.id)}')" title="${escapeHtml(s.name)} (${s.weight}%)">
                 <div class="stage-icon-wrap">
                   <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="${isCompletedStep ? '#16a34a' : '#475569'}" stroke-width="2"><circle cx="12" cy="12" r="9"/></svg>
                 </div>
@@ -738,55 +738,518 @@ function loadControlTowerDashboard() {
 
 // ----------------- 18 SUB-STEPS MODAL HANDLERS -----------------
 
-function openSubstepsModal() {
-  const container = document.getElementById('substepsModalGridBody');
-  if (!container) return;
+// ----------------- STAGE PROJECTS & SUB-STEPS BREAKDOWN MODAL (ULB-WISE ACCORDION) -----------------
 
-  if (lifecycle7StepsCache.length === 0) {
-    fetch('/api/lifecycle/steps')
-      .then(res => res.json())
-      .then(d => {
-        renderSubstepsModalCards(d.steps || []);
-        openModal('substepsModal');
-      })
-      .catch(() => openModal('substepsModal'));
-  } else {
-    renderSubstepsModalCards(lifecycle7StepsCache);
-    openModal('substepsModal');
+let currentStageModalStepCode = null;
+let currentStageModalScope = 'ACTIVE'; // 'ACTIVE' | 'ALL' | 'COMPLETED'
+let currentStageModalSearch = '';
+
+function openStageProjectsModal(stepIdentifier) {
+  openModal('substepsModal');
+
+  const modalBody = document.getElementById('substepsModalGridBody');
+  if (modalBody) {
+    modalBody.innerHTML = `<div style="text-align:center; padding: 40px; color: #64748b; font-size: 13px;">Loading projects and stage execution details...</div>`;
   }
+
+  // Ensure both steps and all projects are in cache
+  const promises = [];
+  if (!lifecycle7StepsCache || lifecycle7StepsCache.length === 0) {
+    promises.push(
+      fetch('/api/control-tower/dashboard')
+        .then(res => res.json())
+        .then(d => {
+          if (d.lifecycle_7steps) lifecycle7StepsCache = d.lifecycle_7steps;
+          if (d.projects && (!allProjectsCache || allProjectsCache.length === 0)) {
+            allProjectsCache = d.projects;
+          }
+        })
+        .catch(err => console.error(err))
+    );
+  }
+
+  if (!allProjectsCache || allProjectsCache.length === 0) {
+    promises.push(
+      fetch('/api/projects')
+        .then(res => res.json())
+        .then(projs => {
+          allProjectsCache = projs || [];
+        })
+        .catch(err => console.error(err))
+    );
+  }
+
+  Promise.all(promises).then(() => {
+    initStageProjectsModalView(stepIdentifier);
+  });
 }
 
-function renderSubstepsModalCards(steps) {
-  const container = document.getElementById('substepsModalGridBody');
-  if (!container) return;
-
-  if (!steps || steps.length === 0) {
-    container.innerHTML = `<div style="padding: 30px 16px; text-align: center; color: #64748b; font-size: 13px;">No lifecycle steps or sub-steps created yet.<br/><br/>Go to <strong>Master Management &gt; Step Master</strong> to add lifecycle steps.</div>`;
+function initStageProjectsModalView(stepIdentifier) {
+  const steps = lifecycle7StepsCache || [];
+  if (steps.length === 0) {
+    const modalBody = document.getElementById('substepsModalGridBody');
+    if (modalBody) {
+      modalBody.innerHTML = `<div style="padding: 30px 16px; text-align: center; color: #64748b; font-size: 13px;">No lifecycle steps created yet. Go to <strong>Master Management &gt; Step Master</strong> to define project stages.</div>`;
+    }
     return;
   }
 
-  container.innerHTML = steps.map(s => `
-    <div class="substeps-modal-step-card">
-      <div class="substeps-modal-step-title">
-        <span>Step ${s.step_no} (${s.id}): ${escapeHtml(s.name)}</span>
-        <span class="lifecycle-weight-pill">${s.weight}% Total Weight</span>
+  // Determine which step to display
+  let selectedStep = null;
+  if (stepIdentifier !== undefined && stepIdentifier !== null) {
+    selectedStep = steps.find(s => 
+      String(s.id).toUpperCase() === String(stepIdentifier).toUpperCase() ||
+      String(s.step_code || '').toUpperCase() === String(stepIdentifier).toUpperCase() ||
+      String(s.step_no) === String(stepIdentifier)
+    );
+  }
+
+  if (!selectedStep) {
+    // Default to the first step that has active projects, or the first step
+    selectedStep = steps.find(s => (s.project_count || 0) > 0) || steps[0];
+  }
+
+  currentStageModalStepCode = selectedStep.step_code || selectedStep.id;
+
+  // Render modal components
+  renderStageNavRibbon();
+  renderStageToolbar();
+  renderStageProjectsBody();
+}
+
+function selectStageModalStep(stepCode) {
+  currentStageModalStepCode = stepCode;
+  currentStageModalSearch = '';
+  const searchInput = document.getElementById('stageProjectSearch');
+  if (searchInput) searchInput.value = '';
+
+  renderStageNavRibbon();
+  renderStageToolbar();
+  renderStageProjectsBody();
+}
+
+function setStageModalScope(scope) {
+  currentStageModalScope = scope;
+  renderStageToolbar();
+  renderStageProjectsBody();
+}
+
+function filterStageModalProjects() {
+  const searchInput = document.getElementById('stageProjectSearch');
+  currentStageModalSearch = searchInput ? searchInput.value.trim().toLowerCase() : '';
+  renderStageProjectsBody();
+}
+
+// Helper: Calculate a project's sub-steps status for a given stage
+function getProjectStageSubstepStatus(proj, stepObj) {
+  const substeps = stepObj.substeps || [];
+  if (substeps.length === 0) {
+    return {
+      isCompleted: false,
+      isInProgress: false,
+      isYetToStart: true,
+      completedCount: 0,
+      totalCount: 0,
+      earnedWeight: 0,
+      completedSubsteps: [],
+      pendingSubsteps: []
+    };
+  }
+
+  let pStates = proj.substep_states || {};
+  if (Object.keys(pStates).length === 0 && proj.completed_substeps) {
+    try {
+      const parsed = typeof proj.completed_substeps === 'string' ? JSON.parse(proj.completed_substeps) : proj.completed_substeps;
+      if (Array.isArray(parsed)) {
+        pStates = {};
+        parsed.forEach(c => pStates[String(c).toUpperCase()] = 'COMPLETED');
+      } else if (typeof parsed === 'object' && parsed !== null) {
+        pStates = {};
+        Object.keys(parsed).forEach(k => pStates[String(k).toUpperCase()] = String(parsed[k]).toUpperCase());
+      }
+    } catch(e) {}
+  }
+
+  const completedSubs = [];
+  const pendingSubs = [];
+  let earned = 0;
+
+  substeps.forEach(ss => {
+    const code = String(ss.substep_code || ss.id || '').toUpperCase();
+    const st = (pStates[code] || 'YET_TO_START').toUpperCase();
+    if (st === 'COMPLETED') {
+      completedSubs.push({ ...ss, code, state: 'COMPLETED' });
+      earned += parseFloat(ss.weight || 0);
+    } else if (st === 'IN_PROGRESS') {
+      pendingSubs.push({ ...ss, code, state: 'IN_PROGRESS' });
+    } else {
+      pendingSubs.push({ ...ss, code, state: 'YET_TO_START' });
+    }
+  });
+
+  const isCompleted = substeps.length > 0 && completedSubs.length === substeps.length;
+  const isInProgress = !isCompleted && (completedSubs.length > 0 || pendingSubs.some(s => s.state === 'IN_PROGRESS'));
+  const isYetToStart = !isCompleted && !isInProgress;
+
+  return {
+    isCompleted,
+    isInProgress,
+    isYetToStart,
+    completedCount: completedSubs.length,
+    totalCount: substeps.length,
+    earnedWeight: earned,
+    completedSubsteps: completedSubs,
+    pendingSubsteps: pendingSubs
+  };
+}
+
+// Helper: Determine whether the project is ACTIVE, COMPLETED, or YET_TO_REACH for this step
+function classifyProjectForStage(proj, targetStep, stepsList) {
+  const targetIdx = stepsList.findIndex(s => (s.step_code || s.id) === (targetStep.step_code || targetStep.id));
+  const priorSteps = stepsList.slice(0, targetIdx);
+  const targetStatus = getProjectStageSubstepStatus(proj, targetStep);
+
+  if (targetStatus.isCompleted) {
+    return { classification: 'COMPLETED', status: targetStatus };
+  }
+
+  const completedAllPrior = priorSteps.every(ps => getProjectStageSubstepStatus(proj, ps).isCompleted);
+  if (completedAllPrior) {
+    return { classification: 'ACTIVE', status: targetStatus };
+  }
+
+  return { classification: 'YET_TO_REACH', status: targetStatus };
+}
+
+function renderStageNavRibbon() {
+  const ribbon = document.getElementById('stageNavRibbon');
+  if (!ribbon) return;
+
+  const steps = lifecycle7StepsCache || [];
+  const projs = allProjectsCache || [];
+
+  ribbon.innerHTML = steps.map(s => {
+    const sCode = s.step_code || s.id;
+    const isActiveTab = sCode === currentStageModalStepCode;
+    
+    // Count active projects in this stage
+    let activeInStageCount = 0;
+    projs.forEach(p => {
+      const cls = classifyProjectForStage(p, s, steps);
+      if (cls.classification === 'ACTIVE') activeInStageCount++;
+    });
+
+    return `
+      <div class="stage-nav-tab ${isActiveTab ? 'active' : ''}" onclick="selectStageModalStep('${escapeHtml(sCode)}')">
+        <span>Step ${s.step_no} (${escapeHtml(sCode)}) &bull; ${parseFloat(s.weight).toFixed(1)}%</span>
+        <span class="tab-count-badge">${activeInStageCount}</span>
       </div>
-      <div class="substeps-chips-row">
-        ${(s.substeps || []).map(ss => `
-          <div class="substep-chip" title="${escapeHtml(ss.name)} (${ss.weight}%)">
-            <strong>${ss.id}</strong>
-            <span>${escapeHtml(ss.name)}</span>
-            <span class="substep-weight-tag">${ss.weight}%</span>
-            ${ss.completed_count !== undefined ? `<span class="substep-chip-count" title="${ss.completed_count} projects completed this sub-step">${ss.completed_count}</span>` : ''}
-          </div>
-        `).join('')}
+    `;
+  }).join('');
+}
+
+function renderStageToolbar() {
+  const toolbar = document.getElementById('stageToolbar');
+  if (!toolbar) return;
+
+  const steps = lifecycle7StepsCache || [];
+  const projs = allProjectsCache || [];
+  const targetStep = steps.find(s => (s.step_code || s.id) === currentStageModalStepCode) || steps[0];
+  if (!targetStep) return;
+
+  let activeCount = 0;
+  let completedCount = 0;
+  let yetToReachCount = 0;
+
+  projs.forEach(p => {
+    const cls = classifyProjectForStage(p, targetStep, steps);
+    if (cls.classification === 'ACTIVE') activeCount++;
+    else if (cls.classification === 'COMPLETED') completedCount++;
+    else yetToReachCount++;
+  });
+
+  // If ACTIVE is selected but has 0 projects, auto-switch to COMPLETED or ALL so view is never empty
+  if (currentStageModalScope === 'ACTIVE' && activeCount === 0 && (completedCount > 0 || projs.length > 0)) {
+    currentStageModalScope = completedCount > 0 ? 'COMPLETED' : 'ALL';
+  }
+
+  toolbar.innerHTML = `
+    <div style="display: flex; align-items: center; gap: 8px;">
+      <span style="font-size: 11.5px; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.5px;">Filter Scope:</span>
+      <div class="stage-scope-filters">
+        <button type="button" class="stage-scope-btn ${currentStageModalScope === 'ACTIVE' ? 'active' : ''}" onclick="setStageModalScope('ACTIVE')">
+          Active in Stage (${activeCount})
+        </button>
+        <button type="button" class="stage-scope-btn ${currentStageModalScope === 'COMPLETED' ? 'active' : ''}" onclick="setStageModalScope('COMPLETED')">
+          Completed Stage (${completedCount})
+        </button>
+        <button type="button" class="stage-scope-btn ${currentStageModalScope === 'ALL' ? 'active' : ''}" onclick="setStageModalScope('ALL')">
+          All Projects (${projs.length})
+        </button>
       </div>
     </div>
-  `).join('');
+
+    <div style="display: flex; align-items: center; gap: 8px;">
+      <input type="text" class="stage-search-box" id="stageProjectSearch" placeholder="Search project name or ULB..." value="${escapeHtml(currentStageModalSearch)}" oninput="filterStageModalProjects()" />
+      <button type="button" class="btn-secondary" onclick="toggleAllStageProjectAccordions(true)" style="height: 32px; padding: 0 10px; font-size: 11.5px; font-weight: 600;" title="Expand all project drop-downs">
+        Expand All
+      </button>
+      <button type="button" class="btn-secondary" onclick="toggleAllStageProjectAccordions(false)" style="height: 32px; padding: 0 10px; font-size: 11.5px; font-weight: 600;" title="Collapse all project drop-downs">
+        Collapse All
+      </button>
+    </div>
+  `;
+}
+
+function renderStageProjectsBody() {
+  const container = document.getElementById('substepsModalGridBody');
+  const summaryEl = document.getElementById('stageModalFooterSummary');
+  const titleEl = document.getElementById('stageModalHeaderTitle');
+  const subtitleEl = document.getElementById('stageModalHeaderSubtitle');
+  if (!container) return;
+
+  const steps = lifecycle7StepsCache || [];
+  const projs = allProjectsCache || [];
+  const targetStep = steps.find(s => (s.step_code || s.id) === currentStageModalStepCode) || steps[0];
+  if (!targetStep) {
+    container.innerHTML = `<div style="text-align:center; padding: 30px; color: #64748b;">No stage selected.</div>`;
+    return;
+  }
+
+  if (titleEl) {
+    titleEl.textContent = `Step ${targetStep.step_no} (${targetStep.step_code || targetStep.id}): ${targetStep.name}`;
+  }
+  if (subtitleEl) {
+    subtitleEl.textContent = `Allocated Stage Weight: ${parseFloat(targetStep.weight).toFixed(1)}% | ${(targetStep.substeps || []).length} Sub-steps Configured`;
+  }
+
+  // 1. Filter projects based on Scope and Search
+  const matchingProjects = [];
+  projs.forEach(p => {
+    const cls = classifyProjectForStage(p, targetStep, steps);
+    let keep = false;
+
+    if (currentStageModalScope === 'ACTIVE' && cls.classification === 'ACTIVE') keep = true;
+    else if (currentStageModalScope === 'COMPLETED' && cls.classification === 'COMPLETED') keep = true;
+    else if (currentStageModalScope === 'ALL') keep = true;
+
+    if (keep && currentStageModalSearch) {
+      const q = currentStageModalSearch;
+      const matchName = (p.project_name || '').toLowerCase().includes(q);
+      const matchUlb = (p.ulb || '').toLowerCase().includes(q);
+      const matchDist = (p.district || '').toLowerCase().includes(q);
+      keep = matchName || matchUlb || matchDist;
+    }
+
+    if (keep) {
+      matchingProjects.push({ proj: p, classification: cls.classification, status: cls.status });
+    }
+  });
+
+  // Update footer summary
+  if (summaryEl) {
+    summaryEl.innerHTML = `Showing <strong>${matchingProjects.length}</strong> project${matchingProjects.length !== 1 ? 's' : ''} under <strong>Step ${targetStep.step_no} (${escapeHtml(targetStep.step_code || targetStep.id)})</strong> [Scope: ${currentStageModalScope}]`;
+  }
+
+  if (matchingProjects.length === 0) {
+    container.innerHTML = `
+      <div style="text-align: center; padding: 48px 20px; background: #ffffff; border: 1px dashed #cbd5e1; border-radius: 8px;">
+        <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="#94a3b8" stroke-width="1.5" style="margin-bottom: 10px;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <h4 style="font-size: 14px; font-weight: 600; color: #475569; margin: 0 0 6px;">No projects found for current scope (${currentStageModalScope})</h4>
+        <p style="font-size: 12.5px; color: #64748b; margin: 0 0 16px;">Try switching to <strong>"All Projects"</strong> or <strong>"Completed Stage"</strong> in the toolbar above.</p>
+        <button type="button" class="btn-primary" onclick="setStageModalScope('ALL')" style="font-size: 12px; height: 32px; padding: 0 14px;">View All Projects</button>
+      </div>
+    `;
+    return;
+  }
+
+  // 2. Group matching projects by ULB
+  const ulbMap = {};
+  matchingProjects.forEach(item => {
+    const ulbName = item.proj.ulb || 'Other / Unassigned ULB';
+    if (!ulbMap[ulbName]) {
+      ulbMap[ulbName] = {
+        ulb: ulbName,
+        district: item.proj.district || '',
+        items: []
+      };
+    }
+    ulbMap[ulbName].items.push(item);
+  });
+
+  const sortedUlbs = Object.keys(ulbMap).sort();
+
+  // 3. Render ULB cards with project accordions
+  const substepsList = targetStep.substeps || [];
+
+  container.innerHTML = sortedUlbs.map(ulbKey => {
+    const group = ulbMap[ulbKey];
+    return `
+      <div class="stage-ulb-card">
+        <div class="stage-ulb-header">
+          <div class="stage-ulb-title">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#0b4ea2" stroke-width="2"><path d="M3 21h18M3 7v14M21 7v14M6 7V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v3M9 10h.01M15 10h.01M9 14h.01M15 14h.01M9 18h.01M15 18h.01"/></svg>
+            <span>${escapeHtml(group.ulb)}</span>
+            ${group.district ? `<span class="stage-ulb-district-badge">${escapeHtml(group.district)} District</span>` : ''}
+          </div>
+          <span class="stage-ulb-count-badge">${group.items.length} Project${group.items.length !== 1 ? 's' : ''}</span>
+        </div>
+
+        <div class="stage-ulb-projects-list">
+          ${group.items.map(item => {
+            const p = item.proj;
+            const status = item.status;
+            const classification = item.classification;
+
+            let stageBadgeHtml = '';
+            if (classification === 'COMPLETED') {
+              stageBadgeHtml = `<span class="badge-stage-completed">✓ Stage Completed</span>`;
+            } else if (classification === 'ACTIVE') {
+              stageBadgeHtml = `<span class="badge-stage-active">⏳ Active (${status.completedCount}/${status.totalCount} Sub-steps Done)</span>`;
+            } else {
+              stageBadgeHtml = `<span class="badge-stage-not-started">⚪ Yet to Reach</span>`;
+            }
+
+            // Sub-steps table rows
+            const rowsHtml = substepsList.map(ss => {
+              const code = String(ss.substep_code || ss.id || '').toUpperCase();
+              const pStates = p.substep_states || {};
+              const st = (pStates[code] || 'YET_TO_START').toUpperCase();
+
+              let badge = '';
+              if (st === 'COMPLETED') {
+                badge = `<span class="ss-badge-completed"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg> Completed (+${parseFloat(ss.weight).toFixed(1)}%)</span>`;
+              } else if (st === 'IN_PROGRESS') {
+                badge = `<span class="ss-badge-in-progress"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg> Pending (In-Progress)</span>`;
+              } else {
+                badge = `<span class="ss-badge-pending"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/></svg> Pending (Yet to Start)</span>`;
+              }
+
+              return `
+                <tr>
+                  <td style="font-weight: 700; color: #0f172a;">${escapeHtml(code)}</td>
+                  <td>${escapeHtml(ss.name || ss.substep_name || '')}</td>
+                  <td style="text-align: right; font-weight: 600; color: #475569;">${parseFloat(ss.weight || 0).toFixed(1)}%</td>
+                  <td style="text-align: center;">${badge}</td>
+                </tr>
+              `;
+            }).join('');
+
+            // Callout banner (Pending With or Completed)
+            let calloutHtml = '';
+            if (status.isCompleted) {
+              calloutHtml = `
+                <div class="stage-callout-completed">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#059669" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg>
+                  <span><strong>Stage Execution Completed:</strong> All ${status.totalCount} sub-steps of Step ${targetStep.step_no} have been marked as completed for this project (${status.earnedWeight.toFixed(1)}% earned).</span>
+                </div>
+              `;
+            } else if (status.pendingSubsteps.length > 0) {
+              calloutHtml = `
+                <div class="stage-callout-pending">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#d97706" stroke-width="2" style="flex-shrink: 0; margin-top: 1px;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                  <div style="flex: 1 1 auto;">
+                    <strong>Pending with ${status.pendingSubsteps.length} Sub-step${status.pendingSubsteps.length > 1 ? 's' : ''}:</strong>
+                    <div style="margin-top: 5px; display: flex; flex-wrap: wrap; gap: 6px;">
+                      ${status.pendingSubsteps.map(ps => `
+                        <span style="font-size: 11px; padding: 2px 8px; border-radius: 4px; background: #ffffff; border: 1px solid #fcd34d; color: #b45309; font-weight: 600;">
+                          ${escapeHtml(ps.code)}: ${escapeHtml(ps.name || ps.substep_name || '')} (${parseFloat(ps.weight || 0).toFixed(1)}%) &bull; ${ps.state === 'IN_PROGRESS' ? '⏳ In-Progress' : '⚪ Yet to Start'}
+                        </span>
+                      `).join('')}
+                    </div>
+                  </div>
+                </div>
+              `;
+            }
+
+            return `
+              <div class="stage-project-accordion" id="stageProjCard_${p.id}">
+                <!-- Clickable Project Header -->
+                <div class="stage-project-header" onclick="toggleStageProjectAccordion(${p.id})">
+                  <div class="stage-proj-title-left">
+                    <span class="stage-chevron-icon" id="stageChevron_${p.id}">
+                      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+                    </span>
+                    <span class="stage-proj-name" title="${escapeHtml(p.project_name)}">${escapeHtml(p.project_name)}</span>
+                    <span class="stage-proj-type-tag">${escapeHtml(p.project_type_name || 'Structural')}</span>
+                  </div>
+
+                  <div class="stage-proj-title-right">
+                    ${stageBadgeHtml}
+                    <span class="stage-proj-total-progress">${parseFloat(p.progress_pct || 0).toFixed(1)}% Total</span>
+                  </div>
+                </div>
+
+                <!-- Collapsible Drop-down Content -->
+                <div class="stage-proj-collapse-body" id="stageProjBody_${p.id}" style="display: none;">
+                  ${calloutHtml}
+
+                  <div style="margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;">
+                    <span style="font-size: 11.5px; font-weight: 700; color: #334155; text-transform: uppercase; letter-spacing: 0.5px;">Sub-step Execution Details</span>
+                    <span style="font-size: 12px; font-weight: 600; color: #0b4ea2;">Earned: ${status.earnedWeight.toFixed(1)}% / ${parseFloat(targetStep.weight || 0).toFixed(1)}%</span>
+                  </div>
+
+                  <div class="stage-substeps-table-wrap">
+                    <table class="stage-substeps-table">
+                      <thead>
+                        <tr>
+                          <th style="width: 80px;">Code</th>
+                          <th>Sub-step Name</th>
+                          <th style="width: 90px; text-align: right;">Weight</th>
+                          <th style="width: 180px; text-align: center;">Execution Status</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        ${rowsHtml}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <div style="margin-top: 12px; display: flex; justify-content: flex-end;">
+                    <button type="button" class="btn-action-view-steps" onclick="event.stopPropagation(); openProjectStepDetailsModal(${p.id})">
+                      <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                      <span>View Full Project (All 9 Stages)</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function toggleStageProjectAccordion(projId) {
+  const body = document.getElementById(`stageProjBody_${projId}`);
+  const icon = document.getElementById(`stageChevron_${projId}`);
+  if (!body) return;
+  const isHidden = body.style.display === 'none';
+  body.style.display = isHidden ? 'block' : 'none';
+  if (icon) {
+    if (isHidden) icon.classList.add('expanded');
+    else icon.classList.remove('expanded');
+  }
+}
+
+function toggleAllStageProjectAccordions(expand) {
+  const bodies = document.querySelectorAll('.stage-proj-collapse-body');
+  const icons = document.querySelectorAll('.stage-chevron-icon');
+  bodies.forEach(b => b.style.display = expand ? 'block' : 'none');
+  icons.forEach(ic => {
+    if (expand) ic.classList.add('expanded');
+    else ic.classList.remove('expanded');
+  });
+}
+
+// Backward compatibility alias for any legacy triggers
+function openSubstepsModal() {
+  openStageProjectsModal();
 }
 
 function openSubstepDetailsForStep(stepId) {
-  openSubstepsModal();
+  openStageProjectsModal(stepId);
 }
 
 function loadDashboardKPIs() {
