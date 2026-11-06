@@ -1020,6 +1020,7 @@ def dashboard_stats(
     status: Optional[str] = None,
     search: Optional[str] = None,
     months: Optional[str] = None,
+    timeline: Optional[str] = None,
     db: Session = Depends(get_db)
 ):
     query = db.query(Project)
@@ -1036,6 +1037,9 @@ def dashboard_stats(
 
     if status and status.strip() and status.lower() != "all":
         query = query.filter(Project.current_status == status.strip())
+
+    if timeline and timeline.strip() and timeline.lower() != "all":
+        query = query.filter(Project.timeline.ilike(f"%{timeline.strip()}%"))
 
     if search and search.strip():
         term = f"%{search.strip()}%"
