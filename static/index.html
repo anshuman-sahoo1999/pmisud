@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="/static/vendor/leaflet.css?v=2.0" />
 
   <!-- Custom Application Stylesheet -->
-  <link rel="stylesheet" href="/static/css/style.css?v=2.2.0" />
+  <link rel="stylesheet" href="/static/css/style.css?v=2.3.0" />
 
   <!-- Embedded Control Tower Theme Styles (Instant, Zero-Cache-Delay) -->
   <style>
@@ -2703,11 +2703,12 @@
               </div>
             </div>
 
-            <div class="filter-cell filter-cell-date">
-              <label for="filterDateRange">Date Range</label>
-              <div class="filter-input-wrap">
-                <svg class="input-inline-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="#94a3b8" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2" fill="none" stroke="#94a3b8" stroke-width="2"/><line x1="16" y1="2" x2="16" y2="6" stroke="#94a3b8" stroke-width="2"/><line x1="8" y1="2" x2="8" y2="6" stroke="#94a3b8" stroke-width="2"/><line x1="3" y1="10" x2="21" y2="10" stroke="#94a3b8" stroke-width="2"/></svg>
-                <input type="text" id="filterDateRange" value="01 Apr 2026 - 02 Nov 2026" readonly />
+            <div class="filter-cell filter-cell-timeline">
+              <label for="filterTimeline">Timeline</label>
+              <div class="filter-select-wrap">
+                <select id="filterTimeline">
+                  <option value="ALL">All Timelines</option>
+                </select>
               </div>
             </div>
 
@@ -2733,11 +2734,9 @@
                 </div>
                 <div class="kpi-text-block">
                   <div class="kpi-card-label">Total Projects</div>
-                  <div class="kpi-big-num" id="kpiTotalProjects">128</div>
+                  <div class="kpi-big-num" id="kpiTotalProjects">0</div>
                 </div>
-                <div class="kpi-trend-box trend-green" id="kpiTotalTrend">
-                  <span class="trend-icon">▲</span> +6.7% <span class="trend-sublabel">vs. last month</span>
-                </div>
+                <div class="kpi-trend-box" id="kpiTotalTrend"></div>
               </div>
             </div>
 
@@ -2749,11 +2748,9 @@
                 </div>
                 <div class="kpi-text-block">
                   <div class="kpi-card-label">Active Projects</div>
-                  <div class="kpi-big-num" id="kpiActiveProjects">74</div>
+                  <div class="kpi-big-num" id="kpiActiveProjects">0</div>
                 </div>
-                <div class="kpi-trend-box trend-green" id="kpiActiveTrend">
-                  <span class="trend-icon">▲</span> +9.0% <span class="trend-sublabel">vs. last month</span>
-                </div>
+                <div class="kpi-trend-box" id="kpiActiveTrend"></div>
               </div>
             </div>
 
@@ -2765,11 +2762,9 @@
                 </div>
                 <div class="kpi-text-block">
                   <div class="kpi-card-label">Completed Projects</div>
-                  <div class="kpi-big-num" id="kpiCompletedProjects">31</div>
+                  <div class="kpi-big-num" id="kpiCompletedProjects">0</div>
                 </div>
-                <div class="kpi-trend-box trend-green" id="kpiCompletedTrend">
-                  <span class="trend-icon">▲</span> +14.8% <span class="trend-sublabel">vs. last month</span>
-                </div>
+                <div class="kpi-trend-box" id="kpiCompletedTrend"></div>
               </div>
             </div>
 
@@ -2781,11 +2776,9 @@
                 </div>
                 <div class="kpi-text-block">
                   <div class="kpi-card-label">Delayed / Blocked</div>
-                  <div class="kpi-big-num" id="kpiDelayedProjects">18</div>
+                  <div class="kpi-big-num" id="kpiDelayedProjects">0</div>
                 </div>
-                <div class="kpi-trend-box trend-red" id="kpiDelayedTrend">
-                  <span class="trend-icon">▲</span> +12.5% <span class="trend-sublabel">vs. last month</span>
-                </div>
+                <div class="kpi-trend-box" id="kpiDelayedTrend"></div>
               </div>
             </div>
 
@@ -2797,11 +2790,9 @@
                 </div>
                 <div class="kpi-text-block">
                   <div class="kpi-card-label">DPR Approval Pending</div>
-                  <div class="kpi-big-num" id="kpiDprPending">22</div>
+                  <div class="kpi-big-num" id="kpiDprPending">0</div>
                 </div>
-                <div class="kpi-trend-box trend-green" id="kpiDprTrend">
-                  <span class="trend-icon">▼</span> -4.3% <span class="trend-sublabel">vs. last month</span>
-                </div>
+                <div class="kpi-trend-box" id="kpiDprTrend"></div>
               </div>
             </div>
           </section>
@@ -2827,27 +2818,27 @@
               <!-- KPI 1 -->
               <div class="fin-kpi-card">
                 <div class="fin-kpi-label">Completed Project's DPR Cost</div>
-                <div class="fin-kpi-val" id="finKpiDprCost">₹ 945.40</div>
+                <div class="fin-kpi-val" id="finKpiDprCost">₹ 0.00</div>
               </div>
               <!-- KPI 2 -->
               <div class="fin-kpi-card">
                 <div class="fin-kpi-label">Billing Cost</div>
-                <div class="fin-kpi-val" id="finKpiBillingCost">₹ 756.32</div>
+                <div class="fin-kpi-val" id="finKpiBillingCost">₹ 0.00</div>
               </div>
               <!-- KPI 3 -->
               <div class="fin-kpi-card">
                 <div class="fin-kpi-label">Bill Claimed</div>
-                <div class="fin-kpi-val" id="finKpiBillClaimed">₹ 45.92</div>
+                <div class="fin-kpi-val" id="finKpiBillClaimed">₹ 0.00</div>
               </div>
               <!-- KPI 4 -->
               <div class="fin-kpi-card">
                 <div class="fin-kpi-label">Received from ULB</div>
-                <div class="fin-kpi-val" id="finKpiReceivedUlb">₹ 38.12</div>
+                <div class="fin-kpi-val" id="finKpiReceivedUlb">₹ 0.00</div>
               </div>
               <!-- KPI 5 -->
               <div class="fin-kpi-card fin-kpi-card-highlight">
                 <div class="fin-kpi-label">Balance Amount</div>
-                <div class="fin-kpi-val val-balance" id="finKpiBalance">₹ 710.40</div>
+                <div class="fin-kpi-val val-balance" id="finKpiBalance">₹ 0.00</div>
               </div>
             </div>
           </section>
@@ -2888,7 +2879,7 @@
                 <div class="gauge-canvas-wrapper">
                   <canvas id="progressGaugeCanvas"></canvas>
                   <div class="gauge-center-badge">
-                    <span class="gauge-pct-val" id="gaugeProgressVal">57.4%</span>
+                    <span class="gauge-pct-val" id="gaugeProgressVal">0.0%</span>
                     <span class="gauge-pct-label">AVG. PROGRESS</span>
                   </div>
                 </div>
@@ -2896,22 +2887,22 @@
                   <div class="gauge-legend-item">
                     <span class="g-dot bg-status-green"></span>
                     <span class="g-name">Completed (100% wt):</span>
-                    <strong class="g-cnt" id="gaugeCntCompleted">26</strong>
+                    <strong class="g-cnt" id="gaugeCntCompleted">0</strong>
                   </div>
                   <div class="gauge-legend-item">
                     <span class="g-dot bg-status-blue"></span>
                     <span class="g-name">Advanced Phase (70-99% wt):</span>
-                    <strong class="g-cnt" id="gaugeCntAdvanced">15</strong>
+                    <strong class="g-cnt" id="gaugeCntAdvanced">0</strong>
                   </div>
                   <div class="gauge-legend-item">
                     <span class="g-dot bg-status-teal"></span>
                     <span class="g-name">Mid-Stage Execution (30-69% wt):</span>
-                    <strong class="g-cnt" id="gaugeCntMid">69</strong>
+                    <strong class="g-cnt" id="gaugeCntMid">0</strong>
                   </div>
                   <div class="gauge-legend-item">
                     <span class="g-dot bg-status-amber"></span>
                     <span class="g-name">Early Initiation (1-29% wt):</span>
-                    <strong class="g-cnt" id="gaugeCntEarly">18</strong>
+                    <strong class="g-cnt" id="gaugeCntEarly">0</strong>
                   </div>
                   <div class="gauge-legend-item">
                     <span class="g-dot bg-status-gray"></span>
@@ -3101,7 +3092,7 @@
               <div class="card-title-group">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#0b4ea2" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
                 <span class="card-title">Project Register</span>
-                <span class="record-count-badge" id="dashboardTableCountBadge">128 Records</span>
+                <span class="record-count-badge" id="dashboardTableCountBadge">0 Records</span>
               </div>
 
               <div class="card-action-btns">
@@ -3215,11 +3206,22 @@
                 </div>
               </div>
 
-              <!-- Row 4: Timeline & Remarks -->
+              <!-- Row 4: Timeline (Month & Year) & Remarks -->
               <div class="form-row-2">
                 <div class="form-field-group">
-                  <label for="createProjectTimeline">Timeline</label>
-                  <input type="text" id="createProjectTimeline" placeholder="e.g. Mar 2026 - Dec 2026" />
+                  <label>Timeline (Month &amp; Year)</label>
+                  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                    <div>
+                      <span style="font-size: 11px; color: #64748b; display: block; margin-bottom: 3px;">Start Month &amp; Year</span>
+                      <input type="month" id="createProjectTimelineStart" onchange="syncCreateTimeline()" style="padding: 7px 10px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 13px; width: 100%; box-sizing: border-box;" />
+                    </div>
+                    <div>
+                      <span style="font-size: 11px; color: #64748b; display: block; margin-bottom: 3px;">Completion Month &amp; Year</span>
+                      <input type="month" id="createProjectTimelineEnd" onchange="syncCreateTimeline()" style="padding: 7px 10px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 13px; width: 100%; box-sizing: border-box;" />
+                    </div>
+                  </div>
+                  <input type="hidden" id="createProjectTimeline" />
+                  <span id="createProjectTimelinePreview" style="font-size: 11px; color: #0369a1; margin-top: 4px; display: block; font-weight: 600;"></span>
                 </div>
 
                 <div class="form-field-group">
@@ -3341,6 +3343,10 @@
                 <select id="updateFilterType"
                   style="padding: 8px 12px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 13px;">
                   <option value="ALL">All Project Types</option>
+                </select>
+                <select id="updateFilterTimeline"
+                  style="padding: 8px 12px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 13px;">
+                  <option value="ALL">All Timelines</option>
                 </select>
               </div>
             </div>
@@ -3753,8 +3759,19 @@
           </div>
 
           <div class="form-field-group" style="margin-bottom: 14px;">
-            <label for="editProjectTimeline">Timeline</label>
-            <input type="text" id="editProjectTimeline" placeholder="e.g. Jan 2026 - Dec 2026" />
+            <label>Timeline (Month &amp; Year)</label>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+              <div>
+                <span style="font-size: 11px; color: #64748b; display: block; margin-bottom: 3px;">Start Month &amp; Year</span>
+                <input type="month" id="editProjectTimelineStart" onchange="syncEditTimeline()" style="padding: 7px 10px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 13px; width: 100%; box-sizing: border-box;" />
+              </div>
+              <div>
+                <span style="font-size: 11px; color: #64748b; display: block; margin-bottom: 3px;">Completion Month &amp; Year</span>
+                <input type="month" id="editProjectTimelineEnd" onchange="syncEditTimeline()" style="padding: 7px 10px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 13px; width: 100%; box-sizing: border-box;" />
+              </div>
+            </div>
+            <input type="hidden" id="editProjectTimeline" />
+            <span id="editProjectTimelinePreview" style="font-size: 11px; color: #0369a1; margin-top: 4px; display: block; font-weight: 600;"></span>
           </div>
 
           <div class="form-field-group">
@@ -3905,12 +3922,12 @@
 
   <!-- Application Logic Modules -->
   <script src="/static/vendor/chart.umd.min.js"></script>
-  <script src="/static/js/dashboard_charts.js?v=2.1.5"></script>
-  <script src="/static/js/app.js?v=2.1.5"></script>
-  <script src="/static/js/map.js?v=2.1.5"></script>
-  <script src="/static/js/project_management.js?v=2.1.5"></script>
-  <script src="/static/js/master_management.js?v=2.1.5"></script>
-  <script src="/static/js/export.js?v=2.1.5"></script>
+  <script src="/static/js/dashboard_charts.js?v=2.3.0"></script>
+  <script src="/static/js/app.js?v=2.3.0"></script>
+  <script src="/static/js/map.js?v=2.3.0"></script>
+  <script src="/static/js/project_management.js?v=2.3.0"></script>
+  <script src="/static/js/master_management.js?v=2.3.0"></script>
+  <script src="/static/js/export.js?v=2.3.0"></script>
 
 
   <!-- Modal: Add / Edit Type-Wise Sub-step -->

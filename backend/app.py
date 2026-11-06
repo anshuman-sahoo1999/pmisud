@@ -7,7 +7,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
-from sqlalchemy import or_, func
+from sqlalchemy import or_, func, distinct
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from backend.database import Base, engine, SessionLocal, get_db, ACTIVE_DB_TYPE, DB_STATUS_MESSAGE, reconnect_db, ensure_schema_compatibility
@@ -713,6 +713,7 @@ def list_projects(
     project_type_id: Optional[int] = None,
     status: Optional[str] = None,
     search: Optional[str] = None,
+    timeline: Optional[str] = None,
     db: Session = Depends(get_db)
 ):
     query = db.query(Project)
@@ -729,6 +730,9 @@ def list_projects(
 
     if status and status.strip() and status.lower() != "all":
         query = query.filter(Project.current_status == status.strip())
+
+    if timeline and timeline.strip() and timeline.lower() != "all":
+        query = query.filter(Project.timeline.ilike(f"%{timeline.strip()}%"))
 
     if search and search.strip():
         term = f"%{search.strip()}%"
@@ -1315,6 +1319,7 @@ def control_tower_data(
     status: Optional[str] = None,
     date_range: Optional[str] = None,
     months: Optional[str] = None,
+    timeline: Optional[str] = None,
     db: Session = Depends(get_db)
 ):
     query = db.query(Project)
@@ -1344,6 +1349,9 @@ def control_tower_data(
 
     if status and status.strip() and status.lower() != "all":
         query = query.filter(Project.current_status.ilike(f"%{status.strip()}%"))
+
+    if timeline and timeline.strip() and timeline.lower() != "all":
+        query = query.filter(Project.timeline.ilike(f"%{timeline.strip()}%"))
 
     if search and search.strip():
         term = f"%{search.strip()}%"
@@ -1489,15 +1497,15 @@ def control_tower_data(
     else:
         kpis = {
             "total_projects": total_projects,
-            "total_projects_trend": "▲ +6.7% vs. last month" if total_projects > 0 else "",
+            "total_projects_trend": "",
             "active_projects": active_count,
-            "active_projects_trend": "▲ +9.0% vs. last month" if active_count > 0 else "",
+            "active_projects_trend": "",
             "completed_projects": completed_count,
-            "completed_projects_trend": "▲ +14.8% vs. last month" if completed_count > 0 else "",
+            "completed_projects_trend": "",
             "delayed_projects": delayed_count,
-            "delayed_projects_trend": "▲ +12.5% vs. last month" if delayed_count > 0 else "",
+            "delayed_projects_trend": "",
             "dpr_pending": dpr_pending_count or lifecycle_legacy["approval_pending"],
-            "dpr_pending_trend": "▼ -4.3% vs. last month" if (dpr_pending_count or lifecycle_legacy["approval_pending"]) > 0 else ""
+            "dpr_pending_trend": ""
         }
         lifecycle_counts = lifecycle_legacy
 
@@ -1738,6 +1746,8 @@ def control_tower_data(
 
     project_rows = [p.to_dict() for p in projects]
 
+    distinct_timelines = [r[0] for r in db.query(distinct(Project.timeline)).filter(Project.timeline.isnot(None), Project.timeline != '', Project.timeline != 'N/A').order_by(Project.timeline.asc()).all()]
+
     return {
         "kpis": kpis,
         "lifecycle": lifecycle_counts,
@@ -1745,6 +1755,7 @@ def control_tower_data(
         "financial_kpis": financial_kpis,
         "progress_gauge": progress_gauge,
         "progress_timeline": progress_timeline,
+        "available_timelines": distinct_timelines,
         "district_chart": top_districts,
         "priority_exceptions": priority_exceptions,
         "map_summary": map_summary,

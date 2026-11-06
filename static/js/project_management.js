@@ -8,6 +8,108 @@ let projectTypesCache = [];
 let statusesByTypeCache = {};
 let allProjectsCache = [];
 
+// Month & Year Picker Helpers for Project Timelines
+const PMIS_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const PMIS_MONTH_MAP = {
+  jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6,
+  jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12
+};
+
+function formatYmToHuman(ymStr) {
+  if (!ymStr) return '';
+  const parts = ymStr.split('-');
+  if (parts.length === 2) {
+    const y = parseInt(parts[0], 10);
+    const m = parseInt(parts[1], 10);
+    if (m >= 1 && m <= 12) {
+      return `${PMIS_MONTHS[m - 1]} ${y}`;
+    }
+  }
+  return ymStr;
+}
+
+function parseHumanToYm(str) {
+  if (!str) return '';
+  str = str.trim();
+  if (/^\d{4}-\d{2}$/.test(str)) return str;
+  const match = str.match(/([a-zA-Z]+)[,\s\-]+(\d{4})/);
+  if (match) {
+    const monStr = match[1].toLowerCase().substring(0, 3);
+    const yearStr = match[2];
+    const mNum = PMIS_MONTH_MAP[monStr];
+    if (mNum) {
+      return `${yearStr}-${String(mNum).padStart(2, '0')}`;
+    }
+  }
+  return '';
+}
+
+function syncTimelineInput(startId, endId, hiddenId, previewId) {
+  const startEl = document.getElementById(startId);
+  const endEl = document.getElementById(endId);
+  const hiddenEl = document.getElementById(hiddenId);
+  const prevEl = document.getElementById(previewId);
+
+  const startYm = startEl ? startEl.value : '';
+  const endYm = endEl ? endEl.value : '';
+
+  let finalStr = '';
+  if (startYm && endYm) {
+    finalStr = `${formatYmToHuman(startYm)} - ${formatYmToHuman(endYm)}`;
+  } else if (endYm) {
+    finalStr = formatYmToHuman(endYm);
+  } else if (startYm) {
+    finalStr = formatYmToHuman(startYm);
+  }
+
+  if (hiddenEl) hiddenEl.value = finalStr;
+  if (prevEl) {
+    prevEl.innerText = finalStr ? `Timeline: ${finalStr}` : '';
+  }
+  return finalStr;
+}
+
+function syncCreateTimeline() {
+  return syncTimelineInput('createProjectTimelineStart', 'createProjectTimelineEnd', 'createProjectTimeline', 'createProjectTimelinePreview');
+}
+
+function syncEditTimeline() {
+  return syncTimelineInput('editProjectTimelineStart', 'editProjectTimelineEnd', 'editProjectTimeline', 'editProjectTimelinePreview');
+}
+
+function setTimelinePickers(timelineStr, startId, endId, hiddenId, previewId) {
+  const startEl = document.getElementById(startId);
+  const endEl = document.getElementById(endId);
+  const hiddenEl = document.getElementById(hiddenId);
+  const prevEl = document.getElementById(previewId);
+
+  if (hiddenEl) hiddenEl.value = timelineStr || '';
+
+  if (!timelineStr || timelineStr === 'N/A' || timelineStr.trim() === '') {
+    if (startEl) startEl.value = '';
+    if (endEl) endEl.value = '';
+    if (prevEl) prevEl.innerText = '';
+    return;
+  }
+
+  if (timelineStr.includes('-')) {
+    const parts = timelineStr.split('-');
+    const sStr = parts[0].trim();
+    const eStr = parts[1].trim();
+    const sYm = parseHumanToYm(sStr);
+    const eYm = parseHumanToYm(eStr);
+    if (startEl) startEl.value = sYm;
+    if (endEl) endEl.value = eYm;
+  } else {
+    const ym = parseHumanToYm(timelineStr);
+    if (startEl) startEl.value = '';
+    if (endEl) endEl.value = ym;
+  }
+  if (prevEl) {
+    prevEl.innerText = `Timeline: ${timelineStr}`;
+  }
+}
+
 // Initialize Create Project Form
 function initCreateProjectForm() {
   populateDistrictDropdown('createProjectDistrict');
@@ -48,6 +150,17 @@ function initCreateProjectForm() {
   const form = document.getElementById('createProjectForm');
   if (form) {
     form.addEventListener('submit', handleCreateProjectSubmit);
+  }
+
+  const tStart = document.getElementById('createProjectTimelineStart');
+  if (tStart) {
+    tStart.addEventListener('input', syncCreateTimeline);
+    tStart.addEventListener('change', syncCreateTimeline);
+  }
+  const tEnd = document.getElementById('createProjectTimelineEnd');
+  if (tEnd) {
+    tEnd.addEventListener('input', syncCreateTimeline);
+    tEnd.addEventListener('change', syncCreateTimeline);
   }
 }
 
@@ -410,7 +523,7 @@ function handleCreateProjectSubmit(e) {
   const ulb = document.getElementById('createProjectUlbSelect').value;
   const projectName = document.getElementById('createProjectName').value.trim();
   const projectTypeId = document.getElementById('createProjectTypeSelect').value;
-  const timeline = document.getElementById('createProjectTimeline').value.trim();
+  const timeline = syncCreateTimeline() || (document.getElementById('createProjectTimeline') ? document.getElementById('createProjectTimeline').value.trim() : '') || 'N/A';
   const remarks = document.getElementById('createProjectRemarks').value.trim();
   const dprCost = parseFloat(document.getElementById('createProjectDprCost')?.value || 0);
   const billingPct = parseFloat(document.getElementById('createProjectBillingPct')?.value || 80);
@@ -459,6 +572,10 @@ function handleCreateProjectSubmit(e) {
     .then(data => {
       showToast(`Project "${projectName}" created successfully!`, 'success');
       document.getElementById('createProjectForm').reset();
+      if (document.getElementById('createProjectTimelineStart')) document.getElementById('createProjectTimelineStart').value = '';
+      if (document.getElementById('createProjectTimelineEnd')) document.getElementById('createProjectTimelineEnd').value = '';
+      if (document.getElementById('createProjectTimeline')) document.getElementById('createProjectTimeline').value = '';
+      if (document.getElementById('createProjectTimelinePreview')) document.getElementById('createProjectTimelinePreview').innerText = '';
       
       // Refresh all views
       refreshAllData();
@@ -510,6 +627,11 @@ function initUpdateProjectView() {
   if (typeFilter) {
     typeFilter.addEventListener('change', loadUpdateProjectsTable);
   }
+
+  const timelineFilter = document.getElementById('updateFilterTimeline');
+  if (timelineFilter) {
+    timelineFilter.addEventListener('change', loadUpdateProjectsTable);
+  }
 }
 
 function loadUpdateProjectsTable() {
@@ -519,6 +641,7 @@ function loadUpdateProjectsTable() {
   const district = document.getElementById('updateFilterDistrict') ? document.getElementById('updateFilterDistrict').value : '';
   const ulb = document.getElementById('updateFilterUlb') ? document.getElementById('updateFilterUlb').value : '';
   const typeId = document.getElementById('updateFilterType') ? document.getElementById('updateFilterType').value : '';
+  const timeline = document.getElementById('updateFilterTimeline') ? document.getElementById('updateFilterTimeline').value : '';
   const search = document.getElementById('updateSearchInput') ? document.getElementById('updateSearchInput').value : '';
 
   let url = '/api/projects?';
@@ -526,6 +649,7 @@ function loadUpdateProjectsTable() {
   if (district && district !== 'ALL') params.push(`district=${encodeURIComponent(district)}`);
   if (ulb && ulb !== 'ALL') params.push(`ulb=${encodeURIComponent(ulb)}`);
   if (typeId && typeId !== 'ALL') params.push(`project_type_id=${encodeURIComponent(typeId)}`);
+  if (timeline && timeline !== 'ALL') params.push(`timeline=${encodeURIComponent(timeline)}`);
   if (search) params.push(`search=${encodeURIComponent(search)}`);
   url += params.join('&');
 
@@ -536,6 +660,26 @@ function loadUpdateProjectsTable() {
     .then(projects => {
       allProjectsCache = projects;
       renderUpdateProjectsRows(projects);
+
+      // Populate updateFilterTimeline if empty
+      const tSelect = document.getElementById('updateFilterTimeline');
+      if (tSelect && tSelect.options.length <= 1) {
+        const tSet = new Set();
+        projects.forEach(p => {
+          if (p.timeline && p.timeline !== 'N/A') tSet.add(p.timeline.trim());
+        });
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        const years = [2025, 2026, 2027, 2028];
+        years.forEach(y => {
+          months.forEach(m => tSet.add(`${m} ${y}`));
+        });
+        tSet.forEach(val => {
+          const opt = document.createElement('option');
+          opt.value = val;
+          opt.textContent = val;
+          tSelect.appendChild(opt);
+        });
+      }
     })
     .catch(err => {
       console.error(err);
@@ -597,7 +741,17 @@ function openEditProjectModal(projectId) {
       document.getElementById('editProjectId').value = proj.id;
       document.getElementById('editProjectNameDisplay').innerText = proj.project_name;
       document.getElementById('editProjectLocationDisplay').innerText = `${proj.district} • ${proj.ulb} (${proj.project_type_name})`;
-      document.getElementById('editProjectTimeline').value = proj.timeline || '';
+      setTimelinePickers(proj.timeline, 'editProjectTimelineStart', 'editProjectTimelineEnd', 'editProjectTimeline', 'editProjectTimelinePreview');
+      const eStart = document.getElementById('editProjectTimelineStart');
+      if (eStart) {
+        eStart.oninput = syncEditTimeline;
+        eStart.onchange = syncEditTimeline;
+      }
+      const eEnd = document.getElementById('editProjectTimelineEnd');
+      if (eEnd) {
+        eEnd.oninput = syncEditTimeline;
+        eEnd.onchange = syncEditTimeline;
+      }
       document.getElementById('editProjectRemarks').value = proj.remarks || '';
 
       // Set financial inputs
@@ -660,7 +814,7 @@ function handleUpdateProjectSubmit(e) {
   e.preventDefault();
 
   const projectId = document.getElementById('editProjectId').value;
-  const newTimeline = document.getElementById('editProjectTimeline').value.trim();
+  const newTimeline = syncEditTimeline() || (document.getElementById('editProjectTimeline') ? document.getElementById('editProjectTimeline').value.trim() : '') || 'N/A';
   const newRemarks = document.getElementById('editProjectRemarks').value.trim();
 
   const dprCost = parseFloat(document.getElementById('editProjectDprCost')?.value || 0);

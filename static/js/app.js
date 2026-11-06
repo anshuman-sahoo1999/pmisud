@@ -336,6 +336,11 @@ function getFilterQueryString() {
   if (status && status !== 'ALL') params.push(`status=${encodeURIComponent(status)}`);
   if (name) params.push(`search=${encodeURIComponent(name)}`);
 
+  const timeline = document.getElementById('filterTimeline') ? document.getElementById('filterTimeline').value : '';
+  if (timeline && timeline !== 'ALL') {
+    params.push(`timeline=${encodeURIComponent(timeline)}`);
+  }
+
   const mFilter = document.getElementById('financialMonthFilter');
   if (mFilter && mFilter.value && mFilter.value !== 'ALL') {
     params.push(`months=${encodeURIComponent(mFilter.value)}`);
@@ -371,6 +376,37 @@ function applyDashboardFilters() {
   }
 }
 
+function populateTimelineDropdown(availableTimelines) {
+  const el = document.getElementById('filterTimeline');
+  if (!el) return;
+  const currentVal = el.value || 'ALL';
+
+  const options = new Set();
+  if (Array.isArray(availableTimelines)) {
+    availableTimelines.forEach(t => {
+      if (t && t !== 'N/A' && t.trim()) options.add(t.trim());
+    });
+  }
+
+  // Common Month-Year presets
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const years = [2025, 2026, 2027, 2028];
+  years.forEach(y => {
+    months.forEach(m => {
+      options.add(`${m} ${y}`);
+    });
+  });
+
+  el.innerHTML = '<option value="ALL">All Timelines</option>';
+  options.forEach(optVal => {
+    const opt = document.createElement('option');
+    opt.value = optVal;
+    opt.textContent = optVal;
+    if (optVal === currentVal) opt.selected = true;
+    el.appendChild(opt);
+  });
+}
+
 function resetDashboardFilters() {
   if (document.getElementById('filterDistrict')) document.getElementById('filterDistrict').value = 'ALL';
   if (document.getElementById('filterUlb')) {
@@ -378,6 +414,7 @@ function resetDashboardFilters() {
   }
   if (document.getElementById('filterProjectType')) document.getElementById('filterProjectType').value = 'ALL';
   if (document.getElementById('filterStatus')) document.getElementById('filterStatus').value = 'ALL';
+  if (document.getElementById('filterTimeline')) document.getElementById('filterTimeline').value = 'ALL';
   if (document.getElementById('filterProjectName')) document.getElementById('filterProjectName').value = '';
   applyDashboardFilters();
   if (typeof resetMapZoom === 'function') {
@@ -500,6 +537,10 @@ function loadControlTowerDashboard() {
     })
     .then(data => {
       window.lastDashboardData = data;
+
+      if (data.available_timelines) {
+        populateTimelineDropdown(data.available_timelines);
+      }
 
       // 1. Populate Top 5 Physical KPI Cards
       const kpis = data.kpis || {};

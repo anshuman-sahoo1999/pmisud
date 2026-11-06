@@ -1079,9 +1079,10 @@ html, body {
   min-width: 130px;
 }
 
-.filter-cell-date {
+.filter-cell-date,
+.filter-cell-timeline {
   flex: 1.35;
-  min-width: 165px;
+  min-width: 150px;
 }
 
 .filter-actions-group {
@@ -1213,6 +1214,10 @@ html, body {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
+}
+
+.kpi-trend-box:empty {
+  display: none !important;
 }
 
 .trend-green { color: #16a34a; }
