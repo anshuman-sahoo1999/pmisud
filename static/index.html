@@ -3207,12 +3207,11 @@
                 </div>
 
                 <div class="form-field-group">
-                  <label for="createProjectStatusSelect">
-                    Current Status <span class="required-star">*</span>
-                  </label>
-                  <select id="createProjectStatusSelect" required>
-                    <option value="">Select Project Type first...</option>
-                  </select>
+                  <label>Project Execution Status</label>
+                  <div style="display: flex; align-items: center; height: 38px;">
+                    <span id="createProjectLiveStatusBadge" style="font-size: 12px; font-weight: 700; padding: 6px 12px; border-radius: 12px; background: #f1f5f9; color: #64748b; border: 1px solid #cbd5e1;">⚪ Yet to Start</span>
+                    <span style="font-size: 11px; color: #64748b; margin-left: 8px;">(Auto-computed from sub-steps)</span>
+                  </div>
                 </div>
               </div>
 
@@ -3742,16 +3741,15 @@
           <input type="hidden" id="editProjectId" />
 
           <div
-            style="margin-bottom: 14px; padding: 12px; background: #f8fafc; border-radius: 8px; border: 1px solid var(--border-color);">
-            <div id="editProjectNameDisplay" style="font-weight: 700; font-size: 14px; color: var(--gov-navy);"></div>
-            <div id="editProjectLocationDisplay" style="font-size: 11.5px; color: #64748b; margin-top: 2px;"></div>
-          </div>
-
-          <div class="form-field-group" style="margin-bottom: 14px;">
-            <label for="editProjectStatusSelect">Current Status <span class="required-star">*</span></label>
-            <select id="editProjectStatusSelect" required>
-              <option value="">Loading dynamic statuses...</option>
-            </select>
+            style="margin-bottom: 14px; padding: 12px 14px; background: #f8fafc; border-radius: 8px; border: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+            <div>
+              <div id="editProjectNameDisplay" style="font-weight: 700; font-size: 14px; color: var(--gov-navy);"></div>
+              <div id="editProjectLocationDisplay" style="font-size: 11.5px; color: #64748b; margin-top: 2px;"></div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="font-size: 11.5px; color: #64748b; font-weight: 600;">Status:</span>
+              <span id="editProjectLiveStatusBadge" style="font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 12px; background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd;">In-Progress</span>
+            </div>
           </div>
 
           <div class="form-field-group" style="margin-bottom: 14px;">

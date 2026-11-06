@@ -133,7 +133,7 @@ class ProjectCreate(BaseModel):
     ulb: str
     project_name: str
     project_type_id: int
-    current_status: str
+    current_status: Optional[str] = "Yet to Start"
     timeline: Optional[str] = ""
     remarks: Optional[str] = ""
     dpr_cost: Optional[float] = 0.0          # In ₹ Lakhs
@@ -815,13 +815,24 @@ def create_project(item: ProjectCreate, db: Session = Depends(get_db)):
     if prog_pct is None or prog_pct == 0.0:
         prog_pct = calculate_type_substep_progress(db, item.project_type_id, completed_subs)
 
+    # Derive status automatically from progress if not explicitly provided or default
+    if item.current_status and item.current_status.strip() and "default" not in item.current_status.lower():
+        st_val = item.current_status.strip()
+    else:
+        if prog_pct >= 100.0:
+            st_val = "Completed"
+        elif prog_pct > 0.0:
+            st_val = "In-Progress"
+        else:
+            st_val = "Yet to Start"
+
     project = Project(
         sl_no=next_sl_no,
         project_name=item.project_name.strip(),
         district=norm_dist,
         ulb=item.ulb.strip(),
         project_type_id=item.project_type_id,
-        current_status=item.current_status.strip(),
+        current_status=st_val,
         timeline=item.timeline.strip() if item.timeline else "N/A",
         remarks=item.remarks.strip() if item.remarks else "",
         dpr_cost=dpr,
@@ -861,13 +872,10 @@ def update_project(id: int, item: ProjectUpdate, db: Session = Depends(get_db)):
         pt = db.query(ProjectType).filter(ProjectType.id == item.project_type_id).first()
         if pt:
             proj.project_type_id = pt.id
-    if item.current_status is not None and item.current_status.strip():
-        proj.current_status = item.current_status.strip()
     if item.timeline is not None:
         proj.timeline = item.timeline.strip()
     if item.remarks is not None:
         proj.remarks = item.remarks.strip()
-
     # Update Lifecycle Substeps & Progress
     if item.completed_substeps is not None:
         proj.completed_substeps = item.completed_substeps.strip()
@@ -877,6 +885,17 @@ def update_project(id: int, item: ProjectUpdate, db: Session = Depends(get_db)):
             proj.progress_pct = calculate_type_substep_progress(db, proj.project_type_id, proj.completed_substeps)
     elif item.progress_pct is not None:
         proj.progress_pct = float(item.progress_pct)
+
+    # Automatically synchronize status based on real progress milestones
+    if item.current_status and item.current_status.strip() and "default" not in item.current_status.lower():
+        proj.current_status = item.current_status.strip()
+    else:
+        if proj.progress_pct >= 100.0:
+            proj.current_status = "Completed"
+        elif proj.progress_pct > 0.0:
+            proj.current_status = "In-Progress"
+        else:
+            proj.current_status = "Yet to Start"
 
     # Update Financial fields
     if item.dpr_cost is not None:

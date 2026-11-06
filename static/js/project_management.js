@@ -13,7 +13,6 @@ function initCreateProjectForm() {
   populateDistrictDropdown('createProjectDistrict');
   loadProjectTypesForSelect('createProjectTypeSelect', function(types) {
     if (types && types.length > 0) {
-      loadStatusesForType(types[0].id, 'createProjectStatusSelect');
       renderSubstepChecklist(
         types[0].id,
         'createProjectSubstepsContainer',
@@ -35,7 +34,6 @@ function initCreateProjectForm() {
   const typeSelect = document.getElementById('createProjectTypeSelect');
   if (typeSelect) {
     typeSelect.addEventListener('change', function() {
-      loadStatusesForType(this.value, 'createProjectStatusSelect');
       renderSubstepChecklist(
         this.value,
         'createProjectSubstepsContainer',
@@ -367,6 +365,30 @@ function updateChecklistProgressMetrics(containerId, progressBadgeId, progressBa
     pBar.style.width = `${totalPct}%`;
   }
 
+  // Update live auto-computed execution status badge in Edit Modal or Create Form
+  const statusBadge = containerId === 'editProjectSubstepsContainer'
+    ? document.getElementById('editProjectLiveStatusBadge')
+    : document.getElementById('createProjectLiveStatusBadge');
+
+  if (statusBadge) {
+    if (totalPct >= 100.0) {
+      statusBadge.innerText = '✓ Completed';
+      statusBadge.style.background = '#ecfdf5';
+      statusBadge.style.color = '#065f46';
+      statusBadge.style.borderColor = '#a7f3d0';
+    } else if (totalPct > 0.0) {
+      statusBadge.innerText = '⏳ In-Progress';
+      statusBadge.style.background = '#e0f2fe';
+      statusBadge.style.color = '#0369a1';
+      statusBadge.style.borderColor = '#bae6fd';
+    } else {
+      statusBadge.innerText = '⚪ Yet to Start';
+      statusBadge.style.background = '#f1f5f9';
+      statusBadge.style.color = '#64748b';
+      statusBadge.style.borderColor = '#cbd5e1';
+    }
+  }
+
   const hiddenInp = document.getElementById(hiddenInputId);
   if (hiddenInp) {
     hiddenInp.value = JSON.stringify(states);
@@ -388,15 +410,16 @@ function handleCreateProjectSubmit(e) {
   const ulb = document.getElementById('createProjectUlbSelect').value;
   const projectName = document.getElementById('createProjectName').value.trim();
   const projectTypeId = document.getElementById('createProjectTypeSelect').value;
-  const currentStatus = document.getElementById('createProjectStatusSelect').value;
   const timeline = document.getElementById('createProjectTimeline').value.trim();
   const remarks = document.getElementById('createProjectRemarks').value.trim();
   const dprCost = parseFloat(document.getElementById('createProjectDprCost')?.value || 0);
   const billingPct = parseFloat(document.getElementById('createProjectBillingPct')?.value || 80);
   const billClaimed = parseFloat(document.getElementById('createProjectBillClaimed')?.value || 0);
   const receivedUlb = parseFloat(document.getElementById('createProjectReceivedUlb')?.value || 0);
+  const progPct = parseFloat(document.getElementById('createProjectLiveProgress')?.getAttribute('data-pct') || 0);
+  const currentStatus = progPct >= 100.0 ? 'Completed' : (progPct > 0.0 ? 'In-Progress' : 'Yet to Start');
 
-  if (!district || !ulb || !projectName || !projectTypeId || !currentStatus) {
+  if (!district || !ulb || !projectName || !projectTypeId) {
     showToast('Please fill in all mandatory fields (*)', 'error');
     return;
   }
@@ -590,8 +613,27 @@ function openEditProjectModal(projectId) {
       const recvInput = document.getElementById('editProjectReceivedUlb');
       if (recvInput) recvInput.value = proj.received_from_ulb || 0;
 
-      // Populate dynamic status dropdown based on this project's Project Type
-      loadStatusesForType(proj.project_type_id, 'editProjectStatusSelect', proj.current_status);
+      // Update live status badge based on project progress
+      const stBadge = document.getElementById('editProjectLiveStatusBadge');
+      if (stBadge) {
+        const curPct = parseFloat(proj.progress_pct || 0);
+        if (curPct >= 100.0) {
+          stBadge.innerText = '✓ Completed';
+          stBadge.style.background = '#ecfdf5';
+          stBadge.style.color = '#065f46';
+          stBadge.style.borderColor = '#a7f3d0';
+        } else if (curPct > 0.0) {
+          stBadge.innerText = '⏳ In-Progress';
+          stBadge.style.background = '#e0f2fe';
+          stBadge.style.color = '#0369a1';
+          stBadge.style.borderColor = '#bae6fd';
+        } else {
+          stBadge.innerText = '⚪ Yet to Start';
+          stBadge.style.background = '#f1f5f9';
+          stBadge.style.color = '#64748b';
+          stBadge.style.borderColor = '#cbd5e1';
+        }
+      }
 
       // Render 7-Step & 18-Sub-step Checklist for Edit Modal
       renderSubstepChecklist(
@@ -618,7 +660,6 @@ function handleUpdateProjectSubmit(e) {
   e.preventDefault();
 
   const projectId = document.getElementById('editProjectId').value;
-  const newStatus = document.getElementById('editProjectStatusSelect').value;
   const newTimeline = document.getElementById('editProjectTimeline').value.trim();
   const newRemarks = document.getElementById('editProjectRemarks').value.trim();
 
@@ -628,14 +669,10 @@ function handleUpdateProjectSubmit(e) {
   const receivedUlb = parseFloat(document.getElementById('editProjectReceivedUlb')?.value || 0);
   const completedSubs = document.getElementById('editProjectCompletedSubsteps')?.value || '';
   const progPct = parseFloat(document.getElementById('editProjectLiveProgress')?.getAttribute('data-pct') || 0);
-
-  if (!newStatus) {
-    showToast('Please select a valid Status', 'error');
-    return;
-  }
+  const currentStatus = progPct >= 100.0 ? 'Completed' : (progPct > 0.0 ? 'In-Progress' : 'Yet to Start');
 
   const payload = {
-    current_status: newStatus,
+    current_status: currentStatus,
     timeline: newTimeline,
     remarks: newRemarks,
     dpr_cost: dprCost,
