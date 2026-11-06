@@ -1569,26 +1569,33 @@ def control_tower_data(
         "breakdown": gauge_breakdown
     }
 
-    # Progress Tracking Timeline (S-Curve Target vs Actual)
-    if total_projects == 0:
-        progress_timeline = [
-            {"month": m, "target": 0.0, "actual": 0.0}
-            for m in ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov"]
-        ]
-    else:
-        progress_timeline = [
-            {"month": "Jan", "target": 12.0, "actual": 10.5},
-            {"month": "Feb", "target": 18.0, "actual": 16.8},
-            {"month": "Mar", "target": 25.0, "actual": 23.4},
-            {"month": "Apr", "target": 32.0, "actual": 30.1},
-            {"month": "May", "target": 39.0, "actual": 38.0},
-            {"month": "Jun", "target": 46.0, "actual": 44.5},
-            {"month": "Jul", "target": 54.0, "actual": 51.2},
-            {"month": "Aug", "target": 61.0, "actual": 58.7},
-            {"month": "Sep", "target": 68.0, "actual": 64.9},
-            {"month": "Oct", "target": 76.0, "actual": 71.3},
-            {"month": "Nov", "target": 82.0, "actual": avg_physical_progress}
-        ]
+    # Progress Tracking Timeline (Target S-Curve vs Actual Progress)
+    month_names = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov"]
+    current_month_num = 11  # Current active month (November 2026)
+    first_step_weight = float(db_steps[0].weight) if db_steps else 3.0
+
+    progress_timeline = []
+    for idx, m_abbr in enumerate(month_names, 1):
+        if total_projects == 0:
+            progress_timeline.append({"month": m_abbr, "target": 0.0, "actual": 0.0})
+        elif idx < current_month_num:
+            # Check if any projects were already active in or before this calendar month
+            active_in_month = [
+                p for p in projects
+                if p.created_at and (p.created_at.year < 2026 or (p.created_at.year == 2026 and p.created_at.month <= idx))
+            ]
+            if not active_in_month:
+                progress_timeline.append({"month": m_abbr, "target": 0.0, "actual": 0.0})
+            else:
+                m_avg = round(sum(float(p.progress_pct or 0.0) for p in active_in_month) / len(active_in_month), 1)
+                progress_timeline.append({"month": m_abbr, "target": round(first_step_weight, 1), "actual": m_avg})
+        else:
+            # Current active month (November)
+            progress_timeline.append({
+                "month": m_abbr,
+                "target": round(first_step_weight, 1),
+                "actual": avg_physical_progress
+            })
 
     # 5. Top Districts & Priority Exceptions
     if total_projects == 0:
