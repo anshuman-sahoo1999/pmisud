@@ -1799,6 +1799,16 @@ if not os.path.isdir(static_dir):
 if os.path.isdir(static_dir):
     app.mount("/static", StaticFiles(directory=static_dir), name="static")
 
+@app.get("/favicon.ico")
+def serve_favicon():
+    favicon_path = os.path.join(static_dir, "images", "favicon.ico")
+    if os.path.exists(favicon_path):
+        return FileResponse(favicon_path, media_type="image/x-icon")
+    root_favicon = os.path.abspath(os.path.join(_this_dir, "..", "favicon.ico"))
+    if os.path.exists(root_favicon):
+        return FileResponse(root_favicon, media_type="image/x-icon")
+    raise HTTPException(status_code=404, detail="Favicon not found")
+
 @app.get("/")
 def serve_index():
     index_file = os.path.join(static_dir, "index.html")
