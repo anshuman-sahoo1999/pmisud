@@ -2386,6 +2386,18 @@
           </a>
         </li>
 
+        <!-- Tab 1B: Work Plan -->
+        <li class="nav-item">
+          <a class="nav-link" data-tab-target="workplan" onclick="switchTab('workplan')">
+            <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24">
+              <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/>
+              <rect x="9" y="3" width="6" height="4" rx="2"/>
+              <path d="M9 14l2 2 4-4"/>
+            </svg>
+            Work Plan
+          </a>
+        </li>
+
         <!-- Tab 2: Project Management with Sub-tabs -->
         <li class="nav-item" id="navItemProjectManagement">
           <a class="nav-link">
@@ -2517,6 +2529,15 @@
           </svg>
           Dashboard
         </a>
+        <a class="mobile-nav-link" data-tab-target="workplan"
+          onclick="switchTab('workplan'); closeMobileDrawer();">
+          <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24">
+            <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/>
+            <rect x="9" y="3" width="6" height="4" rx="2"/>
+            <path d="M9 14l2 2 4-4"/>
+          </svg>
+          Work Plan
+        </a>
         <a class="mobile-nav-link" id="mobileDrawerReportsLink"
           onclick="openExpandedTableModal(); closeMobileDrawer();">
           <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24">
@@ -2637,6 +2658,12 @@
             <a class="admin-sidebar-link active" data-nav="dashboard" onclick="switchTab('dashboard')">
               <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
               <span>Dashboard</span>
+            </a>
+          </li>
+          <li>
+            <a class="admin-sidebar-link" data-nav="workplan" onclick="switchTab('workplan')">
+              <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="2"/><path d="M9 14l2 2 4-4"/></svg>
+              <span>Work Plan</span>
             </a>
           </li>
           <li>
@@ -3142,6 +3169,137 @@
               </table>
             </div>
           </section>
+
+        </div>
+
+        <!-- ==================================================================
+             TAB PANE: WORK PLAN (Excel Developmental Timeline - Sheet 5)
+             ================================================================== -->
+        <div id="tabPane_workplan" class="tab-pane">
+
+          <div class="workplan-card">
+
+            <!-- Card Header Banner -->
+            <div class="form-header-banner" style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px; background: linear-gradient(135deg, #0b4ea2 0%, #0369a1 100%); color: #ffffff; padding: 18px 24px; border-radius: 8px 8px 0 0;">
+              <div>
+                <div style="display: inline-flex; align-items: center; gap: 6px; background: rgba(255,255,255,0.18); padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; letter-spacing: 0.5px; margin-bottom: 6px; text-transform: uppercase;">
+                  <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="2"/><path d="M9 14l2 2 4-4"/></svg>
+                  <span>Developmental Timeline</span>
+                </div>
+                <h2 style="margin: 0; font-size: 19px; font-weight: 700; color: #ffffff;">ULBs Work Plan &amp; Project Timeline Detail</h2>
+                <p style="margin: 4px 0 0 0; font-size: 12.5px; color: rgba(255,255,255,0.85);">Man-days tracking (Architectural, Structural, MEP, Estimation), DPR submissions, approvals, and billing schedules</p>
+              </div>
+
+              <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                <div class="workplan-kpi-pill" style="background: rgba(255,255,255,0.92); color: #0f172a; border: none; padding: 6px 14px; font-size: 12.5px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                  <span>Projects:</span>
+                  <strong id="wpKpiTotalProjects" style="color: #0b4ea2; font-size: 14px; font-weight: 800; margin-left: 4px;">64</strong>
+                </div>
+                <div class="workplan-kpi-pill" style="background: rgba(255,255,255,0.92); color: #0f172a; border: none; padding: 6px 14px; font-size: 12.5px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                  <span>ULBs:</span>
+                  <strong id="wpKpiTotalUlbs" style="color: #0b4ea2; font-size: 14px; font-weight: 800; margin-left: 4px;">17</strong>
+                </div>
+                <button type="button" class="btn-primary" onclick="exportWorkPlanToExcel()" style="background: #10b981; border: 1px solid #059669; color: #ffffff; font-weight: 600; padding: 6px 14px; height: 34px; box-shadow: 0 2px 4px rgba(0,0,0,0.15);" title="Export filtered records to Excel">
+                  <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  <span>Export Excel</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Cascading Filters Strip -->
+            <section class="workplan-filter-strip">
+              <div class="workplan-filter-cell">
+                <label for="wpFilterDistrict">District</label>
+                <select id="wpFilterDistrict" onchange="onWorkPlanDistrictChange()">
+                  <option value="ALL">All Districts</option>
+                </select>
+              </div>
+
+              <div class="workplan-filter-cell">
+                <label for="wpFilterUlb">ULB Name</label>
+                <select id="wpFilterUlb" onchange="applyWorkPlanFilters()">
+                  <option value="ALL">All ULBs</option>
+                </select>
+              </div>
+
+              <div class="workplan-filter-cell" style="flex: 1; min-width: 220px;">
+                <label for="wpFilterProject">Project Name</label>
+                <input type="text" id="wpFilterProject" placeholder="Search project name..." oninput="applyWorkPlanFilters()" />
+              </div>
+
+              <div class="workplan-filter-cell">
+                <label for="wpFilterMonth">Timeline Month</label>
+                <select id="wpFilterMonth" onchange="applyWorkPlanFilters()">
+                  <option value="ALL">All Timeline Months</option>
+                  <option value="NOV">NOV</option>
+                  <option value="DEC">DEC</option>
+                  <option value="JAN">JAN</option>
+                  <option value="FEB">FEB</option>
+                </select>
+              </div>
+
+              <div class="workplan-filter-cell" style="justify-content: flex-end;">
+                <button type="button" class="btn-secondary" onclick="resetWorkPlanFilters()" style="height: 34px; padding: 0 14px;" title="Reset all Work Plan filters">
+                  <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                  <span>Reset</span>
+                </button>
+              </div>
+
+              <div style="margin-left: auto; align-self: center;">
+                <span class="wp-kpi-pill" id="wpTableCountBadge" style="background: #e0f2fe; color: #0369a1; border-color: #bae6fd; font-weight: 700;">64 Projects (17 ULBs)</span>
+              </div>
+            </section>
+
+            <!-- Table Container (Horizontal & Vertical Scrollable) -->
+            <div class="workplan-table-container">
+              <table class="workplan-table" id="workplanTable">
+                <thead>
+                  <tr>
+                    <th rowspan="2" style="text-align: center; width: 60px;">Sl No</th>
+                    <th rowspan="2" style="width: 130px;">District</th>
+                    <th rowspan="2" style="width: 150px;">Name of ULBs</th>
+                    <th rowspan="2" style="text-align: center; width: 65px;">Project #</th>
+                    <th rowspan="2" style="min-width: 280px;">Name of the Project</th>
+                    <th colspan="4" style="text-align: center; background: #e2e8f0; border-bottom: 1px solid #cbd5e1;">MAN DAYS</th>
+                    <th rowspan="2" style="text-align: center; width: 120px;">DPR Submission</th>
+                    <th rowspan="2" style="text-align: center; width: 125px;">Approval<br><small style="font-size:10px; font-weight:600; text-transform:none; color:#64748b;">(Tentative Month)</small></th>
+                    <th rowspan="2" style="text-align: center; width: 125px;">Billing<br><small style="font-size:10px; font-weight:600; text-transform:none; color:#64748b;">(Tentative Month)</small></th>
+                  </tr>
+                  <tr>
+                    <th style="text-align: center; width: 90px; background: #f8fafc; font-size: 11px;">Architectural<br>Works</th>
+                    <th style="text-align: center; width: 90px; background: #f8fafc; font-size: 11px;">Structural<br>Drawings</th>
+                    <th style="text-align: center; width: 90px; background: #f8fafc; font-size: 11px;">MEP<br>Drawings</th>
+                    <th style="text-align: center; width: 90px; background: #f8fafc; font-size: 11px;">Estimation</th>
+                  </tr>
+                </thead>
+                <tbody id="workplanTableBody">
+                  <tr>
+                    <td colspan="12" style="text-align: center; padding: 40px; color: #64748b;">
+                      Loading Work Plan developmental timeline...
+                    </td>
+                  </tr>
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <th colspan="5" style="text-align: right; padding-right: 18px; font-weight: 800; letter-spacing: 0.5px; background: #f1f5f9; color: #0f172a;">
+                      TOTAL MAN-DAYS:
+                    </th>
+                    <th style="text-align: center; font-weight: 800; color: #1e3a8a; background: #e0e7ff; font-size: 13px;">103</th>
+                    <th style="text-align: center; font-weight: 800; color: #1e3a8a; background: #e0e7ff; font-size: 13px;">101</th>
+                    <th style="text-align: center; font-weight: 800; color: #1e3a8a; background: #e0e7ff; font-size: 13px;">177</th>
+                    <th style="text-align: center; font-weight: 800; color: #1e3a8a; background: #e0e7ff; font-size: 13px;">220</th>
+                    <th colspan="3" style="background: #f1f5f9;"></th>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+
+            <!-- Agency Notes Banner (Row 86 from Excel) -->
+            <div class="workplan-notes-banner">
+              <strong>NB:</strong> All structural drawings done by <strong>M/s. Structs Designers</strong>, Bhubaneswar, MEP drawings done by <strong>M/s. S.S. Engineers</strong>, BBSR &amp; All 3D by <strong>M/s. B.M. Studio</strong>, BBSR.
+            </div>
+
+          </div>
 
         </div>
 
@@ -3975,12 +4133,13 @@
 
   <!-- Application Logic Modules -->
   <script src="/static/vendor/chart.umd.min.js"></script>
-  <script src="/static/js/dashboard_charts.js?v=2.5.0"></script>
-  <script src="/static/js/app.js?v=2.5.0"></script>
-  <script src="/static/js/map.js?v=2.5.0"></script>
-  <script src="/static/js/project_management.js?v=2.5.0"></script>
-  <script src="/static/js/master_management.js?v=2.5.0"></script>
-  <script src="/static/js/export.js?v=2.5.0"></script>
+  <script src="/static/js/dashboard_charts.js?v=2.6.0"></script>
+  <script src="/static/js/app.js?v=2.6.0"></script>
+  <script src="/static/js/map.js?v=2.6.0"></script>
+  <script src="/static/js/project_management.js?v=2.6.0"></script>
+  <script src="/static/js/master_management.js?v=2.6.0"></script>
+  <script src="/static/js/export.js?v=2.6.0"></script>
+  <script src="/static/js/workplan.js?v=2.6.0"></script>
 
 
   <!-- Modal: Add / Edit Type-Wise Sub-step -->

@@ -1,0 +1,3889 @@
+{
+  "status": "success",
+  "sheet_name": "ULBs_work_status (5)",
+  "total_records": 64,
+  "total_ulbs": 17,
+  "districts": [
+    "Bhadrak",
+    "Cuttack",
+    "Jagatsinghpur",
+    "Jharsuguda",
+    "Kandhamal",
+    "Kendujhar",
+    "Koraput",
+    "Mayurbhanj",
+    "Nayagarh",
+    "Sambalpur"
+  ],
+  "ulbs": [
+    "Anandapur",
+    "Badamba",
+    "Barbil",
+    "Baripada",
+    "Belpahar",
+    "Bhadrak",
+    "Chandbali",
+    "Daspalla",
+    "Dhamangar",
+    "Joda",
+    "Keonjhar",
+    "Koraput",
+    "Kuchinda",
+    "Narsinghpur",
+    "Paradeep",
+    "Phulbani",
+    "Sunabeda"
+  ],
+  "totals": {
+    "arch": 103,
+    "struct": 101,
+    "mep": 177,
+    "est": 220
+  },
+  "agency_notes": {
+    "struct": "03 Nos. Outsource Str. Agencies are required to complete the job for these 101 Mandays",
+    "mep": "04 Nos Outsource MEP Agencies are required to complete the job for this 177 Mandays",
+    "est": "03 Nos Estimator ( Excluding Satyanarayan Mishra & Dehuri Babu) are required to complete this job"
+  },
+  "records": [
+    {
+      "row_idx": 4,
+      "ulb_sl": 1,
+      "ulb": "Bhadrak",
+      "district": "Bhadrak",
+      "proj_sl": "1",
+      "project_name": "Town Hall",
+      "arch_mandays": "Done",
+      "arch_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "struct_mandays": "Done",
+      "struct_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "mep_mandays": "Done",
+      "mep_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "est_mandays": "Done",
+      "est_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "dpr_submission": "Done",
+      "dpr_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "approval_month": "Done",
+      "approval_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "billing_month": "Done",
+      "billing_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      }
+    },
+    {
+      "row_idx": 6,
+      "ulb_sl": 2,
+      "ulb": "Keonjhar",
+      "district": "Kendujhar",
+      "proj_sl": "2",
+      "project_name": "Market Complex",
+      "arch_mandays": "Done",
+      "arch_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "struct_mandays": "Done",
+      "struct_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "mep_mandays": "Done",
+      "mep_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "est_mandays": 6,
+      "est_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "dpr_submission": "NOV",
+      "dpr_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "approval_month": "DEC",
+      "approval_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "billing_month": "DEC",
+      "billing_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      }
+    },
+    {
+      "row_idx": 7,
+      "ulb_sl": 2,
+      "ulb": "Keonjhar",
+      "district": "Kendujhar",
+      "proj_sl": "3",
+      "project_name": "Development of Siripur Pond",
+      "arch_mandays": "Done",
+      "arch_merge": {
+        "rowspan": 5,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": true,
+        "merge_group": "r7_c6"
+      },
+      "struct_mandays": "Done",
+      "struct_merge": {
+        "rowspan": 5,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": true,
+        "merge_group": "r7_c7"
+      },
+      "mep_mandays": "Done",
+      "mep_merge": {
+        "rowspan": 5,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": true,
+        "merge_group": "r7_c8"
+      },
+      "est_mandays": "Done",
+      "est_merge": {
+        "rowspan": 5,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": true,
+        "merge_group": "r7_c9"
+      },
+      "dpr_submission": "Done",
+      "dpr_merge": {
+        "rowspan": 5,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": true,
+        "merge_group": "r7_c10"
+      },
+      "approval_month": "NOV",
+      "approval_merge": {
+        "rowspan": 5,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": true,
+        "merge_group": "r7_c11"
+      },
+      "billing_month": "NOV",
+      "billing_merge": {
+        "rowspan": 5,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": true,
+        "merge_group": "r7_c12"
+      }
+    },
+    {
+      "row_idx": 8,
+      "ulb_sl": 2,
+      "ulb": "Keonjhar",
+      "district": "Kendujhar",
+      "proj_sl": "4",
+      "project_name": "Development of Jagamahan Pond",
+      "arch_mandays": "Done",
+      "arch_merge": {
+        "rowspan": 5,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r7_c6"
+      },
+      "struct_mandays": "Done",
+      "struct_merge": {
+        "rowspan": 5,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r7_c7"
+      },
+      "mep_mandays": "Done",
+      "mep_merge": {
+        "rowspan": 5,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r7_c8"
+      },
+      "est_mandays": "Done",
+      "est_merge": {
+        "rowspan": 5,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r7_c9"
+      },
+      "dpr_submission": "Done",
+      "dpr_merge": {
+        "rowspan": 5,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r7_c10"
+      },
+      "approval_month": "NOV",
+      "approval_merge": {
+        "rowspan": 5,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r7_c11"
+      },
+      "billing_month": "NOV",
+      "billing_merge": {
+        "rowspan": 5,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r7_c12"
+      }
+    },
+    {
+      "row_idx": 9,
+      "ulb_sl": 2,
+      "ulb": "Keonjhar",
+      "district": "Kendujhar",
+      "proj_sl": "5",
+      "project_name": "Development of Mukundpur Balia",
+      "arch_mandays": "Done",
+      "arch_merge": {
+        "rowspan": 5,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r7_c6"
+      },
+      "struct_mandays": "Done",
+      "struct_merge": {
+        "rowspan": 5,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r7_c7"
+      },
+      "mep_mandays": "Done",
+      "mep_merge": {
+        "rowspan": 5,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r7_c8"
+      },
+      "est_mandays": "Done",
+      "est_merge": {
+        "rowspan": 5,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r7_c9"
+      },
+      "dpr_submission": "Done",
+      "dpr_merge": {
+        "rowspan": 5,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r7_c10"
+      },
+      "approval_month": "NOV",
+      "approval_merge": {
+        "rowspan": 5,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r7_c11"
+      },
+      "billing_month": "NOV",
+      "billing_merge": {
+        "rowspan": 5,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r7_c12"
+      }
+    },
+    {
+      "row_idx": 10,
+      "ulb_sl": 2,
+      "ulb": "Keonjhar",
+      "district": "Kendujhar",
+      "proj_sl": "6",
+      "project_name": "Development of Police Reserver Pond",
+      "arch_mandays": "Done",
+      "arch_merge": {
+        "rowspan": 5,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r7_c6"
+      },
+      "struct_mandays": "Done",
+      "struct_merge": {
+        "rowspan": 5,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r7_c7"
+      },
+      "mep_mandays": "Done",
+      "mep_merge": {
+        "rowspan": 5,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r7_c8"
+      },
+      "est_mandays": "Done",
+      "est_merge": {
+        "rowspan": 5,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r7_c9"
+      },
+      "dpr_submission": "Done",
+      "dpr_merge": {
+        "rowspan": 5,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r7_c10"
+      },
+      "approval_month": "NOV",
+      "approval_merge": {
+        "rowspan": 5,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r7_c11"
+      },
+      "billing_month": "NOV",
+      "billing_merge": {
+        "rowspan": 5,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r7_c12"
+      }
+    },
+    {
+      "row_idx": 11,
+      "ulb_sl": 2,
+      "ulb": "Keonjhar",
+      "district": "Kendujhar",
+      "proj_sl": "7",
+      "project_name": "Development of Atoper Pond",
+      "arch_mandays": "Done",
+      "arch_merge": {
+        "rowspan": 5,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r7_c6"
+      },
+      "struct_mandays": "Done",
+      "struct_merge": {
+        "rowspan": 5,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r7_c7"
+      },
+      "mep_mandays": "Done",
+      "mep_merge": {
+        "rowspan": 5,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r7_c8"
+      },
+      "est_mandays": "Done",
+      "est_merge": {
+        "rowspan": 5,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r7_c9"
+      },
+      "dpr_submission": "Done",
+      "dpr_merge": {
+        "rowspan": 5,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r7_c10"
+      },
+      "approval_month": "NOV",
+      "approval_merge": {
+        "rowspan": 5,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r7_c11"
+      },
+      "billing_month": "NOV",
+      "billing_merge": {
+        "rowspan": 5,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r7_c12"
+      }
+    },
+    {
+      "row_idx": 12,
+      "ulb_sl": 2,
+      "ulb": "Keonjhar",
+      "district": "Kendujhar",
+      "proj_sl": "8",
+      "project_name": "Development of Buladwar Pond",
+      "arch_mandays": "Done",
+      "arch_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": true,
+        "merge_group": "r12_c6"
+      },
+      "struct_mandays": "Done",
+      "struct_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": true,
+        "merge_group": "r12_c7"
+      },
+      "mep_mandays": "Done",
+      "mep_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": true,
+        "merge_group": "r12_c8"
+      },
+      "est_mandays": "Done",
+      "est_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": true,
+        "merge_group": "r12_c9"
+      },
+      "dpr_submission": "Done",
+      "dpr_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": true,
+        "merge_group": "r12_c10"
+      },
+      "approval_month": "NOV",
+      "approval_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": true,
+        "merge_group": "r12_c11"
+      },
+      "billing_month": "NOV",
+      "billing_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": true,
+        "merge_group": "r12_c12"
+      }
+    },
+    {
+      "row_idx": 13,
+      "ulb_sl": 2,
+      "ulb": "Keonjhar",
+      "district": "Kendujhar",
+      "proj_sl": "9",
+      "project_name": "Development of DRDA Pond",
+      "arch_mandays": "Done",
+      "arch_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r12_c6"
+      },
+      "struct_mandays": "Done",
+      "struct_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r12_c7"
+      },
+      "mep_mandays": "Done",
+      "mep_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r12_c8"
+      },
+      "est_mandays": "Done",
+      "est_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r12_c9"
+      },
+      "dpr_submission": "Done",
+      "dpr_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r12_c10"
+      },
+      "approval_month": "NOV",
+      "approval_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r12_c11"
+      },
+      "billing_month": "NOV",
+      "billing_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r12_c12"
+      }
+    },
+    {
+      "row_idx": 14,
+      "ulb_sl": 2,
+      "ulb": "Keonjhar",
+      "district": "Kendujhar",
+      "proj_sl": "10",
+      "project_name": "Development of Laxmi Sagar Pond",
+      "arch_mandays": "Done",
+      "arch_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r12_c6"
+      },
+      "struct_mandays": "Done",
+      "struct_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r12_c7"
+      },
+      "mep_mandays": "Done",
+      "mep_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r12_c8"
+      },
+      "est_mandays": "Done",
+      "est_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r12_c9"
+      },
+      "dpr_submission": "Done",
+      "dpr_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r12_c10"
+      },
+      "approval_month": "NOV",
+      "approval_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r12_c11"
+      },
+      "billing_month": "NOV",
+      "billing_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r12_c12"
+      }
+    },
+    {
+      "row_idx": 15,
+      "ulb_sl": 2,
+      "ulb": "Keonjhar",
+      "district": "Kendujhar",
+      "proj_sl": "11",
+      "project_name": "Development of Upadhaya Pond",
+      "arch_mandays": "Done",
+      "arch_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r12_c6"
+      },
+      "struct_mandays": "Done",
+      "struct_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r12_c7"
+      },
+      "mep_mandays": "Done",
+      "mep_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r12_c8"
+      },
+      "est_mandays": "Done",
+      "est_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r12_c9"
+      },
+      "dpr_submission": "Done",
+      "dpr_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r12_c10"
+      },
+      "approval_month": "NOV",
+      "approval_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r12_c11"
+      },
+      "billing_month": "NOV",
+      "billing_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r12_c12"
+      }
+    },
+    {
+      "row_idx": 16,
+      "ulb_sl": 2,
+      "ulb": "Keonjhar",
+      "district": "Kendujhar",
+      "proj_sl": "12",
+      "project_name": "New Municipality Office Building",
+      "arch_mandays": "Done",
+      "arch_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "struct_mandays": "Done",
+      "struct_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "mep_mandays": 20,
+      "mep_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "est_mandays": 10,
+      "est_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "dpr_submission": "DEC",
+      "dpr_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "approval_month": "DEC",
+      "approval_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "billing_month": "DEC",
+      "billing_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      }
+    },
+    {
+      "row_idx": 17,
+      "ulb_sl": 2,
+      "ulb": "Keonjhar",
+      "district": "Kendujhar",
+      "proj_sl": "13",
+      "project_name": "ABC Centre",
+      "arch_mandays": 9,
+      "arch_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "struct_mandays": 8,
+      "struct_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "mep_mandays": 10,
+      "mep_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "est_mandays": 10,
+      "est_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "dpr_submission": "DEC",
+      "dpr_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "approval_month": null,
+      "approval_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "billing_month": "DEC",
+      "billing_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      }
+    },
+    {
+      "row_idx": 18,
+      "ulb_sl": 2,
+      "ulb": "Keonjhar",
+      "district": "Kendujhar",
+      "proj_sl": "14",
+      "project_name": "AHP, ARH",
+      "arch_mandays": 4,
+      "arch_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "struct_mandays": 7,
+      "struct_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "mep_mandays": 20,
+      "mep_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "est_mandays": 18,
+      "est_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "dpr_submission": "DEC",
+      "dpr_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "approval_month": null,
+      "approval_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "billing_month": "DEC",
+      "billing_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      }
+    },
+    {
+      "row_idx": 19,
+      "ulb_sl": 2,
+      "ulb": "Keonjhar",
+      "district": "Kendujhar",
+      "proj_sl": "15",
+      "project_name": "Park",
+      "arch_mandays": "Ar. Ankan Basa",
+      "arch_merge": {
+        "rowspan": 1,
+        "colspan": 4,
+        "is_top_left": true,
+        "is_merged": true,
+        "merge_group": "r19_c6"
+      },
+      "struct_mandays": "Ar. Ankan Basa",
+      "struct_merge": {
+        "rowspan": 1,
+        "colspan": 4,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r19_c6"
+      },
+      "mep_mandays": "Ar. Ankan Basa",
+      "mep_merge": {
+        "rowspan": 1,
+        "colspan": 4,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r19_c6"
+      },
+      "est_mandays": "Ar. Ankan Basa",
+      "est_merge": {
+        "rowspan": 1,
+        "colspan": 4,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r19_c6"
+      },
+      "dpr_submission": "DEC",
+      "dpr_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "approval_month": null,
+      "approval_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "billing_month": "JAN",
+      "billing_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      }
+    },
+    {
+      "row_idx": 20,
+      "ulb_sl": 2,
+      "ulb": "Keonjhar",
+      "district": "Kendujhar",
+      "proj_sl": "16",
+      "project_name": "Subhadra Hata",
+      "arch_mandays": 9,
+      "arch_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "struct_mandays": 5,
+      "struct_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "mep_mandays": 10,
+      "mep_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "est_mandays": 15,
+      "est_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "dpr_submission": "DEC",
+      "dpr_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "approval_month": "DEC",
+      "approval_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "billing_month": "JAN",
+      "billing_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      }
+    },
+    {
+      "row_idx": 21,
+      "ulb_sl": 2,
+      "ulb": "Keonjhar",
+      "district": "Kendujhar",
+      "proj_sl": "17",
+      "project_name": "Develoment of Science Park",
+      "arch_mandays": "Out-source",
+      "arch_merge": {
+        "rowspan": 1,
+        "colspan": 4,
+        "is_top_left": true,
+        "is_merged": true,
+        "merge_group": "r21_c6"
+      },
+      "struct_mandays": "Out-source",
+      "struct_merge": {
+        "rowspan": 1,
+        "colspan": 4,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r21_c6"
+      },
+      "mep_mandays": "Out-source",
+      "mep_merge": {
+        "rowspan": 1,
+        "colspan": 4,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r21_c6"
+      },
+      "est_mandays": "Out-source",
+      "est_merge": {
+        "rowspan": 1,
+        "colspan": 4,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r21_c6"
+      },
+      "dpr_submission": "DEC",
+      "dpr_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "approval_month": "DEC",
+      "approval_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "billing_month": "JAN",
+      "billing_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      }
+    },
+    {
+      "row_idx": 23,
+      "ulb_sl": 3,
+      "ulb": "Paradeep",
+      "district": "Jagatsinghpur",
+      "proj_sl": "18",
+      "project_name": "Canal Side Beautification",
+      "arch_mandays": "Done",
+      "arch_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "struct_mandays": "Done",
+      "struct_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "mep_mandays": "Done",
+      "mep_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "est_mandays": "Done",
+      "est_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "dpr_submission": "Done",
+      "dpr_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "approval_month": null,
+      "approval_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "billing_month": "NOV",
+      "billing_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      }
+    },
+    {
+      "row_idx": 24,
+      "ulb_sl": 3,
+      "ulb": "Paradeep",
+      "district": "Jagatsinghpur",
+      "proj_sl": "19",
+      "project_name": "400 Seated Auditorium",
+      "arch_mandays": "Done",
+      "arch_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "struct_mandays": "Done",
+      "struct_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "mep_mandays": "Done",
+      "mep_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "est_mandays": "Done",
+      "est_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "dpr_submission": "Done",
+      "dpr_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "approval_month": null,
+      "approval_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "billing_month": "JAN",
+      "billing_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      }
+    },
+    {
+      "row_idx": 26,
+      "ulb_sl": 4,
+      "ulb": "Phulbani",
+      "district": "Kandhamal",
+      "proj_sl": "20",
+      "project_name": "Beautification of Badabandha Waterbody",
+      "arch_mandays": "Done",
+      "arch_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "struct_mandays": "Done",
+      "struct_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "mep_mandays": "Done",
+      "mep_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "est_mandays": "Done",
+      "est_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "dpr_submission": "Done",
+      "dpr_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "approval_month": null,
+      "approval_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "billing_month": "NOV",
+      "billing_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      }
+    },
+    {
+      "row_idx": 27,
+      "ulb_sl": 4,
+      "ulb": "Phulbani",
+      "district": "Kandhamal",
+      "proj_sl": "21",
+      "project_name": "800 Seated Auditorium Hall",
+      "arch_mandays": "Done",
+      "arch_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "struct_mandays": "Done",
+      "struct_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "mep_mandays": "Done",
+      "mep_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "est_mandays": 4,
+      "est_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "dpr_submission": "NOV",
+      "dpr_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "approval_month": "DEC",
+      "approval_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "billing_month": "DEC",
+      "billing_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      }
+    },
+    {
+      "row_idx": 29,
+      "ulb_sl": 5,
+      "ulb": "Belpahar",
+      "district": "Jharsuguda",
+      "proj_sl": "22",
+      "project_name": "Improvement of Saturday Market",
+      "arch_mandays": "Done",
+      "arch_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": true,
+        "merge_group": "r29_c6"
+      },
+      "struct_mandays": "Done",
+      "struct_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": true,
+        "merge_group": "r29_c7"
+      },
+      "mep_mandays": "Done",
+      "mep_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": true,
+        "merge_group": "r29_c8"
+      },
+      "est_mandays": "Done",
+      "est_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": true,
+        "merge_group": "r29_c9"
+      },
+      "dpr_submission": "Done",
+      "dpr_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": true,
+        "merge_group": "r29_c10"
+      },
+      "approval_month": null,
+      "approval_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "billing_month": "NOV",
+      "billing_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": true,
+        "merge_group": "r29_c12"
+      }
+    },
+    {
+      "row_idx": 30,
+      "ulb_sl": 5,
+      "ulb": "Belpahar",
+      "district": "Jharsuguda",
+      "proj_sl": "23",
+      "project_name": "Improvement of Left Side pathway",
+      "arch_mandays": "Done",
+      "arch_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r29_c6"
+      },
+      "struct_mandays": "Done",
+      "struct_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r29_c7"
+      },
+      "mep_mandays": "Done",
+      "mep_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r29_c8"
+      },
+      "est_mandays": "Done",
+      "est_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r29_c9"
+      },
+      "dpr_submission": "Done",
+      "dpr_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r29_c10"
+      },
+      "approval_month": null,
+      "approval_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "billing_month": "NOV",
+      "billing_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r29_c12"
+      }
+    },
+    {
+      "row_idx": 31,
+      "ulb_sl": 5,
+      "ulb": "Belpahar",
+      "district": "Jharsuguda",
+      "proj_sl": "24",
+      "project_name": "Improvement of Right Side pathway",
+      "arch_mandays": "Done",
+      "arch_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r29_c6"
+      },
+      "struct_mandays": "Done",
+      "struct_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r29_c7"
+      },
+      "mep_mandays": "Done",
+      "mep_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r29_c8"
+      },
+      "est_mandays": "Done",
+      "est_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r29_c9"
+      },
+      "dpr_submission": "Done",
+      "dpr_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r29_c10"
+      },
+      "approval_month": null,
+      "approval_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "billing_month": "NOV",
+      "billing_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r29_c12"
+      }
+    },
+    {
+      "row_idx": 32,
+      "ulb_sl": 5,
+      "ulb": "Belpahar",
+      "district": "Jharsuguda",
+      "proj_sl": "25",
+      "project_name": "Construction of Stall with Dormitory",
+      "arch_mandays": "Done",
+      "arch_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r29_c6"
+      },
+      "struct_mandays": "Done",
+      "struct_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r29_c7"
+      },
+      "mep_mandays": "Done",
+      "mep_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r29_c8"
+      },
+      "est_mandays": "Done",
+      "est_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r29_c9"
+      },
+      "dpr_submission": "Done",
+      "dpr_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r29_c10"
+      },
+      "approval_month": null,
+      "approval_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "billing_month": "NOV",
+      "billing_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r29_c12"
+      }
+    },
+    {
+      "row_idx": 33,
+      "ulb_sl": 5,
+      "ulb": "Belpahar",
+      "district": "Jharsuguda",
+      "proj_sl": "26",
+      "project_name": "Construction of Sheltar for Urban Homeless",
+      "arch_mandays": 4,
+      "arch_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "struct_mandays": 2,
+      "struct_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "mep_mandays": 6,
+      "mep_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "est_mandays": 8,
+      "est_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "dpr_submission": "DEC",
+      "dpr_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "approval_month": "DEC",
+      "approval_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "billing_month": "JAN",
+      "billing_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      }
+    },
+    {
+      "row_idx": 34,
+      "ulb_sl": 5,
+      "ulb": "Belpahar",
+      "district": "Jharsuguda",
+      "proj_sl": "27",
+      "project_name": "Construction of  Market Complex cum Guest House",
+      "arch_mandays": "Out-source",
+      "arch_merge": {
+        "rowspan": 1,
+        "colspan": 4,
+        "is_top_left": true,
+        "is_merged": true,
+        "merge_group": "r34_c6"
+      },
+      "struct_mandays": "Out-source",
+      "struct_merge": {
+        "rowspan": 1,
+        "colspan": 4,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r34_c6"
+      },
+      "mep_mandays": "Out-source",
+      "mep_merge": {
+        "rowspan": 1,
+        "colspan": 4,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r34_c6"
+      },
+      "est_mandays": "Out-source",
+      "est_merge": {
+        "rowspan": 1,
+        "colspan": 4,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r34_c6"
+      },
+      "dpr_submission": "DEC",
+      "dpr_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "approval_month": "DEC",
+      "approval_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "billing_month": "JAN",
+      "billing_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      }
+    },
+    {
+      "row_idx": 36,
+      "ulb_sl": 5,
+      "ulb": "Anandapur",
+      "district": "Kendujhar",
+      "proj_sl": "A.",
+      "project_name": "Construction of Office Building",
+      "arch_mandays": null,
+      "arch_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "struct_mandays": null,
+      "struct_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "mep_mandays": null,
+      "mep_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "est_mandays": null,
+      "est_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "dpr_submission": null,
+      "dpr_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "approval_month": null,
+      "approval_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "billing_month": null,
+      "billing_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      }
+    },
+    {
+      "row_idx": 38,
+      "ulb_sl": 6,
+      "ulb": "Barbil",
+      "district": "Kendujhar",
+      "proj_sl": "28",
+      "project_name": "Construction of Krushak Bazar",
+      "arch_mandays": 9,
+      "arch_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "struct_mandays": 5,
+      "struct_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "mep_mandays": 6,
+      "mep_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "est_mandays": 12,
+      "est_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "dpr_submission": "DEC",
+      "dpr_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "approval_month": "DEC",
+      "approval_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "billing_month": "JAN",
+      "billing_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      }
+    },
+    {
+      "row_idx": 40,
+      "ulb_sl": 9,
+      "ulb": "Kuchinda",
+      "district": "Sambalpur",
+      "proj_sl": "A.",
+      "project_name": "NAC Office Building",
+      "arch_mandays": null,
+      "arch_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "struct_mandays": null,
+      "struct_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "mep_mandays": null,
+      "mep_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "est_mandays": null,
+      "est_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "dpr_submission": null,
+      "dpr_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "approval_month": null,
+      "approval_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "billing_month": null,
+      "billing_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      }
+    },
+    {
+      "row_idx": 41,
+      "ulb_sl": 9,
+      "ulb": "Kuchinda",
+      "district": "Sambalpur",
+      "proj_sl": "29",
+      "project_name": "Improvement of Bikash Mahal field",
+      "arch_mandays": "Out-source",
+      "arch_merge": {
+        "rowspan": 1,
+        "colspan": 4,
+        "is_top_left": true,
+        "is_merged": true,
+        "merge_group": "r41_c6"
+      },
+      "struct_mandays": "Out-source",
+      "struct_merge": {
+        "rowspan": 1,
+        "colspan": 4,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r41_c6"
+      },
+      "mep_mandays": "Out-source",
+      "mep_merge": {
+        "rowspan": 1,
+        "colspan": 4,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r41_c6"
+      },
+      "est_mandays": "Out-source",
+      "est_merge": {
+        "rowspan": 1,
+        "colspan": 4,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r41_c6"
+      },
+      "dpr_submission": "JAN",
+      "dpr_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "approval_month": "JAN",
+      "approval_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "billing_month": "FEB",
+      "billing_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      }
+    },
+    {
+      "row_idx": 43,
+      "ulb_sl": 7,
+      "ulb": "Joda",
+      "district": "Kendujhar",
+      "proj_sl": "30",
+      "project_name": "Develoment of Kamarjoda Pond",
+      "arch_mandays": "Done",
+      "arch_merge": {
+        "rowspan": 2,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": true,
+        "merge_group": "r43_c6"
+      },
+      "struct_mandays": "Done",
+      "struct_merge": {
+        "rowspan": 2,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": true,
+        "merge_group": "r43_c7"
+      },
+      "mep_mandays": "Done",
+      "mep_merge": {
+        "rowspan": 2,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": true,
+        "merge_group": "r43_c8"
+      },
+      "est_mandays": "Done",
+      "est_merge": {
+        "rowspan": 2,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": true,
+        "merge_group": "r43_c9"
+      },
+      "dpr_submission": "Done",
+      "dpr_merge": {
+        "rowspan": 2,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": true,
+        "merge_group": "r43_c10"
+      },
+      "approval_month": null,
+      "approval_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "billing_month": "NOV",
+      "billing_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      }
+    },
+    {
+      "row_idx": 44,
+      "ulb_sl": 7,
+      "ulb": "Joda",
+      "district": "Kendujhar",
+      "proj_sl": "31",
+      "project_name": "Improvement of Baneikela pond",
+      "arch_mandays": "Done",
+      "arch_merge": {
+        "rowspan": 2,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r43_c6"
+      },
+      "struct_mandays": "Done",
+      "struct_merge": {
+        "rowspan": 2,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r43_c7"
+      },
+      "mep_mandays": "Done",
+      "mep_merge": {
+        "rowspan": 2,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r43_c8"
+      },
+      "est_mandays": "Done",
+      "est_merge": {
+        "rowspan": 2,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r43_c9"
+      },
+      "dpr_submission": "Done",
+      "dpr_merge": {
+        "rowspan": 2,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r43_c10"
+      },
+      "approval_month": null,
+      "approval_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "billing_month": "DEC",
+      "billing_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      }
+    },
+    {
+      "row_idx": 45,
+      "ulb_sl": 7,
+      "ulb": "Joda",
+      "district": "Kendujhar",
+      "proj_sl": "32",
+      "project_name": "Model Crematorium",
+      "arch_mandays": "Done",
+      "arch_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "struct_mandays": 8,
+      "struct_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "mep_mandays": 15,
+      "mep_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "est_mandays": 15,
+      "est_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "dpr_submission": "NOV",
+      "dpr_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "approval_month": null,
+      "approval_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "billing_month": "DEC",
+      "billing_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      }
+    },
+    {
+      "row_idx": 46,
+      "ulb_sl": 7,
+      "ulb": "Joda",
+      "district": "Kendujhar",
+      "proj_sl": "33",
+      "project_name": "Construction of Market Complex with Dormitory",
+      "arch_mandays": 10,
+      "arch_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "struct_mandays": 6,
+      "struct_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "mep_mandays": 10,
+      "mep_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "est_mandays": 10,
+      "est_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "dpr_submission": "JAN",
+      "dpr_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "approval_month": "JAN",
+      "approval_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "billing_month": "FEB",
+      "billing_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      }
+    },
+    {
+      "row_idx": 47,
+      "ulb_sl": 7,
+      "ulb": "Joda",
+      "district": "Kendujhar",
+      "proj_sl": "34",
+      "project_name": "Construction of Town Hall MMTC Colony",
+      "arch_mandays": "Out-source",
+      "arch_merge": {
+        "rowspan": 1,
+        "colspan": 4,
+        "is_top_left": true,
+        "is_merged": true,
+        "merge_group": "r47_c6"
+      },
+      "struct_mandays": "Out-source",
+      "struct_merge": {
+        "rowspan": 1,
+        "colspan": 4,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r47_c6"
+      },
+      "mep_mandays": "Out-source",
+      "mep_merge": {
+        "rowspan": 1,
+        "colspan": 4,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r47_c6"
+      },
+      "est_mandays": "Out-source",
+      "est_merge": {
+        "rowspan": 1,
+        "colspan": 4,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r47_c6"
+      },
+      "dpr_submission": "JAN",
+      "dpr_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "approval_month": "JAN",
+      "approval_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "billing_month": "FEB",
+      "billing_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      }
+    },
+    {
+      "row_idx": 49,
+      "ulb_sl": 8,
+      "ulb": "Dhamangar",
+      "district": "Bhadrak",
+      "proj_sl": "35",
+      "project_name": "Krushak Bazar & Hata",
+      "arch_mandays": "Done",
+      "arch_merge": {
+        "rowspan": 2,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": true,
+        "merge_group": "r49_c6"
+      },
+      "struct_mandays": 5,
+      "struct_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "mep_mandays": 6,
+      "mep_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "est_mandays": 8,
+      "est_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "dpr_submission": "JAN",
+      "dpr_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "approval_month": "JAN",
+      "approval_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "billing_month": "FEB",
+      "billing_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      }
+    },
+    {
+      "row_idx": 50,
+      "ulb_sl": 8,
+      "ulb": "Dhamangar",
+      "district": "Bhadrak",
+      "proj_sl": "36",
+      "project_name": "Fish Market",
+      "arch_mandays": "Done",
+      "arch_merge": {
+        "rowspan": 2,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r49_c6"
+      },
+      "struct_mandays": 5,
+      "struct_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "mep_mandays": 6,
+      "mep_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "est_mandays": 8,
+      "est_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "dpr_submission": "JAN",
+      "dpr_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "approval_month": "JAN",
+      "approval_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "billing_month": "FEB",
+      "billing_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      }
+    },
+    {
+      "row_idx": 52,
+      "ulb_sl": 9,
+      "ulb": "Kuchinda",
+      "district": "Sambalpur",
+      "proj_sl": "37",
+      "project_name": "Development of Play Ground",
+      "arch_mandays": 8,
+      "arch_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "struct_mandays": 8,
+      "struct_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "mep_mandays": 10,
+      "mep_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "est_mandays": 10,
+      "est_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "dpr_submission": "JAN",
+      "dpr_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "approval_month": "JAN",
+      "approval_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "billing_month": "FEB",
+      "billing_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      }
+    },
+    {
+      "row_idx": 53,
+      "ulb_sl": 9,
+      "ulb": "Kuchinda",
+      "district": "Sambalpur",
+      "proj_sl": "38",
+      "project_name": "Construction of Auditorium",
+      "arch_mandays": 6,
+      "arch_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "struct_mandays": 10,
+      "struct_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "mep_mandays": 12,
+      "mep_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "est_mandays": 14,
+      "est_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "dpr_submission": "JAN",
+      "dpr_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "approval_month": "JAN",
+      "approval_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "billing_month": "FEB",
+      "billing_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      }
+    },
+    {
+      "row_idx": 55,
+      "ulb_sl": 10,
+      "ulb": "Narsinghpur",
+      "district": "Cuttack",
+      "proj_sl": "39",
+      "project_name": "Aahaar Kendra",
+      "arch_mandays": "Done",
+      "arch_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": true,
+        "merge_group": "r55_c6"
+      },
+      "struct_mandays": "Done",
+      "struct_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": true,
+        "merge_group": "r55_c7"
+      },
+      "mep_mandays": "Done",
+      "mep_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": true,
+        "merge_group": "r55_c8"
+      },
+      "est_mandays": "Done",
+      "est_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": true,
+        "merge_group": "r55_c9"
+      },
+      "dpr_submission": "Done",
+      "dpr_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": true,
+        "merge_group": "r55_c10"
+      },
+      "approval_month": null,
+      "approval_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "billing_month": "DEC",
+      "billing_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": true,
+        "merge_group": "r55_c12"
+      }
+    },
+    {
+      "row_idx": 56,
+      "ulb_sl": 10,
+      "ulb": "Narsinghpur",
+      "district": "Cuttack",
+      "proj_sl": "40",
+      "project_name": "Construction of Market Complex (G+1)",
+      "arch_mandays": "Done",
+      "arch_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r55_c6"
+      },
+      "struct_mandays": "Done",
+      "struct_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r55_c7"
+      },
+      "mep_mandays": "Done",
+      "mep_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r55_c8"
+      },
+      "est_mandays": "Done",
+      "est_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r55_c9"
+      },
+      "dpr_submission": "Done",
+      "dpr_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r55_c10"
+      },
+      "approval_month": null,
+      "approval_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "billing_month": "DEC",
+      "billing_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r55_c12"
+      }
+    },
+    {
+      "row_idx": 57,
+      "ulb_sl": 10,
+      "ulb": "Narsinghpur",
+      "district": "Cuttack",
+      "proj_sl": "41",
+      "project_name": "Beautification of Pond",
+      "arch_mandays": "Done",
+      "arch_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r55_c6"
+      },
+      "struct_mandays": "Done",
+      "struct_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r55_c7"
+      },
+      "mep_mandays": "Done",
+      "mep_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r55_c8"
+      },
+      "est_mandays": "Done",
+      "est_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r55_c9"
+      },
+      "dpr_submission": "Done",
+      "dpr_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r55_c10"
+      },
+      "approval_month": null,
+      "approval_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "billing_month": "DEC",
+      "billing_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r55_c12"
+      }
+    },
+    {
+      "row_idx": 58,
+      "ulb_sl": 10,
+      "ulb": "Narsinghpur",
+      "district": "Cuttack",
+      "proj_sl": "42",
+      "project_name": "Development of Park",
+      "arch_mandays": "Done",
+      "arch_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r55_c6"
+      },
+      "struct_mandays": "Done",
+      "struct_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r55_c7"
+      },
+      "mep_mandays": "Done",
+      "mep_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r55_c8"
+      },
+      "est_mandays": "Done",
+      "est_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r55_c9"
+      },
+      "dpr_submission": "Done",
+      "dpr_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r55_c10"
+      },
+      "approval_month": null,
+      "approval_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "billing_month": "DEC",
+      "billing_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r55_c12"
+      }
+    },
+    {
+      "row_idx": 60,
+      "ulb_sl": 11,
+      "ulb": "Badamba",
+      "district": "Cuttack",
+      "proj_sl": "43",
+      "project_name": "Aahaar Kendra",
+      "arch_mandays": "Done",
+      "arch_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": true,
+        "merge_group": "r60_c6"
+      },
+      "struct_mandays": "Done",
+      "struct_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": true,
+        "merge_group": "r60_c7"
+      },
+      "mep_mandays": "Done",
+      "mep_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": true,
+        "merge_group": "r60_c8"
+      },
+      "est_mandays": "Done",
+      "est_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": true,
+        "merge_group": "r60_c9"
+      },
+      "dpr_submission": "Done",
+      "dpr_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": true,
+        "merge_group": "r60_c10"
+      },
+      "approval_month": null,
+      "approval_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "billing_month": "DEC",
+      "billing_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": true,
+        "merge_group": "r60_c12"
+      }
+    },
+    {
+      "row_idx": 61,
+      "ulb_sl": 11,
+      "ulb": "Badamba",
+      "district": "Cuttack",
+      "proj_sl": "44",
+      "project_name": "Construction of Market Complex (S+2)",
+      "arch_mandays": "Done",
+      "arch_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r60_c6"
+      },
+      "struct_mandays": "Done",
+      "struct_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r60_c7"
+      },
+      "mep_mandays": "Done",
+      "mep_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r60_c8"
+      },
+      "est_mandays": "Done",
+      "est_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r60_c9"
+      },
+      "dpr_submission": "Done",
+      "dpr_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r60_c10"
+      },
+      "approval_month": null,
+      "approval_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "billing_month": "DEC",
+      "billing_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r60_c12"
+      }
+    },
+    {
+      "row_idx": 62,
+      "ulb_sl": 11,
+      "ulb": "Badamba",
+      "district": "Cuttack",
+      "proj_sl": "45",
+      "project_name": "Beautification of Pond",
+      "arch_mandays": "Done",
+      "arch_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r60_c6"
+      },
+      "struct_mandays": "Done",
+      "struct_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r60_c7"
+      },
+      "mep_mandays": "Done",
+      "mep_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r60_c8"
+      },
+      "est_mandays": "Done",
+      "est_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r60_c9"
+      },
+      "dpr_submission": "Done",
+      "dpr_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r60_c10"
+      },
+      "approval_month": null,
+      "approval_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "billing_month": "DEC",
+      "billing_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r60_c12"
+      }
+    },
+    {
+      "row_idx": 63,
+      "ulb_sl": 11,
+      "ulb": "Badamba",
+      "district": "Cuttack",
+      "proj_sl": "46",
+      "project_name": "Development of Park",
+      "arch_mandays": "Done",
+      "arch_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r60_c6"
+      },
+      "struct_mandays": "Done",
+      "struct_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r60_c7"
+      },
+      "mep_mandays": "Done",
+      "mep_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r60_c8"
+      },
+      "est_mandays": "Done",
+      "est_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r60_c9"
+      },
+      "dpr_submission": "Done",
+      "dpr_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r60_c10"
+      },
+      "approval_month": null,
+      "approval_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "billing_month": "DEC",
+      "billing_merge": {
+        "rowspan": 4,
+        "colspan": 1,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r60_c12"
+      }
+    },
+    {
+      "row_idx": 65,
+      "ulb_sl": 12,
+      "ulb": "Koraput",
+      "district": "Koraput",
+      "proj_sl": "47",
+      "project_name": "Completion of incomplete ministadium",
+      "arch_mandays": 7,
+      "arch_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "struct_mandays": 8,
+      "struct_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "mep_mandays": 8,
+      "mep_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "est_mandays": 15,
+      "est_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "dpr_submission": "DEC",
+      "dpr_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "approval_month": "DEC",
+      "approval_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "billing_month": "JAN",
+      "billing_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      }
+    },
+    {
+      "row_idx": 66,
+      "ulb_sl": 12,
+      "ulb": "Koraput",
+      "district": "Koraput",
+      "proj_sl": "48",
+      "project_name": "Construction of ARH",
+      "arch_mandays": 7,
+      "arch_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "struct_mandays": 10,
+      "struct_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "mep_mandays": 15,
+      "mep_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "est_mandays": 18,
+      "est_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "dpr_submission": "JAN",
+      "dpr_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "approval_month": "JAN",
+      "approval_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "billing_month": "FEB",
+      "billing_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      }
+    },
+    {
+      "row_idx": 68,
+      "ulb_sl": 13,
+      "ulb": "Sunabeda",
+      "district": "Koraput",
+      "proj_sl": "49",
+      "project_name": "Development of AEF stadium",
+      "arch_mandays": 9,
+      "arch_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "struct_mandays": 4,
+      "struct_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "mep_mandays": 7,
+      "mep_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "est_mandays": 12,
+      "est_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "dpr_submission": "JAN",
+      "dpr_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "approval_month": "JAN",
+      "approval_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "billing_month": "FEB",
+      "billing_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      }
+    },
+    {
+      "row_idx": 69,
+      "ulb_sl": 13,
+      "ulb": "Sunabeda",
+      "district": "Koraput",
+      "proj_sl": "50",
+      "project_name": "Completion of incomplete Auditorium",
+      "arch_mandays": 7,
+      "arch_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "struct_mandays": 2,
+      "struct_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "mep_mandays": 7,
+      "mep_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "est_mandays": 9,
+      "est_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "dpr_submission": "JAN",
+      "dpr_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "approval_month": "JAN",
+      "approval_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "billing_month": "FEB",
+      "billing_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      }
+    },
+    {
+      "row_idx": 70,
+      "ulb_sl": 13,
+      "ulb": "Sunabeda",
+      "district": "Koraput",
+      "proj_sl": "51",
+      "project_name": "Construction of Goshala",
+      "arch_mandays": 8,
+      "arch_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "struct_mandays": 5,
+      "struct_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "mep_mandays": 6,
+      "mep_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "est_mandays": 10,
+      "est_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "dpr_submission": "JAN",
+      "dpr_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "approval_month": "JAN",
+      "approval_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "billing_month": "FEB",
+      "billing_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      }
+    },
+    {
+      "row_idx": 71,
+      "ulb_sl": 13,
+      "ulb": "Sunabeda",
+      "district": "Koraput",
+      "proj_sl": "52",
+      "project_name": "Development of Dhana Hills",
+      "arch_mandays": 6,
+      "arch_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "struct_mandays": 3,
+      "struct_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "mep_mandays": 3,
+      "mep_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "est_mandays": 8,
+      "est_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "dpr_submission": "JAN",
+      "dpr_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "approval_month": "JAN",
+      "approval_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "billing_month": "FEB",
+      "billing_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      }
+    },
+    {
+      "row_idx": 72,
+      "ulb_sl": 13,
+      "ulb": "Sunabeda",
+      "district": "Koraput",
+      "proj_sl": "53",
+      "project_name": "Development of Kodigaon Hills",
+      "arch_mandays": "Out-source",
+      "arch_merge": {
+        "rowspan": 1,
+        "colspan": 4,
+        "is_top_left": true,
+        "is_merged": true,
+        "merge_group": "r72_c6"
+      },
+      "struct_mandays": "Out-source",
+      "struct_merge": {
+        "rowspan": 1,
+        "colspan": 4,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r72_c6"
+      },
+      "mep_mandays": "Out-source",
+      "mep_merge": {
+        "rowspan": 1,
+        "colspan": 4,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r72_c6"
+      },
+      "est_mandays": "Out-source",
+      "est_merge": {
+        "rowspan": 1,
+        "colspan": 4,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r72_c6"
+      },
+      "dpr_submission": "JAN",
+      "dpr_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "approval_month": "JAN",
+      "approval_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "billing_month": "FEB",
+      "billing_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      }
+    },
+    {
+      "row_idx": 74,
+      "ulb_sl": 14,
+      "ulb": "Baripada",
+      "district": "Mayurbhanj",
+      "proj_sl": "54",
+      "project_name": "Park",
+      "arch_mandays": "Done",
+      "arch_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "struct_mandays": "Done",
+      "struct_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "mep_mandays": "Done",
+      "mep_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "est_mandays": "Done",
+      "est_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "dpr_submission": "Done",
+      "dpr_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "approval_month": null,
+      "approval_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "billing_month": "NOV",
+      "billing_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      }
+    },
+    {
+      "row_idx": 75,
+      "ulb_sl": 14,
+      "ulb": "Baripada",
+      "district": "Mayurbhanj",
+      "proj_sl": "55",
+      "project_name": "Multi-level Car Parking",
+      "arch_mandays": "Ar. Ankan Basa",
+      "arch_merge": {
+        "rowspan": 4,
+        "colspan": 4,
+        "is_top_left": true,
+        "is_merged": true,
+        "merge_group": "r75_c6"
+      },
+      "struct_mandays": "Ar. Ankan Basa",
+      "struct_merge": {
+        "rowspan": 4,
+        "colspan": 4,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r75_c6"
+      },
+      "mep_mandays": "Ar. Ankan Basa",
+      "mep_merge": {
+        "rowspan": 4,
+        "colspan": 4,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r75_c6"
+      },
+      "est_mandays": "Ar. Ankan Basa",
+      "est_merge": {
+        "rowspan": 4,
+        "colspan": 4,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r75_c6"
+      },
+      "dpr_submission": "DEC",
+      "dpr_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "approval_month": "DEC",
+      "approval_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "billing_month": "JAN",
+      "billing_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      }
+    },
+    {
+      "row_idx": 76,
+      "ulb_sl": 14,
+      "ulb": "Baripada",
+      "district": "Mayurbhanj",
+      "proj_sl": "56",
+      "project_name": "Beautification and Development of Budhabalanga River",
+      "arch_mandays": "Ar. Ankan Basa",
+      "arch_merge": {
+        "rowspan": 4,
+        "colspan": 4,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r75_c6"
+      },
+      "struct_mandays": "Ar. Ankan Basa",
+      "struct_merge": {
+        "rowspan": 4,
+        "colspan": 4,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r75_c6"
+      },
+      "mep_mandays": "Ar. Ankan Basa",
+      "mep_merge": {
+        "rowspan": 4,
+        "colspan": 4,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r75_c6"
+      },
+      "est_mandays": "Ar. Ankan Basa",
+      "est_merge": {
+        "rowspan": 4,
+        "colspan": 4,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r75_c6"
+      },
+      "dpr_submission": "JAN",
+      "dpr_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "approval_month": "JAN",
+      "approval_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "billing_month": "FEB",
+      "billing_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      }
+    },
+    {
+      "row_idx": 77,
+      "ulb_sl": 14,
+      "ulb": "Baripada",
+      "district": "Mayurbhanj",
+      "proj_sl": "57",
+      "project_name": "Construction of Baripada City Centre",
+      "arch_mandays": "Ar. Ankan Basa",
+      "arch_merge": {
+        "rowspan": 4,
+        "colspan": 4,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r75_c6"
+      },
+      "struct_mandays": "Ar. Ankan Basa",
+      "struct_merge": {
+        "rowspan": 4,
+        "colspan": 4,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r75_c6"
+      },
+      "mep_mandays": "Ar. Ankan Basa",
+      "mep_merge": {
+        "rowspan": 4,
+        "colspan": 4,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r75_c6"
+      },
+      "est_mandays": "Ar. Ankan Basa",
+      "est_merge": {
+        "rowspan": 4,
+        "colspan": 4,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r75_c6"
+      },
+      "dpr_submission": "JAN",
+      "dpr_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "approval_month": "JAN",
+      "approval_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "billing_month": "FEB",
+      "billing_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      }
+    },
+    {
+      "row_idx": 78,
+      "ulb_sl": 14,
+      "ulb": "Baripada",
+      "district": "Mayurbhanj",
+      "proj_sl": "58",
+      "project_name": "Construction of Affordable Housing for 300 families",
+      "arch_mandays": "Ar. Ankan Basa",
+      "arch_merge": {
+        "rowspan": 4,
+        "colspan": 4,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r75_c6"
+      },
+      "struct_mandays": "Ar. Ankan Basa",
+      "struct_merge": {
+        "rowspan": 4,
+        "colspan": 4,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r75_c6"
+      },
+      "mep_mandays": "Ar. Ankan Basa",
+      "mep_merge": {
+        "rowspan": 4,
+        "colspan": 4,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r75_c6"
+      },
+      "est_mandays": "Ar. Ankan Basa",
+      "est_merge": {
+        "rowspan": 4,
+        "colspan": 4,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r75_c6"
+      },
+      "dpr_submission": "DEC",
+      "dpr_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "approval_month": "DEC",
+      "approval_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "billing_month": "JAN",
+      "billing_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      }
+    },
+    {
+      "row_idx": 80,
+      "ulb_sl": 15,
+      "ulb": "Daspalla",
+      "district": "Nayagarh",
+      "proj_sl": "59",
+      "project_name": "Park",
+      "arch_mandays": "Out-source",
+      "arch_merge": {
+        "rowspan": 1,
+        "colspan": 4,
+        "is_top_left": true,
+        "is_merged": true,
+        "merge_group": "r80_c6"
+      },
+      "struct_mandays": "Out-source",
+      "struct_merge": {
+        "rowspan": 1,
+        "colspan": 4,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r80_c6"
+      },
+      "mep_mandays": "Out-source",
+      "mep_merge": {
+        "rowspan": 1,
+        "colspan": 4,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r80_c6"
+      },
+      "est_mandays": "Out-source",
+      "est_merge": {
+        "rowspan": 1,
+        "colspan": 4,
+        "is_top_left": false,
+        "is_merged": true,
+        "merge_group": "r80_c6"
+      },
+      "dpr_submission": "DEC",
+      "dpr_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "approval_month": "JAN",
+      "approval_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "billing_month": "JAN",
+      "billing_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      }
+    },
+    {
+      "row_idx": 82,
+      "ulb_sl": 16,
+      "ulb": "Chandbali",
+      "district": "Bhadrak",
+      "proj_sl": "60",
+      "project_name": "Riverfront Development",
+      "arch_mandays": null,
+      "arch_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "struct_mandays": null,
+      "struct_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "mep_mandays": null,
+      "mep_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "est_mandays": null,
+      "est_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "dpr_submission": null,
+      "dpr_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "approval_month": null,
+      "approval_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "billing_month": null,
+      "billing_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      }
+    },
+    {
+      "row_idx": 83,
+      "ulb_sl": 16,
+      "ulb": "Chandbali",
+      "district": "Bhadrak",
+      "proj_sl": "61",
+      "project_name": "Park",
+      "arch_mandays": null,
+      "arch_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "struct_mandays": null,
+      "struct_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "mep_mandays": null,
+      "mep_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "est_mandays": null,
+      "est_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "dpr_submission": null,
+      "dpr_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "approval_month": null,
+      "approval_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "billing_month": null,
+      "billing_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      }
+    },
+    {
+      "row_idx": 84,
+      "ulb_sl": 16,
+      "ulb": "Chandbali",
+      "district": "Bhadrak",
+      "proj_sl": "62",
+      "project_name": "Goshala",
+      "arch_mandays": null,
+      "arch_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "struct_mandays": null,
+      "struct_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "mep_mandays": null,
+      "mep_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "est_mandays": null,
+      "est_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "dpr_submission": null,
+      "dpr_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "approval_month": null,
+      "approval_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      },
+      "billing_month": null,
+      "billing_merge": {
+        "rowspan": 1,
+        "colspan": 1,
+        "is_top_left": true,
+        "is_merged": false
+      }
+    }
+  ]
+}

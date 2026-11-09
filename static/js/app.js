@@ -194,6 +194,9 @@ function switchTab(tabId) {
   const matchingNavs = document.querySelectorAll(`[data-tab-target="${tabId}"]`);
   matchingNavs.forEach(el => el.classList.add('active'));
 
+  const matchingSidebar = document.querySelectorAll(`[data-nav="${tabId}"]`);
+  matchingSidebar.forEach(el => el.classList.add('active'));
+
   // Parent tab active highlight
   if (tabId.startsWith('project_')) {
     const parentTab = document.getElementById('navItemProjectManagement');
@@ -209,6 +212,10 @@ function switchTab(tabId) {
     loadDashboardTable();
     if (dashboardMap) {
       setTimeout(() => dashboardMap.invalidateSize(), 150);
+    }
+  } else if (tabId === 'workplan') {
+    if (typeof loadWorkPlan === 'function') {
+      loadWorkPlan();
     }
   } else if (tabId === 'project_update') {
     loadUpdateProjectsTable();

@@ -15,6 +15,7 @@ from backend.database import Base, engine, SessionLocal, get_db, ACTIVE_DB_TYPE,
 from backend.models import User, ProjectType, ProjectTypeStatus, Project, ProjectFinancialRecord, LifecycleStep, ProjectTypeLifecycleSubstep, parse_substeps_state
 from backend.odisha_data import ODISHA_DISTRICTS_ULB_MAP, normalize_district_name
 from backend.data_seeder import seed_initial_data
+from backend.workplan import get_workplan_data
 from backend.lifecycle_steps import (
     LIFECYCLE_STEPS,
     SUBSTEP_WEIGHT_MAP,
@@ -226,6 +227,17 @@ def get_districts():
         "districts": districts,
         "district_ulb_map": ODISHA_DISTRICTS_ULB_MAP
     }
+
+# ----------------- WORK PLAN MODULE (INDEPENDENT WORK TIMELINE) -----------------
+
+@app.get("/api/workplan")
+def get_workplan():
+    """Returns the Excel Work Plan timeline data (ULBs_work_status (5)) with merged cells preserved"""
+    try:
+        return get_workplan_data()
+    except Exception as e:
+        logger.error(f"Error fetching workplan data: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
 
 # ----------------- MASTER MANAGEMENT: PROJECT TYPES -----------------
 
