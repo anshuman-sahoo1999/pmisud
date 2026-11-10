@@ -12,10 +12,10 @@ from sqlalchemy import or_, func, distinct
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from backend.database import Base, engine, SessionLocal, get_db, ACTIVE_DB_TYPE, DB_STATUS_MESSAGE, reconnect_db, ensure_schema_compatibility
-from backend.models import User, ProjectType, ProjectTypeStatus, Project, ProjectFinancialRecord, LifecycleStep, ProjectTypeLifecycleSubstep, parse_substeps_state
+from backend.models import User, ProjectType, ProjectTypeStatus, Project, ProjectFinancialRecord, LifecycleStep, ProjectTypeLifecycleSubstep, WorkTimelineRecord, parse_substeps_state
 from backend.odisha_data import ODISHA_DISTRICTS_ULB_MAP, normalize_district_name
 from backend.data_seeder import seed_initial_data
-from backend.workplan import get_workplan_data
+from backend.workplan import get_workplan_data, update_workplan_record, seed_workplan_db
 from backend.lifecycle_steps import (
     LIFECYCLE_STEPS,
     SUBSTEP_WEIGHT_MAP,
@@ -230,13 +230,39 @@ def get_districts():
 
 # ----------------- WORK PLAN MODULE (INDEPENDENT WORK TIMELINE) -----------------
 
+class WorkplanUpdateRequest(BaseModel):
+    row_idx: int
+    arch_mandays: Optional[str] = None
+    struct_mandays: Optional[str] = None
+    mep_mandays: Optional[str] = None
+    est_mandays: Optional[str] = None
+    dpr_submission: Optional[str] = None
+    approval_month: Optional[str] = None
+    billing_month: Optional[str] = None
+    remarks: Optional[str] = None
+    apply_to_group: Optional[bool] = False
+    updated_by: Optional[str] = "Field User"
+
 @app.get("/api/workplan")
-def get_workplan():
-    """Returns the Excel Work Plan timeline data (ULBs_work_status (5)) with merged cells preserved"""
+def get_workplan(db: Session = Depends(get_db)):
+    """Returns the Excel Work Plan timeline data (ULBs_work_status (5)) with merged cells preserved and latest updates synced"""
     try:
-        return get_workplan_data()
+        return get_workplan_data(db)
     except Exception as e:
         logger.error(f"Error fetching workplan data: {e}")
+        try:
+            return get_workplan_data(db=None)
+        except Exception:
+            raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/api/workplan/update")
+def update_workplan(payload: WorkplanUpdateRequest, db: Session = Depends(get_db)):
+    """Allows field users to update work timeline milestones and progress"""
+    try:
+        res = update_workplan_record(db, payload.dict())
+        return res
+    except Exception as e:
+        logger.error(f"Error updating workplan record: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 # ----------------- MASTER MANAGEMENT: PROJECT TYPES -----------------

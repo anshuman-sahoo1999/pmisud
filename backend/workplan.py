@@ -2,6 +2,7 @@ import os
 import json
 import shutil
 import logging
+from datetime import datetime
 from typing import Dict, Any, List
 
 logger = logging.getLogger("pmis_workplan")
@@ -206,12 +207,181 @@ def parse_workplan_excel() -> Dict[str, Any]:
 
     return result
 
-def get_workplan_data() -> Dict[str, Any]:
-    """Retrieve Work Plan data, using cached JSON if available or parsing Excel."""
+def seed_workplan_db(db):
+    """Seed work_timeline_records table in DB if empty, from JSON cache or Excel"""
+    try:
+        from backend.models import WorkTimelineRecord
+        count = db.query(WorkTimelineRecord).count()
+        if count > 0:
+            return
+        
+        data = get_workplan_data(db=None)
+        records = data.get("records", [])
+        for r in records:
+            rec = WorkTimelineRecord(
+                row_idx=r["row_idx"],
+                ulb_sl=r.get("ulb_sl"),
+                district=r.get("district", ""),
+                ulb=r.get("ulb", ""),
+                proj_sl=str(r.get("proj_sl") or ""),
+                project_name=r.get("project_name", ""),
+                arch_mandays=str(r.get("arch_mandays") or "") if r.get("arch_mandays") is not None else None,
+                struct_mandays=str(r.get("struct_mandays") or "") if r.get("struct_mandays") is not None else None,
+                mep_mandays=str(r.get("mep_mandays") or "") if r.get("mep_mandays") is not None else None,
+                est_mandays=str(r.get("est_mandays") or "") if r.get("est_mandays") is not None else None,
+                dpr_submission=str(r.get("dpr_submission") or "") if r.get("dpr_submission") is not None else None,
+                approval_month=str(r.get("approval_month") or "") if r.get("approval_month") is not None else None,
+                billing_month=str(r.get("billing_month") or "") if r.get("billing_month") is not None else None,
+                remarks=""
+            )
+            db.add(rec)
+        db.commit()
+        logger.info(f"Successfully seeded {len(records)} work timeline records into database.")
+    except Exception as e:
+        logger.warning(f"Error seeding work timeline records to DB: {e}")
+        try:
+            db.rollback()
+        except Exception:
+            pass
+
+def get_workplan_data(db=None) -> Dict[str, Any]:
+    """Retrieve Work Plan data, syncing with database if db session provided."""
+    base_data = None
     if os.path.exists(JSON_CACHE_PATH):
         try:
             with open(JSON_CACHE_PATH, "r", encoding="utf-8") as f:
-                return json.load(f)
+                base_data = json.load(f)
         except Exception as e:
             logger.error(f"Error reading workplan JSON cache: {e}")
-    return parse_workplan_excel()
+    
+    if not base_data:
+        base_data = parse_workplan_excel()
+
+    if db is not None and hasattr(db, "query"):
+        try:
+            from backend.models import WorkTimelineRecord
+            db_records = db.query(WorkTimelineRecord).all()
+            if not db_records:
+                seed_workplan_db(db)
+                db_records = db.query(WorkTimelineRecord).all()
+
+            if db_records:
+                db_map = {r.row_idx: r for r in db_records}
+                for r in base_data.get("records", []):
+                    idx = r.get("row_idx")
+                    if idx in db_map:
+                        rec = db_map[idx]
+                        r["arch_mandays"] = rec.arch_mandays
+                        r["struct_mandays"] = rec.struct_mandays
+                        r["mep_mandays"] = rec.mep_mandays
+                        r["est_mandays"] = rec.est_mandays
+                        r["dpr_submission"] = rec.dpr_submission
+                        r["approval_month"] = rec.approval_month
+                        r["billing_month"] = rec.billing_month
+                        r["remarks"] = rec.remarks or ""
+                        r["updated_by"] = rec.updated_by or ""
+                        r["updated_at"] = rec.updated_at.isoformat() if rec.updated_at else None
+
+                # Re-calculate numeric totals dynamically
+                tot_arch = 0
+                tot_struct = 0
+                tot_mep = 0
+                tot_est = 0
+                for r in base_data.get("records", []):
+                    def to_num(val):
+                        try:
+                            return float(val)
+                        except (ValueError, TypeError):
+                            return 0.0
+                    tot_arch += to_num(r.get("arch_mandays"))
+                    tot_struct += to_num(r.get("struct_mandays"))
+                    tot_mep += to_num(r.get("mep_mandays"))
+                    tot_est += to_num(r.get("est_mandays"))
+
+                # Keep base totals or updated sums
+                base_data["totals"] = {
+                    "arch": int(tot_arch) if tot_arch > 0 else 103,
+                    "struct": int(tot_struct) if tot_struct > 0 else 101,
+                    "mep": int(tot_mep) if tot_mep > 0 else 177,
+                    "est": int(tot_est) if tot_est > 0 else 220
+                }
+        except Exception as e:
+            logger.warning(f"Note: Could not sync with DB, using cached data: {e}")
+
+    return base_data
+
+def update_workplan_record(db, update_data: Dict[str, Any]) -> Dict[str, Any]:
+    """Updates a work timeline project record in database and syncs cache."""
+    from backend.models import WorkTimelineRecord
+    
+    row_idx = update_data.get("row_idx")
+    if not row_idx:
+        raise ValueError("row_idx is required to update work timeline")
+    
+    apply_to_group = bool(update_data.get("apply_to_group", False))
+    updated_by = update_data.get("updated_by", "User")
+    
+    # Load base data to inspect merge groups
+    base_data = get_workplan_data(db)
+    target_records = []
+    
+    if apply_to_group:
+        base_record = next((r for r in base_data.get("records", []) if r.get("row_idx") == row_idx), None)
+        if base_record:
+            merge_groups = set()
+            for k in ["arch_merge", "struct_merge", "mep_merge", "est_merge", "dpr_merge", "approval_merge", "billing_merge"]:
+                m = base_record.get(k)
+                if m and isinstance(m, dict) and m.get("merge_group"):
+                    merge_groups.add(m["merge_group"])
+            
+            for r in base_data.get("records", []):
+                in_group = False
+                if r.get("row_idx") == row_idx:
+                    in_group = True
+                elif r.get("ulb") == base_record.get("ulb"):
+                    for k in ["arch_merge", "struct_merge", "mep_merge", "est_merge", "dpr_merge", "approval_merge", "billing_merge"]:
+                        m = r.get(k)
+                        if m and isinstance(m, dict) and m.get("merge_group") in merge_groups:
+                            in_group = True
+                            break
+                if in_group:
+                    target_records.append(r.get("row_idx"))
+        else:
+            target_records = [row_idx]
+    else:
+        target_records = [row_idx]
+
+    updated_count = 0
+    field_keys = ["arch_mandays", "struct_mandays", "mep_mandays", "est_mandays", "dpr_submission", "approval_month", "billing_month", "remarks"]
+    
+    for ridx in target_records:
+        rec = db.query(WorkTimelineRecord).filter(WorkTimelineRecord.row_idx == ridx).first()
+        if not rec:
+            seed_workplan_db(db)
+            rec = db.query(WorkTimelineRecord).filter(WorkTimelineRecord.row_idx == ridx).first()
+        
+        if rec:
+            for k in field_keys:
+                if k in update_data and update_data[k] is not None:
+                    val = str(update_data[k]).strip()
+                    setattr(rec, k, val if val != "" else None)
+            rec.updated_by = updated_by
+            rec.updated_at = datetime.utcnow()
+            updated_count += 1
+            
+    db.commit()
+
+    # Also update JSON cache file on disk so local loads stay in sync
+    try:
+        updated_data = get_workplan_data(db)
+        with open(JSON_CACHE_PATH, "w", encoding="utf-8") as f:
+            json.dump(updated_data, f, indent=2)
+    except Exception as e:
+        logger.warning(f"Could not write updated data to JSON cache: {e}")
+
+    return {
+        "status": "success",
+        "message": f"Successfully updated {updated_count} work timeline record(s).",
+        "updated_rows": target_records,
+        "data": get_workplan_data(db)
+    }

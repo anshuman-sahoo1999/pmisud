@@ -280,3 +280,45 @@ class ProjectTypeLifecycleSubstep(Base):
             "created_at": self.created_at.isoformat() if self.created_at else None
         }
 
+class WorkTimelineRecord(Base):
+    __tablename__ = "work_timeline_records"
+
+    id = Column(Integer, primary_key=True, index=True)
+    row_idx = Column(Integer, unique=True, index=True, nullable=False)
+    ulb_sl = Column(Integer, nullable=True)
+    district = Column(String(100), nullable=False)
+    ulb = Column(String(100), nullable=False)
+    proj_sl = Column(String(50), nullable=True)
+    project_name = Column(String(255), nullable=False)
+    arch_mandays = Column(String(100), nullable=True)
+    struct_mandays = Column(String(100), nullable=True)
+    mep_mandays = Column(String(100), nullable=True)
+    est_mandays = Column(String(100), nullable=True)
+    dpr_submission = Column(String(100), nullable=True)
+    approval_month = Column(String(100), nullable=True)
+    billing_month = Column(String(100), nullable=True)
+    remarks = Column(Text, nullable=True)
+    updated_by = Column(String(100), nullable=True)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "row_idx": self.row_idx,
+            "ulb_sl": self.ulb_sl,
+            "district": self.district,
+            "ulb": self.ulb,
+            "proj_sl": self.proj_sl,
+            "project_name": self.project_name,
+            "arch_mandays": self.arch_mandays,
+            "struct_mandays": self.struct_mandays,
+            "mep_mandays": self.mep_mandays,
+            "est_mandays": self.est_mandays,
+            "dpr_submission": self.dpr_submission,
+            "approval_month": self.approval_month,
+            "billing_month": self.billing_month,
+            "remarks": self.remarks or "",
+            "updated_by": self.updated_by or "",
+            "updated_at": self.updated_at.isoformat() if self.updated_at else None
+        }
+

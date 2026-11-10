@@ -141,6 +141,9 @@ def ensure_schema_compatibility(target_engine):
                 if "progress_pct" not in cols:
                     conn.execute(text("ALTER TABLE projects ADD COLUMN progress_pct FLOAT DEFAULT 0.0"))
                 conn.commit()
+
+        if "work_timeline_records" not in table_names:
+            Base.metadata.create_all(bind=target_engine)
     except Exception as e:
         logger.warning(f"Schema compatibility update note: {e}")
 

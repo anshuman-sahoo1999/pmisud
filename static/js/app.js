@@ -217,6 +217,10 @@ function switchTab(tabId) {
     if (typeof loadWorkPlan === 'function') {
       loadWorkPlan();
     }
+  } else if (tabId === 'workplan_update') {
+    if (typeof loadWorkPlanUpdateView === 'function') {
+      loadWorkPlanUpdateView();
+    }
   } else if (tabId === 'project_update') {
     loadUpdateProjectsTable();
   } else if (tabId === 'master_types') {

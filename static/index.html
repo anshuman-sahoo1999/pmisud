@@ -2398,6 +2398,17 @@
           </a>
         </li>
 
+        <!-- Tab 1C: Work Timeline Update (For USER) -->
+        <li class="nav-item" id="navItemWorkTimelineUpdate">
+          <a class="nav-link" data-tab-target="workplan_update" onclick="switchTab('workplan_update')">
+            <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24">
+              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+            </svg>
+            Work Timeline Update
+          </a>
+        </li>
+
         <!-- Tab 2: Project Management with Sub-tabs -->
         <li class="nav-item" id="navItemProjectManagement">
           <a class="nav-link">
@@ -2538,6 +2549,14 @@
           </svg>
           Work Plan
         </a>
+        <a class="mobile-nav-link" data-tab-target="workplan_update"
+          onclick="switchTab('workplan_update'); closeMobileDrawer();">
+          <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24">
+            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+          </svg>
+          Work Timeline Update
+        </a>
         <a class="mobile-nav-link" id="mobileDrawerReportsLink"
           onclick="openExpandedTableModal(); closeMobileDrawer();">
           <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24">
@@ -2664,6 +2683,12 @@
             <a class="admin-sidebar-link" data-nav="workplan" onclick="switchTab('workplan')">
               <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="2"/><path d="M9 14l2 2 4-4"/></svg>
               <span>Work Plan</span>
+            </a>
+          </li>
+          <li>
+            <a class="admin-sidebar-link" data-nav="workplan_update" onclick="switchTab('workplan_update')">
+              <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+              <span>Work Timeline Update</span>
             </a>
           </li>
           <li>
@@ -3301,6 +3326,101 @@
 
           </div>
 
+        </div>
+
+        <!-- ==================================================================
+             TAB PANE: WORK TIMELINE UPDATE (Field User & Admin Status Entry)
+             ================================================================== -->
+        <div id="tabPane_workplan_update" class="tab-pane">
+          <div class="content-card">
+            <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+              <div class="card-title-group">
+                <span class="card-title" style="display: flex; align-items: center; gap: 8px;">
+                  <svg class="icon-svg" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                  Update Project Work Timeline Status
+                </span>
+                <span class="card-subtitle" style="display: block; font-size: 12px; color: var(--text-muted); margin-top: 2px;">
+                  Update architectural, structural, MEP, estimation man-days, DPR submissions, approval months, and billing timelines. Updates reflect immediately on the Admin Work Plan.
+                </span>
+              </div>
+              <div style="display: flex; gap: 10px; align-items: center;">
+                <span class="wp-kpi-pill" id="wpUpdateCountBadge" style="background:#e0f2fe; color:#0369a1; border-color:#bae6fd; font-weight:700;">64 Projects</span>
+                <button type="button" class="btn-secondary" onclick="switchTab('workplan')" style="height: 32px; font-size: 12px; padding: 0 12px; display: inline-flex; align-items: center; gap: 5px;">
+                  <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="2"/><path d="M9 14l2 2 4-4"/></svg>
+                  <span>View Admin Work Plan</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Filter Strip -->
+            <section class="workplan-filter-strip">
+              <div class="workplan-filter-cell">
+                <label for="wpUpFilterDistrict">District</label>
+                <select id="wpUpFilterDistrict" onchange="onWorkPlanUpdateDistrictChange()">
+                  <option value="ALL">All Districts</option>
+                </select>
+              </div>
+
+              <div class="workplan-filter-cell">
+                <label for="wpUpFilterUlb">ULB Name</label>
+                <select id="wpUpFilterUlb" onchange="applyWorkPlanUpdateFilters()">
+                  <option value="ALL">All ULBs</option>
+                </select>
+              </div>
+
+              <div class="workplan-filter-cell" style="flex: 1; min-width: 200px;">
+                <label for="wpUpFilterProject">Search Project</label>
+                <input type="text" id="wpUpFilterProject" placeholder="Search project name..." oninput="applyWorkPlanUpdateFilters()" />
+              </div>
+
+              <div class="workplan-filter-cell">
+                <label for="wpUpFilterMonth">Timeline Month</label>
+                <select id="wpUpFilterMonth" onchange="applyWorkPlanUpdateFilters()">
+                  <option value="ALL">All Timeline Months</option>
+                  <option value="NOV">NOV</option>
+                  <option value="DEC">DEC</option>
+                  <option value="JAN">JAN</option>
+                  <option value="FEB">FEB</option>
+                </select>
+              </div>
+
+              <div class="workplan-filter-cell" style="justify-content: flex-end;">
+                <button type="button" class="btn-secondary" onclick="resetWorkPlanUpdateFilters()" style="height: 34px; padding: 0 14px;" title="Reset filters">
+                  <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                  <span>Reset</span>
+                </button>
+              </div>
+            </section>
+
+            <!-- Table of Projects for Updating -->
+            <div class="workplan-table-container">
+              <table class="workplan-table">
+                <thead>
+                  <tr>
+                    <th style="width: 50px; text-align: center;">Sl</th>
+                    <th style="width: 120px;">District</th>
+                    <th style="width: 140px;">ULB</th>
+                    <th style="min-width: 250px;">Project Name</th>
+                    <th style="width: 95px; text-align: center;">Arch. Works</th>
+                    <th style="width: 95px; text-align: center;">Struct.</th>
+                    <th style="width: 95px; text-align: center;">MEP</th>
+                    <th style="width: 95px; text-align: center;">Estimation</th>
+                    <th style="width: 105px; text-align: center;">DPR Sub.</th>
+                    <th style="width: 105px; text-align: center;">Approval</th>
+                    <th style="width: 105px; text-align: center;">Billing</th>
+                    <th style="width: 110px; text-align: center;">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="workplanUpdateTableBody">
+                  <tr>
+                    <td colspan="12" style="text-align: center; padding: 30px; color: #64748b;">
+                      Loading work timeline projects...
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
         </div>
 
         <!-- ==================================================================
@@ -4250,6 +4370,138 @@
     </div>
   </div>
 
+
+  <!-- Modal: Update Work Timeline Status (For Field Users & Admin) -->
+  <div class="modal-overlay" id="editWorkTimelineModal">
+    <div class="modal-card" style="max-width: 680px; width: 95%;">
+      <div class="modal-header">
+        <div>
+          <h3 class="modal-title" style="display:flex; align-items:center; gap:8px;">
+            <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+            Update Work Timeline Status
+          </h3>
+          <div style="display:flex; gap:8px; align-items:center; margin-top:4px;">
+            <span id="editWpMetaBadge" style="font-size:11.5px; font-weight:700; color:#0284c7; background:#e0f2fe; padding:2px 8px; border-radius:4px;">District • ULB</span>
+            <span id="editWpProjectTitle" style="font-size:12.5px; font-weight:700; color:#0f172a;">Project Name</span>
+          </div>
+        </div>
+        <button type="button" class="btn-modal-close" onclick="closeModal('editWorkTimelineModal')">&times;</button>
+      </div>
+
+      <form id="editWorkTimelineForm" action="javascript:void(0);" onsubmit="saveWorkTimelineUpdate(event); return false;" style="padding: 20px;">
+        <input type="hidden" id="editWpRowIdx" value="" />
+
+        <!-- Man-days Milestones Section -->
+        <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:#475569; letter-spacing:0.5px; margin-bottom:10px; border-bottom:1px solid #e2e8f0; padding-bottom:4px;">
+          Man-Days / Drawing Delivery Status
+        </div>
+
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
+          <!-- Architectural Works -->
+          <div class="form-field-group">
+            <label for="editWpArch">Architectural Works</label>
+            <div style="display:flex; gap:4px; margin-bottom:5px;">
+              <button type="button" class="btn-sm btn-secondary" onclick="quickSetWpField('editWpArch', 'Done')" style="font-size:10.5px; padding:2px 6px;">Done</button>
+              <button type="button" class="btn-sm btn-secondary" onclick="quickSetWpField('editWpArch', 'Out-source')" style="font-size:10.5px; padding:2px 6px;">Out-source</button>
+              <button type="button" class="btn-sm btn-secondary" onclick="quickSetWpField('editWpArch', 'Ar. Ankan Basa')" style="font-size:10.5px; padding:2px 6px;">Ar. Ankan Basa</button>
+            </div>
+            <input type="text" id="editWpArch" placeholder="e.g. Done, Out-source, or Man-days (e.g. 5)" />
+          </div>
+
+          <!-- Structural Drawings -->
+          <div class="form-field-group">
+            <label for="editWpStruct">Structural Drawings</label>
+            <div style="display:flex; gap:4px; margin-bottom:5px;">
+              <button type="button" class="btn-sm btn-secondary" onclick="quickSetWpField('editWpStruct', 'Done')" style="font-size:10.5px; padding:2px 6px;">Done</button>
+              <button type="button" class="btn-sm btn-secondary" onclick="quickSetWpField('editWpStruct', 'Out-source')" style="font-size:10.5px; padding:2px 6px;">Out-source</button>
+            </div>
+            <input type="text" id="editWpStruct" placeholder="e.g. Done, Out-source, or Man-days (e.g. 5)" />
+          </div>
+
+          <!-- MEP Drawings -->
+          <div class="form-field-group">
+            <label for="editWpMep">MEP Drawings</label>
+            <div style="display:flex; gap:4px; margin-bottom:5px;">
+              <button type="button" class="btn-sm btn-secondary" onclick="quickSetWpField('editWpMep', 'Done')" style="font-size:10.5px; padding:2px 6px;">Done</button>
+              <button type="button" class="btn-sm btn-secondary" onclick="quickSetWpField('editWpMep', 'Out-source')" style="font-size:10.5px; padding:2px 6px;">Out-source</button>
+            </div>
+            <input type="text" id="editWpMep" placeholder="e.g. Done, Out-source, or Man-days (e.g. 8)" />
+          </div>
+
+          <!-- Estimation -->
+          <div class="form-field-group">
+            <label for="editWpEst">Estimation</label>
+            <div style="display:flex; gap:4px; margin-bottom:5px;">
+              <button type="button" class="btn-sm btn-secondary" onclick="quickSetWpField('editWpEst', 'Done')" style="font-size:10.5px; padding:2px 6px;">Done</button>
+            </div>
+            <input type="text" id="editWpEst" placeholder="e.g. Done, or Man-days (e.g. 10)" />
+          </div>
+        </div>
+
+        <!-- Milestones Schedule (DPR, Approval, Billing) -->
+        <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:#475569; letter-spacing:0.5px; margin-bottom:10px; border-bottom:1px solid #e2e8f0; padding-bottom:4px;">
+          Milestone Timeline &amp; Submissions
+        </div>
+
+        <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 14px;">
+          <!-- DPR Submission -->
+          <div class="form-field-group">
+            <label for="editWpDpr">DPR Submission</label>
+            <div style="display:flex; gap:3px; margin-bottom:5px; flex-wrap:wrap;">
+              <button type="button" class="btn-sm btn-secondary" onclick="quickSetWpField('editWpDpr', 'Done')" style="font-size:10px; padding:1px 5px;">Done</button>
+              <button type="button" class="btn-sm btn-secondary" onclick="quickSetWpField('editWpDpr', 'NOV')" style="font-size:10px; padding:1px 5px;">NOV</button>
+              <button type="button" class="btn-sm btn-secondary" onclick="quickSetWpField('editWpDpr', 'DEC')" style="font-size:10px; padding:1px 5px;">DEC</button>
+            </div>
+            <input type="text" id="editWpDpr" placeholder="Done, NOV, DEC, or Date" />
+          </div>
+
+          <!-- Approval (Tentative Month) -->
+          <div class="form-field-group">
+            <label for="editWpApproval">Approval Month</label>
+            <div style="display:flex; gap:3px; margin-bottom:5px; flex-wrap:wrap;">
+              <button type="button" class="btn-sm btn-secondary" onclick="quickSetWpField('editWpApproval', 'Done')" style="font-size:10px; padding:1px 5px;">Done</button>
+              <button type="button" class="btn-sm btn-secondary" onclick="quickSetWpField('editWpApproval', 'NOV')" style="font-size:10px; padding:1px 5px;">NOV</button>
+              <button type="button" class="btn-sm btn-secondary" onclick="quickSetWpField('editWpApproval', 'DEC')" style="font-size:10px; padding:1px 5px;">DEC</button>
+            </div>
+            <input type="text" id="editWpApproval" placeholder="Done, NOV, DEC, JAN" />
+          </div>
+
+          <!-- Billing (Tentative Month) -->
+          <div class="form-field-group">
+            <label for="editWpBilling">Billing Month</label>
+            <div style="display:flex; gap:3px; margin-bottom:5px; flex-wrap:wrap;">
+              <button type="button" class="btn-sm btn-secondary" onclick="quickSetWpField('editWpBilling', 'Done')" style="font-size:10px; padding:1px 5px;">Done</button>
+              <button type="button" class="btn-sm btn-secondary" onclick="quickSetWpField('editWpBilling', 'NOV')" style="font-size:10px; padding:1px 5px;">NOV</button>
+              <button type="button" class="btn-sm btn-secondary" onclick="quickSetWpField('editWpBilling', 'DEC')" style="font-size:10px; padding:1px 5px;">DEC</button>
+            </div>
+            <input type="text" id="editWpBilling" placeholder="Done, NOV, DEC, JAN" />
+          </div>
+        </div>
+
+        <!-- Remarks -->
+        <div class="form-field-group" style="margin-bottom: 14px;">
+          <label for="editWpRemarks">Progress Remarks / Notes</label>
+          <input type="text" id="editWpRemarks" placeholder="Enter status notes, submission status, clearance updates..." />
+        </div>
+
+        <!-- Group Apply Option for Merged ULB Projects -->
+        <div id="editWpGroupOption" style="display:none; background:#f0fdf4; border:1px solid #bbf7d0; padding:10px 14px; border-radius:6px; margin-bottom:16px;">
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:12.5px; font-weight:600; color:#166534; margin:0;">
+            <input type="checkbox" id="editWpApplyToGroup" style="width:16px; height:16px; cursor:pointer;" />
+            <span id="editWpGroupLabel">Apply this milestone status to all related projects in this ULB group</span>
+          </label>
+        </div>
+
+        <div style="display:flex; justify-content:flex-end; gap:8px; border-top:1px solid #e2e8f0; padding-top:14px;">
+          <button type="button" class="btn-secondary" onclick="closeModal('editWorkTimelineModal')">Cancel</button>
+          <button type="submit" class="btn-primary" id="btnSubmitWorkTimelineUpdate">
+            <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+            <span>Save Timeline Status</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
 
 </body>
 

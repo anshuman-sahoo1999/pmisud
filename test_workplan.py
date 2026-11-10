@@ -48,5 +48,37 @@ class TestWorkPlan(unittest.TestCase):
         self.assertEqual(res.get("status"), "success")
         self.assertEqual(len(res.get("records", [])), 64)
 
+    def test_workplan_update(self):
+        from backend.database import SessionLocal
+        from backend.workplan import update_workplan_record
+        
+        db = SessionLocal()
+        try:
+            # Update Bhadrak Town Hall (row_idx=4)
+            update_payload = {
+                "row_idx": 4,
+                "billing_month": "JAN",
+                "remarks": "Updated by Field Officer",
+                "updated_by": "Test User"
+            }
+            res = update_workplan_record(db, update_payload)
+            self.assertEqual(res["status"], "success")
+            
+            # Verify via get_workplan_data
+            data = get_workplan_data(db)
+            rec = next((r for r in data["records"] if r["row_idx"] == 4), None)
+            self.assertIsNotNone(rec)
+            self.assertEqual(rec["billing_month"], "JAN")
+            self.assertEqual(rec["remarks"], "Updated by Field Officer")
+            
+            # Reset back to Done
+            update_workplan_record(db, {
+                "row_idx": 4,
+                "billing_month": "Done",
+                "remarks": ""
+            })
+        finally:
+            db.close()
+
 if __name__ == "__main__":
     unittest.main()

@@ -101,7 +101,10 @@
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
-      }
+      },
+      "remarks": "",
+      "updated_by": "User",
+      "updated_at": "2026-11-10T05:09:30.005602"
     },
     {
       "row_idx": 6,
@@ -131,7 +134,7 @@
         "is_top_left": true,
         "is_merged": false
       },
-      "est_mandays": 6,
+      "est_mandays": "6",
       "est_merge": {
         "rowspan": 1,
         "colspan": 1,
@@ -158,7 +161,10 @@
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
-      }
+      },
+      "remarks": "",
+      "updated_by": "",
+      "updated_at": "2026-11-10T05:09:29.907665"
     },
     {
       "row_idx": 7,
@@ -222,7 +228,10 @@
         "is_top_left": true,
         "is_merged": true,
         "merge_group": "r7_c12"
-      }
+      },
+      "remarks": "",
+      "updated_by": "",
+      "updated_at": "2026-11-10T05:09:29.907665"
     },
     {
       "row_idx": 8,
@@ -286,7 +295,10 @@
         "is_top_left": false,
         "is_merged": true,
         "merge_group": "r7_c12"
-      }
+      },
+      "remarks": "",
+      "updated_by": "",
+      "updated_at": "2026-11-10T05:09:29.907665"
     },
     {
       "row_idx": 9,
@@ -350,7 +362,10 @@
         "is_top_left": false,
         "is_merged": true,
         "merge_group": "r7_c12"
-      }
+      },
+      "remarks": "",
+      "updated_by": "",
+      "updated_at": "2026-11-10T05:09:29.907665"
     },
     {
       "row_idx": 10,
@@ -414,7 +429,10 @@
         "is_top_left": false,
         "is_merged": true,
         "merge_group": "r7_c12"
-      }
+      },
+      "remarks": "",
+      "updated_by": "",
+      "updated_at": "2026-11-10T05:09:29.907665"
     },
     {
       "row_idx": 11,
@@ -478,7 +496,10 @@
         "is_top_left": false,
         "is_merged": true,
         "merge_group": "r7_c12"
-      }
+      },
+      "remarks": "",
+      "updated_by": "",
+      "updated_at": "2026-11-10T05:09:29.907665"
     },
     {
       "row_idx": 12,
@@ -542,7 +563,10 @@
         "is_top_left": true,
         "is_merged": true,
         "merge_group": "r12_c12"
-      }
+      },
+      "remarks": "",
+      "updated_by": "",
+      "updated_at": "2026-11-10T05:09:29.907665"
     },
     {
       "row_idx": 13,
@@ -606,7 +630,10 @@
         "is_top_left": false,
         "is_merged": true,
         "merge_group": "r12_c12"
-      }
+      },
+      "remarks": "",
+      "updated_by": "",
+      "updated_at": "2026-11-10T05:09:29.907665"
     },
     {
       "row_idx": 14,
@@ -670,7 +697,10 @@
         "is_top_left": false,
         "is_merged": true,
         "merge_group": "r12_c12"
-      }
+      },
+      "remarks": "",
+      "updated_by": "",
+      "updated_at": "2026-11-10T05:09:29.907665"
     },
     {
       "row_idx": 15,
@@ -734,7 +764,10 @@
         "is_top_left": false,
         "is_merged": true,
         "merge_group": "r12_c12"
-      }
+      },
+      "remarks": "",
+      "updated_by": "",
+      "updated_at": "2026-11-10T05:09:29.907665"
     },
     {
       "row_idx": 16,
@@ -757,14 +790,14 @@
         "is_top_left": true,
         "is_merged": false
       },
-      "mep_mandays": 20,
+      "mep_mandays": "20",
       "mep_merge": {
         "rowspan": 1,
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
       },
-      "est_mandays": 10,
+      "est_mandays": "10",
       "est_merge": {
         "rowspan": 1,
         "colspan": 1,
@@ -791,7 +824,10 @@
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
-      }
+      },
+      "remarks": "",
+      "updated_by": "",
+      "updated_at": "2026-11-10T05:09:29.907665"
     },
     {
       "row_idx": 17,
@@ -800,28 +836,28 @@
       "district": "Kendujhar",
       "proj_sl": "13",
       "project_name": "ABC Centre",
-      "arch_mandays": 9,
+      "arch_mandays": "9",
       "arch_merge": {
         "rowspan": 1,
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
       },
-      "struct_mandays": 8,
+      "struct_mandays": "8",
       "struct_merge": {
         "rowspan": 1,
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
       },
-      "mep_mandays": 10,
+      "mep_mandays": "10",
       "mep_merge": {
         "rowspan": 1,
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
       },
-      "est_mandays": 10,
+      "est_mandays": "10",
       "est_merge": {
         "rowspan": 1,
         "colspan": 1,
@@ -848,7 +884,10 @@
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
-      }
+      },
+      "remarks": "",
+      "updated_by": "",
+      "updated_at": "2026-11-10T05:09:29.907665"
     },
     {
       "row_idx": 18,
@@ -857,28 +896,28 @@
       "district": "Kendujhar",
       "proj_sl": "14",
       "project_name": "AHP, ARH",
-      "arch_mandays": 4,
+      "arch_mandays": "4",
       "arch_merge": {
         "rowspan": 1,
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
       },
-      "struct_mandays": 7,
+      "struct_mandays": "7",
       "struct_merge": {
         "rowspan": 1,
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
       },
-      "mep_mandays": 20,
+      "mep_mandays": "20",
       "mep_merge": {
         "rowspan": 1,
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
       },
-      "est_mandays": 18,
+      "est_mandays": "18",
       "est_merge": {
         "rowspan": 1,
         "colspan": 1,
@@ -905,7 +944,10 @@
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
-      }
+      },
+      "remarks": "",
+      "updated_by": "",
+      "updated_at": "2026-11-10T05:09:29.907665"
     },
     {
       "row_idx": 19,
@@ -966,7 +1008,10 @@
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
-      }
+      },
+      "remarks": "",
+      "updated_by": "",
+      "updated_at": "2026-11-10T05:09:29.907665"
     },
     {
       "row_idx": 20,
@@ -975,28 +1020,28 @@
       "district": "Kendujhar",
       "proj_sl": "16",
       "project_name": "Subhadra Hata",
-      "arch_mandays": 9,
+      "arch_mandays": "9",
       "arch_merge": {
         "rowspan": 1,
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
       },
-      "struct_mandays": 5,
+      "struct_mandays": "5",
       "struct_merge": {
         "rowspan": 1,
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
       },
-      "mep_mandays": 10,
+      "mep_mandays": "10",
       "mep_merge": {
         "rowspan": 1,
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
       },
-      "est_mandays": 15,
+      "est_mandays": "15",
       "est_merge": {
         "rowspan": 1,
         "colspan": 1,
@@ -1023,7 +1068,10 @@
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
-      }
+      },
+      "remarks": "",
+      "updated_by": "",
+      "updated_at": "2026-11-10T05:09:29.907665"
     },
     {
       "row_idx": 21,
@@ -1084,7 +1132,10 @@
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
-      }
+      },
+      "remarks": "",
+      "updated_by": "",
+      "updated_at": "2026-11-10T05:09:29.907665"
     },
     {
       "row_idx": 23,
@@ -1141,7 +1192,10 @@
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
-      }
+      },
+      "remarks": "",
+      "updated_by": "",
+      "updated_at": "2026-11-10T05:09:29.907665"
     },
     {
       "row_idx": 24,
@@ -1198,7 +1252,10 @@
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
-      }
+      },
+      "remarks": "",
+      "updated_by": "",
+      "updated_at": "2026-11-10T05:09:29.907665"
     },
     {
       "row_idx": 26,
@@ -1255,7 +1312,10 @@
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
-      }
+      },
+      "remarks": "",
+      "updated_by": "",
+      "updated_at": "2026-11-10T05:09:29.907665"
     },
     {
       "row_idx": 27,
@@ -1285,7 +1345,7 @@
         "is_top_left": true,
         "is_merged": false
       },
-      "est_mandays": 4,
+      "est_mandays": "4",
       "est_merge": {
         "rowspan": 1,
         "colspan": 1,
@@ -1312,7 +1372,10 @@
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
-      }
+      },
+      "remarks": "",
+      "updated_by": "",
+      "updated_at": "2026-11-10T05:09:29.907665"
     },
     {
       "row_idx": 29,
@@ -1375,7 +1438,10 @@
         "is_top_left": true,
         "is_merged": true,
         "merge_group": "r29_c12"
-      }
+      },
+      "remarks": "",
+      "updated_by": "",
+      "updated_at": "2026-11-10T05:09:29.907665"
     },
     {
       "row_idx": 30,
@@ -1438,7 +1504,10 @@
         "is_top_left": false,
         "is_merged": true,
         "merge_group": "r29_c12"
-      }
+      },
+      "remarks": "",
+      "updated_by": "",
+      "updated_at": "2026-11-10T05:09:29.907665"
     },
     {
       "row_idx": 31,
@@ -1501,7 +1570,10 @@
         "is_top_left": false,
         "is_merged": true,
         "merge_group": "r29_c12"
-      }
+      },
+      "remarks": "",
+      "updated_by": "",
+      "updated_at": "2026-11-10T05:09:29.907665"
     },
     {
       "row_idx": 32,
@@ -1564,7 +1636,10 @@
         "is_top_left": false,
         "is_merged": true,
         "merge_group": "r29_c12"
-      }
+      },
+      "remarks": "",
+      "updated_by": "",
+      "updated_at": "2026-11-10T05:09:29.907665"
     },
     {
       "row_idx": 33,
@@ -1573,28 +1648,28 @@
       "district": "Jharsuguda",
       "proj_sl": "26",
       "project_name": "Construction of Sheltar for Urban Homeless",
-      "arch_mandays": 4,
+      "arch_mandays": "4",
       "arch_merge": {
         "rowspan": 1,
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
       },
-      "struct_mandays": 2,
+      "struct_mandays": "2",
       "struct_merge": {
         "rowspan": 1,
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
       },
-      "mep_mandays": 6,
+      "mep_mandays": "6",
       "mep_merge": {
         "rowspan": 1,
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
       },
-      "est_mandays": 8,
+      "est_mandays": "8",
       "est_merge": {
         "rowspan": 1,
         "colspan": 1,
@@ -1621,7 +1696,10 @@
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
-      }
+      },
+      "remarks": "",
+      "updated_by": "",
+      "updated_at": "2026-11-10T05:09:29.907665"
     },
     {
       "row_idx": 34,
@@ -1682,7 +1760,10 @@
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
-      }
+      },
+      "remarks": "",
+      "updated_by": "",
+      "updated_at": "2026-11-10T05:09:29.907665"
     },
     {
       "row_idx": 36,
@@ -1739,7 +1820,10 @@
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
-      }
+      },
+      "remarks": "",
+      "updated_by": "",
+      "updated_at": "2026-11-10T05:09:29.907665"
     },
     {
       "row_idx": 38,
@@ -1748,28 +1832,28 @@
       "district": "Kendujhar",
       "proj_sl": "28",
       "project_name": "Construction of Krushak Bazar",
-      "arch_mandays": 9,
+      "arch_mandays": "9",
       "arch_merge": {
         "rowspan": 1,
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
       },
-      "struct_mandays": 5,
+      "struct_mandays": "5",
       "struct_merge": {
         "rowspan": 1,
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
       },
-      "mep_mandays": 6,
+      "mep_mandays": "6",
       "mep_merge": {
         "rowspan": 1,
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
       },
-      "est_mandays": 12,
+      "est_mandays": "12",
       "est_merge": {
         "rowspan": 1,
         "colspan": 1,
@@ -1796,7 +1880,10 @@
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
-      }
+      },
+      "remarks": "",
+      "updated_by": "",
+      "updated_at": "2026-11-10T05:09:29.907665"
     },
     {
       "row_idx": 40,
@@ -1853,7 +1940,10 @@
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
-      }
+      },
+      "remarks": "",
+      "updated_by": "",
+      "updated_at": "2026-11-10T05:09:29.907665"
     },
     {
       "row_idx": 41,
@@ -1914,7 +2004,10 @@
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
-      }
+      },
+      "remarks": "",
+      "updated_by": "",
+      "updated_at": "2026-11-10T05:09:29.907665"
     },
     {
       "row_idx": 43,
@@ -1976,7 +2069,10 @@
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
-      }
+      },
+      "remarks": "",
+      "updated_by": "",
+      "updated_at": "2026-11-10T05:09:29.907665"
     },
     {
       "row_idx": 44,
@@ -2038,7 +2134,10 @@
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
-      }
+      },
+      "remarks": "",
+      "updated_by": "",
+      "updated_at": "2026-11-10T05:09:29.907665"
     },
     {
       "row_idx": 45,
@@ -2054,21 +2153,21 @@
         "is_top_left": true,
         "is_merged": false
       },
-      "struct_mandays": 8,
+      "struct_mandays": "8",
       "struct_merge": {
         "rowspan": 1,
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
       },
-      "mep_mandays": 15,
+      "mep_mandays": "15",
       "mep_merge": {
         "rowspan": 1,
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
       },
-      "est_mandays": 15,
+      "est_mandays": "15",
       "est_merge": {
         "rowspan": 1,
         "colspan": 1,
@@ -2095,7 +2194,10 @@
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
-      }
+      },
+      "remarks": "",
+      "updated_by": "",
+      "updated_at": "2026-11-10T05:09:29.907665"
     },
     {
       "row_idx": 46,
@@ -2104,28 +2206,28 @@
       "district": "Kendujhar",
       "proj_sl": "33",
       "project_name": "Construction of Market Complex with Dormitory",
-      "arch_mandays": 10,
+      "arch_mandays": "10",
       "arch_merge": {
         "rowspan": 1,
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
       },
-      "struct_mandays": 6,
+      "struct_mandays": "6",
       "struct_merge": {
         "rowspan": 1,
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
       },
-      "mep_mandays": 10,
+      "mep_mandays": "10",
       "mep_merge": {
         "rowspan": 1,
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
       },
-      "est_mandays": 10,
+      "est_mandays": "10",
       "est_merge": {
         "rowspan": 1,
         "colspan": 1,
@@ -2152,7 +2254,10 @@
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
-      }
+      },
+      "remarks": "",
+      "updated_by": "",
+      "updated_at": "2026-11-10T05:09:29.907665"
     },
     {
       "row_idx": 47,
@@ -2213,7 +2318,10 @@
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
-      }
+      },
+      "remarks": "",
+      "updated_by": "",
+      "updated_at": "2026-11-10T05:09:29.907665"
     },
     {
       "row_idx": 49,
@@ -2230,21 +2338,21 @@
         "is_merged": true,
         "merge_group": "r49_c6"
       },
-      "struct_mandays": 5,
+      "struct_mandays": "5",
       "struct_merge": {
         "rowspan": 1,
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
       },
-      "mep_mandays": 6,
+      "mep_mandays": "6",
       "mep_merge": {
         "rowspan": 1,
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
       },
-      "est_mandays": 8,
+      "est_mandays": "8",
       "est_merge": {
         "rowspan": 1,
         "colspan": 1,
@@ -2271,7 +2379,10 @@
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
-      }
+      },
+      "remarks": "",
+      "updated_by": "",
+      "updated_at": "2026-11-10T05:09:29.907665"
     },
     {
       "row_idx": 50,
@@ -2288,21 +2399,21 @@
         "is_merged": true,
         "merge_group": "r49_c6"
       },
-      "struct_mandays": 5,
+      "struct_mandays": "5",
       "struct_merge": {
         "rowspan": 1,
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
       },
-      "mep_mandays": 6,
+      "mep_mandays": "6",
       "mep_merge": {
         "rowspan": 1,
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
       },
-      "est_mandays": 8,
+      "est_mandays": "8",
       "est_merge": {
         "rowspan": 1,
         "colspan": 1,
@@ -2329,7 +2440,10 @@
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
-      }
+      },
+      "remarks": "",
+      "updated_by": "",
+      "updated_at": "2026-11-10T05:09:29.907665"
     },
     {
       "row_idx": 52,
@@ -2338,28 +2452,28 @@
       "district": "Sambalpur",
       "proj_sl": "37",
       "project_name": "Development of Play Ground",
-      "arch_mandays": 8,
+      "arch_mandays": "8",
       "arch_merge": {
         "rowspan": 1,
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
       },
-      "struct_mandays": 8,
+      "struct_mandays": "8",
       "struct_merge": {
         "rowspan": 1,
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
       },
-      "mep_mandays": 10,
+      "mep_mandays": "10",
       "mep_merge": {
         "rowspan": 1,
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
       },
-      "est_mandays": 10,
+      "est_mandays": "10",
       "est_merge": {
         "rowspan": 1,
         "colspan": 1,
@@ -2386,7 +2500,10 @@
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
-      }
+      },
+      "remarks": "",
+      "updated_by": "",
+      "updated_at": "2026-11-10T05:09:29.907665"
     },
     {
       "row_idx": 53,
@@ -2395,28 +2512,28 @@
       "district": "Sambalpur",
       "proj_sl": "38",
       "project_name": "Construction of Auditorium",
-      "arch_mandays": 6,
+      "arch_mandays": "6",
       "arch_merge": {
         "rowspan": 1,
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
       },
-      "struct_mandays": 10,
+      "struct_mandays": "10",
       "struct_merge": {
         "rowspan": 1,
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
       },
-      "mep_mandays": 12,
+      "mep_mandays": "12",
       "mep_merge": {
         "rowspan": 1,
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
       },
-      "est_mandays": 14,
+      "est_mandays": "14",
       "est_merge": {
         "rowspan": 1,
         "colspan": 1,
@@ -2443,7 +2560,10 @@
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
-      }
+      },
+      "remarks": "",
+      "updated_by": "",
+      "updated_at": "2026-11-10T05:09:29.907665"
     },
     {
       "row_idx": 55,
@@ -2506,7 +2626,10 @@
         "is_top_left": true,
         "is_merged": true,
         "merge_group": "r55_c12"
-      }
+      },
+      "remarks": "",
+      "updated_by": "",
+      "updated_at": "2026-11-10T05:09:29.907665"
     },
     {
       "row_idx": 56,
@@ -2569,7 +2692,10 @@
         "is_top_left": false,
         "is_merged": true,
         "merge_group": "r55_c12"
-      }
+      },
+      "remarks": "",
+      "updated_by": "",
+      "updated_at": "2026-11-10T05:09:29.907665"
     },
     {
       "row_idx": 57,
@@ -2632,7 +2758,10 @@
         "is_top_left": false,
         "is_merged": true,
         "merge_group": "r55_c12"
-      }
+      },
+      "remarks": "",
+      "updated_by": "",
+      "updated_at": "2026-11-10T05:09:29.907665"
     },
     {
       "row_idx": 58,
@@ -2695,7 +2824,10 @@
         "is_top_left": false,
         "is_merged": true,
         "merge_group": "r55_c12"
-      }
+      },
+      "remarks": "",
+      "updated_by": "",
+      "updated_at": "2026-11-10T05:09:29.907665"
     },
     {
       "row_idx": 60,
@@ -2758,7 +2890,10 @@
         "is_top_left": true,
         "is_merged": true,
         "merge_group": "r60_c12"
-      }
+      },
+      "remarks": "",
+      "updated_by": "",
+      "updated_at": "2026-11-10T05:09:29.907665"
     },
     {
       "row_idx": 61,
@@ -2821,7 +2956,10 @@
         "is_top_left": false,
         "is_merged": true,
         "merge_group": "r60_c12"
-      }
+      },
+      "remarks": "",
+      "updated_by": "",
+      "updated_at": "2026-11-10T05:09:29.907665"
     },
     {
       "row_idx": 62,
@@ -2884,7 +3022,10 @@
         "is_top_left": false,
         "is_merged": true,
         "merge_group": "r60_c12"
-      }
+      },
+      "remarks": "",
+      "updated_by": "",
+      "updated_at": "2026-11-10T05:09:29.907665"
     },
     {
       "row_idx": 63,
@@ -2947,7 +3088,10 @@
         "is_top_left": false,
         "is_merged": true,
         "merge_group": "r60_c12"
-      }
+      },
+      "remarks": "",
+      "updated_by": "",
+      "updated_at": "2026-11-10T05:09:29.907665"
     },
     {
       "row_idx": 65,
@@ -2956,28 +3100,28 @@
       "district": "Koraput",
       "proj_sl": "47",
       "project_name": "Completion of incomplete ministadium",
-      "arch_mandays": 7,
+      "arch_mandays": "7",
       "arch_merge": {
         "rowspan": 1,
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
       },
-      "struct_mandays": 8,
+      "struct_mandays": "8",
       "struct_merge": {
         "rowspan": 1,
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
       },
-      "mep_mandays": 8,
+      "mep_mandays": "8",
       "mep_merge": {
         "rowspan": 1,
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
       },
-      "est_mandays": 15,
+      "est_mandays": "15",
       "est_merge": {
         "rowspan": 1,
         "colspan": 1,
@@ -3004,7 +3148,10 @@
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
-      }
+      },
+      "remarks": "",
+      "updated_by": "",
+      "updated_at": "2026-11-10T05:09:29.907665"
     },
     {
       "row_idx": 66,
@@ -3013,28 +3160,28 @@
       "district": "Koraput",
       "proj_sl": "48",
       "project_name": "Construction of ARH",
-      "arch_mandays": 7,
+      "arch_mandays": "7",
       "arch_merge": {
         "rowspan": 1,
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
       },
-      "struct_mandays": 10,
+      "struct_mandays": "10",
       "struct_merge": {
         "rowspan": 1,
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
       },
-      "mep_mandays": 15,
+      "mep_mandays": "15",
       "mep_merge": {
         "rowspan": 1,
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
       },
-      "est_mandays": 18,
+      "est_mandays": "18",
       "est_merge": {
         "rowspan": 1,
         "colspan": 1,
@@ -3061,7 +3208,10 @@
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
-      }
+      },
+      "remarks": "",
+      "updated_by": "",
+      "updated_at": "2026-11-10T05:09:29.907665"
     },
     {
       "row_idx": 68,
@@ -3070,28 +3220,28 @@
       "district": "Koraput",
       "proj_sl": "49",
       "project_name": "Development of AEF stadium",
-      "arch_mandays": 9,
+      "arch_mandays": "9",
       "arch_merge": {
         "rowspan": 1,
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
       },
-      "struct_mandays": 4,
+      "struct_mandays": "4",
       "struct_merge": {
         "rowspan": 1,
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
       },
-      "mep_mandays": 7,
+      "mep_mandays": "7",
       "mep_merge": {
         "rowspan": 1,
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
       },
-      "est_mandays": 12,
+      "est_mandays": "12",
       "est_merge": {
         "rowspan": 1,
         "colspan": 1,
@@ -3118,7 +3268,10 @@
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
-      }
+      },
+      "remarks": "",
+      "updated_by": "",
+      "updated_at": "2026-11-10T05:09:29.907665"
     },
     {
       "row_idx": 69,
@@ -3127,28 +3280,28 @@
       "district": "Koraput",
       "proj_sl": "50",
       "project_name": "Completion of incomplete Auditorium",
-      "arch_mandays": 7,
+      "arch_mandays": "7",
       "arch_merge": {
         "rowspan": 1,
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
       },
-      "struct_mandays": 2,
+      "struct_mandays": "2",
       "struct_merge": {
         "rowspan": 1,
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
       },
-      "mep_mandays": 7,
+      "mep_mandays": "7",
       "mep_merge": {
         "rowspan": 1,
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
       },
-      "est_mandays": 9,
+      "est_mandays": "9",
       "est_merge": {
         "rowspan": 1,
         "colspan": 1,
@@ -3175,7 +3328,10 @@
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
-      }
+      },
+      "remarks": "",
+      "updated_by": "",
+      "updated_at": "2026-11-10T05:09:29.907665"
     },
     {
       "row_idx": 70,
@@ -3184,28 +3340,28 @@
       "district": "Koraput",
       "proj_sl": "51",
       "project_name": "Construction of Goshala",
-      "arch_mandays": 8,
+      "arch_mandays": "8",
       "arch_merge": {
         "rowspan": 1,
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
       },
-      "struct_mandays": 5,
+      "struct_mandays": "5",
       "struct_merge": {
         "rowspan": 1,
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
       },
-      "mep_mandays": 6,
+      "mep_mandays": "6",
       "mep_merge": {
         "rowspan": 1,
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
       },
-      "est_mandays": 10,
+      "est_mandays": "10",
       "est_merge": {
         "rowspan": 1,
         "colspan": 1,
@@ -3232,7 +3388,10 @@
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
-      }
+      },
+      "remarks": "",
+      "updated_by": "",
+      "updated_at": "2026-11-10T05:09:29.907665"
     },
     {
       "row_idx": 71,
@@ -3241,28 +3400,28 @@
       "district": "Koraput",
       "proj_sl": "52",
       "project_name": "Development of Dhana Hills",
-      "arch_mandays": 6,
+      "arch_mandays": "6",
       "arch_merge": {
         "rowspan": 1,
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
       },
-      "struct_mandays": 3,
+      "struct_mandays": "3",
       "struct_merge": {
         "rowspan": 1,
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
       },
-      "mep_mandays": 3,
+      "mep_mandays": "3",
       "mep_merge": {
         "rowspan": 1,
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
       },
-      "est_mandays": 8,
+      "est_mandays": "8",
       "est_merge": {
         "rowspan": 1,
         "colspan": 1,
@@ -3289,7 +3448,10 @@
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
-      }
+      },
+      "remarks": "",
+      "updated_by": "",
+      "updated_at": "2026-11-10T05:09:29.907665"
     },
     {
       "row_idx": 72,
@@ -3350,7 +3512,10 @@
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
-      }
+      },
+      "remarks": "",
+      "updated_by": "",
+      "updated_at": "2026-11-10T05:09:29.907665"
     },
     {
       "row_idx": 74,
@@ -3407,7 +3572,10 @@
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
-      }
+      },
+      "remarks": "",
+      "updated_by": "",
+      "updated_at": "2026-11-10T05:09:29.907665"
     },
     {
       "row_idx": 75,
@@ -3468,7 +3636,10 @@
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
-      }
+      },
+      "remarks": "",
+      "updated_by": "",
+      "updated_at": "2026-11-10T05:09:29.907665"
     },
     {
       "row_idx": 76,
@@ -3529,7 +3700,10 @@
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
-      }
+      },
+      "remarks": "",
+      "updated_by": "",
+      "updated_at": "2026-11-10T05:09:29.907665"
     },
     {
       "row_idx": 77,
@@ -3590,7 +3764,10 @@
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
-      }
+      },
+      "remarks": "",
+      "updated_by": "",
+      "updated_at": "2026-11-10T05:09:29.907665"
     },
     {
       "row_idx": 78,
@@ -3651,7 +3828,10 @@
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
-      }
+      },
+      "remarks": "",
+      "updated_by": "",
+      "updated_at": "2026-11-10T05:09:29.907665"
     },
     {
       "row_idx": 80,
@@ -3712,7 +3892,10 @@
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
-      }
+      },
+      "remarks": "",
+      "updated_by": "",
+      "updated_at": "2026-11-10T05:09:29.907665"
     },
     {
       "row_idx": 82,
@@ -3769,7 +3952,10 @@
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
-      }
+      },
+      "remarks": "",
+      "updated_by": "",
+      "updated_at": "2026-11-10T05:09:29.907665"
     },
     {
       "row_idx": 83,
@@ -3826,7 +4012,10 @@
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
-      }
+      },
+      "remarks": "",
+      "updated_by": "",
+      "updated_at": "2026-11-10T05:09:29.907665"
     },
     {
       "row_idx": 84,
@@ -3883,7 +4072,10 @@
         "colspan": 1,
         "is_top_left": true,
         "is_merged": false
-      }
+      },
+      "remarks": "",
+      "updated_by": "",
+      "updated_at": "2026-11-10T05:09:29.907665"
     }
   ]
 }
