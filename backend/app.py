@@ -1041,6 +1041,13 @@ def add_project_financial(id: int, item: FinancialRecordCreate, db: Session = De
     if not proj:
         raise HTTPException(status_code=404, detail="Project not found")
     
+    p_dict = proj.to_dict()
+    if not p_dict.get("invoice_billing_active", False):
+        raise HTTPException(
+            status_code=400,
+            detail="Financial & Billing status is not yet started. The project's last stage (Invoice & Billing) must be marked In-Progress or Completed."
+        )
+    
     existing = db.query(ProjectFinancialRecord).filter(
         ProjectFinancialRecord.project_id == id,
         ProjectFinancialRecord.month_year == item.month_year.strip()

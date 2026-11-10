@@ -3635,6 +3635,29 @@ html, body {
   background: #f0fdf4;
 }
 
+.status-choice-card.choice-financial.choice-card-disabled {
+  border-color: #e2e8f0;
+  background: #f8fafc;
+  opacity: 0.85;
+}
+
+.status-choice-card.choice-financial.choice-card-disabled:hover {
+  border-color: #fca5a5;
+  background: #fff5f5;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(220, 38, 38, 0.08);
+}
+
+.status-choice-card.choice-financial.choice-card-disabled .status-choice-icon {
+  background: #f1f5f9;
+  color: #94a3b8;
+  border-color: #e2e8f0;
+}
+
+.status-choice-card.choice-financial.choice-card-disabled .status-choice-arrow {
+  color: #cbd5e1;
+}
+
 .status-choice-icon {
   width: 52px;
   height: 52px;

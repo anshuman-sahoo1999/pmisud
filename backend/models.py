@@ -161,6 +161,20 @@ class Project(Base):
         raw_subs = self.completed_substeps or ""
         substep_states = parse_substeps_state(raw_subs)
 
+        # Check if last stage (Invoice & Billing / Step I / I1 & I2) is marked IN_PROGRESS or COMPLETED
+        invoice_billing_active = False
+        if float(self.progress_pct if self.progress_pct is not None else (weightage if weightage is not None else 0.0)) >= 100.0:
+            invoice_billing_active = True
+        elif category == "COMPLETED":
+            invoice_billing_active = True
+        else:
+            for k, v in substep_states.items():
+                uk = k.upper().strip()
+                uv = (v or "").upper().strip()
+                if (uk.startswith("I") or "INVOICE" in uk or "BILLING" in uk) and uv in ("IN_PROGRESS", "COMPLETED"):
+                    invoice_billing_active = True
+                    break
+
         return {
             "id": self.id,
             "sl_no": self.sl_no or self.id,
@@ -175,6 +189,7 @@ class Project(Base):
             "progress_pct": float(self.progress_pct if self.progress_pct is not None else (weightage if weightage is not None else 0.0)),
             "completed_substeps": raw_subs,
             "substep_states": substep_states,
+            "invoice_billing_active": invoice_billing_active,
             "timeline": self.timeline or "N/A",
             "remarks": self.remarks or "",
             "dpr_cost": dpr,

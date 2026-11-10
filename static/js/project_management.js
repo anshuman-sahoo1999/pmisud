@@ -740,19 +740,77 @@ function renderUpdateProjectsRows(projects) {
 // ----------------- MODAL CHOICE: PHYSICAL VS FINANCIAL -----------------
 
 let activeEditProjectId = null;
+let activeEditProject = null;
 let projectFinancialsCache = [];
+
+function isProjectInvoiceStageActive(proj) {
+  if (!proj) return false;
+  // Use authoritative backend flag if available
+  if (proj.invoice_billing_active !== undefined) {
+    return Boolean(proj.invoice_billing_active);
+  }
+  // If overall project is 100% completed
+  if (parseFloat(proj.progress_pct || 0) >= 100.0) return true;
+  if ((proj.current_status || '').toLowerCase().includes('complete')) return true;
+
+  // Check sub-step states for Step I (Invoice & Billing)
+  const states = typeof proj.substep_states === 'object' && proj.substep_states
+    ? proj.substep_states
+    : parseClientSubstepState(proj.completed_substeps || '');
+
+  for (const [key, val] of Object.entries(states)) {
+    const k = key.toUpperCase().trim();
+    const v = (val || '').toUpperCase().trim();
+    if ((k.startsWith('I') || k.includes('INVOICE') || k.includes('BILLING')) && (v === 'IN_PROGRESS' || v === 'COMPLETED')) {
+      return true;
+    }
+  }
+  return false;
+}
 
 function openEditChoiceModal(projectId) {
   activeEditProjectId = projectId;
+  activeEditProject = null;
+
+  const noticeEl = document.getElementById('choiceFinancialNotice');
+  if (noticeEl) noticeEl.style.display = 'none';
 
   fetch(`/api/projects/${projectId}`)
     .then(res => res.json())
     .then(proj => {
+      activeEditProject = proj;
+
       const nameEl = document.getElementById('editChoiceProjectName');
       if (nameEl) nameEl.innerText = proj.project_name;
 
       const locEl = document.getElementById('editChoiceLocation');
       if (locEl) locEl.innerText = `${proj.district} • ${proj.ulb} (${proj.project_type_name})`;
+
+      const isFinActive = isProjectInvoiceStageActive(proj);
+      const finCard = document.getElementById('choiceFinancialCard');
+      const badgeEl = document.getElementById('choiceFinancialStatusBadge');
+
+      if (finCard) {
+        if (isFinActive) {
+          finCard.classList.remove('choice-card-disabled');
+          if (badgeEl) {
+            badgeEl.innerText = 'Active / Unlocked';
+            badgeEl.style.background = '#dcfce7';
+            badgeEl.style.color = '#15803d';
+            badgeEl.style.border = '1px solid #bbf7d0';
+            badgeEl.style.display = 'inline-block';
+          }
+        } else {
+          finCard.classList.add('choice-card-disabled');
+          if (badgeEl) {
+            badgeEl.innerText = '🔒 Not Yet Started';
+            badgeEl.style.background = '#fef2f2';
+            badgeEl.style.color = '#dc2626';
+            badgeEl.style.border = '1px solid #fecaca';
+            badgeEl.style.display = 'inline-block';
+          }
+        }
+      }
 
       openModal('editChoiceModal');
     })
@@ -763,12 +821,23 @@ function openEditChoiceModal(projectId) {
 }
 
 function selectUpdateType(type) {
-  closeModal('editChoiceModal');
   if (!activeEditProjectId) return;
 
   if (type === 'physical') {
+    closeModal('editChoiceModal');
     openPhysicalEditModal(activeEditProjectId);
   } else if (type === 'financial') {
+    const isFinActive = isProjectInvoiceStageActive(activeEditProject);
+    if (!isFinActive) {
+      showToast('Financial & Billing status is not yet started', 'warning');
+      const noticeEl = document.getElementById('choiceFinancialNotice');
+      if (noticeEl) {
+        noticeEl.style.display = 'flex';
+        noticeEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+      return;
+    }
+    closeModal('editChoiceModal');
     openFinancialEditModal(activeEditProjectId);
   }
 }
@@ -904,6 +973,13 @@ function openFinancialEditModal(projectId) {
   fetch(`/api/projects/${projectId}`)
     .then(res => res.json())
     .then(proj => {
+      activeEditProject = proj;
+
+      if (!isProjectInvoiceStageActive(proj)) {
+        showToast('Financial & Billing status is not yet started', 'warning');
+        return;
+      }
+
       document.getElementById('finProjectId').value = proj.id;
       document.getElementById('finProjectNameDisplay').innerText = proj.project_name;
       document.getElementById('finProjectLocationDisplay').innerText = `${proj.district} • ${proj.ulb} (${proj.project_type_name})`;

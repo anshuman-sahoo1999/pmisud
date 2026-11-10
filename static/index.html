@@ -4120,27 +4120,36 @@
           </div>
 
           <!-- Financial Progress Choice Card -->
-          <div class="status-choice-card choice-financial" onclick="selectUpdateType('financial')">
-            <div class="status-choice-icon">
+          <div class="status-choice-card choice-financial" id="choiceFinancialCard" onclick="selectUpdateType('financial')">
+            <div class="status-choice-icon" id="choiceFinancialIcon">
               <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2">
                 <circle cx="12" cy="12" r="10"></circle>
                 <path d="M12 6v12M17 10H9.5a2.5 2.5 0 0 0 0 5H15a2.5 2.5 0 0 1 0 5H7"></path>
               </svg>
             </div>
             <div class="status-choice-body">
-              <h4>Financial Progress</h4>
+              <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 2px;">
+                <h4 style="margin: 0;">Financial Progress</h4>
+                <span id="choiceFinancialStatusBadge" style="display: none; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 12px;"></span>
+              </div>
               <p>Manage monthly cycles, enter billing &amp; claims, and edit or delete individual submission records.</p>
-              <div class="status-choice-tags">
+              <div class="status-choice-tags" id="choiceFinancialTags">
                 <span class="choice-tag">Month &amp; Year Picker</span>
                 <span class="choice-tag">Billing &amp; Receipts</span>
                 <span class="choice-tag">Edit &amp; Delete Records</span>
               </div>
             </div>
-            <div class="status-choice-arrow">
+            <div class="status-choice-arrow" id="choiceFinancialArrow">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
                 <polyline points="9 18 15 12 9 6"></polyline>
               </svg>
             </div>
+          </div>
+
+          <!-- Alert banner if Financial & Billing is not yet started -->
+          <div id="choiceFinancialNotice" style="display: none; margin-top: 4px; padding: 10px 14px; background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; color: #b91c1c; font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 8px;">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#dc2626" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <span>Financial &amp; Billing status is not yet started. Mark the Invoice &amp; Billing stage as In-Progress or Completed in Physical Progress to enable.</span>
           </div>
         </div>
       </div>

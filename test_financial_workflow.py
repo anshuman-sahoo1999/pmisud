@@ -27,7 +27,8 @@ class TestFinancialWorkflow(unittest.TestCase):
                 project_type_id=pt.id,
                 current_status="In-Progress",
                 dpr_cost=50000000.0,
-                billing_pct=2.0
+                billing_pct=2.0,
+                completed_substeps='{"I1": "IN_PROGRESS"}'
             )
             created = create_project(p_item, db=db)
             created_id = created["id"]
@@ -121,3 +122,4 @@ class TestFinancialWorkflow(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
