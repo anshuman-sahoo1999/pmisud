@@ -1168,14 +1168,13 @@ def dashboard_stats(
     phase_distribution = sorted(list(phase_counts.values()), key=lambda x: x["count"], reverse=True)
 
     # ----------------- FINANCIAL PROGRESS METRICS COMPUTATION -----------------
-    # Target projects for financial metrics: completed projects (or filtered projects if completed is empty)
-    fin_target_projects = completed_projects if completed_projects else projects
-    fin_target_ids = [p.id for p in fin_target_projects]
+    fin_target_ids = [p.id for p in projects]
 
-    # KPI 1: Completed Project's DPR Cost (X) - Sum of manual DPR cost entries
-    completed_dpr_cost = round(sum(float(p.dpr_cost or 0.0) for p in completed_projects), 2)
-    if completed_dpr_cost == 0.0 and projects:
-        # Fallback if no completed projects match current filter
+    # Completed Project DPR Cost: sum of completed projects with DPR cost, or all projects if no completed projects have DPR cost
+    dpr_completed_sum = sum(float(p.dpr_cost or 0.0) for p in completed_projects)
+    if dpr_completed_sum > 0:
+        completed_dpr_cost = round(dpr_completed_sum, 2)
+    else:
         completed_dpr_cost = round(sum(float(p.dpr_cost or 0.0) for p in projects), 2)
 
     # Parse Month-wise Filter for KPIs 2, 3, and 4
@@ -1203,8 +1202,8 @@ def dashboard_stats(
             bill_claimed = 0.0
             received_from_ulb = 0.0
     else:
-        # No month filter: Cumulative total across completed projects
-        for p in fin_target_projects:
+        # No month filter: Cumulative total across projects
+        for p in projects:
             dpr = float(p.dpr_cost or 0.0)
             pct = float(p.billing_pct if p.billing_pct is not None else 100.0)
             b_cost = float(p.billing_cost if (p.billing_cost is not None and p.billing_cost > 0) else round(dpr * (pct / 100.0), 2))
@@ -1595,11 +1594,14 @@ def control_tower_data(
         })
 
     # 3. Financial Progress Metrics Computation
-    fin_target = completed_projects if completed_projects else projects
-    fin_target_ids = [p.id for p in fin_target]
+    fin_target_ids = [p.id for p in projects]
 
-    # Completed Project DPR Cost (Sum in Lakhs)
-    completed_dpr_cost = round(sum(float(p.dpr_cost or 0.0) for p in (completed_projects if completed_projects else projects)), 2)
+    # Completed Project DPR Cost: sum of completed projects with DPR cost, or all projects if no completed projects have DPR cost
+    dpr_completed_sum = sum(float(p.dpr_cost or 0.0) for p in completed_projects)
+    if dpr_completed_sum > 0:
+        completed_dpr_cost = round(dpr_completed_sum, 2)
+    else:
+        completed_dpr_cost = round(sum(float(p.dpr_cost or 0.0) for p in projects), 2)
 
     selected_months = []
     if months and months.strip() and months.strip().lower() != "all":
@@ -1619,7 +1621,7 @@ def control_tower_data(
             bill_claimed = round(sum(float(r.bill_claimed or 0.0) for r in m_records), 2)
             received_from_ulb = round(sum(float(r.received_from_ulb or 0.0) for r in m_records), 2)
     else:
-        for p in fin_target:
+        for p in projects:
             dpr = float(p.dpr_cost or 0.0)
             pct = float(p.billing_pct if p.billing_pct is not None else 100.0)
             b_cost = float(p.billing_cost if (p.billing_cost is not None and p.billing_cost > 0) else round(dpr * (pct / 100.0), 2))

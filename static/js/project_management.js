@@ -761,16 +761,20 @@ function openEditProjectModal(projectId) {
 
       // Set financial inputs
       const dprInput = document.getElementById('editProjectDprCost');
-      if (dprInput) dprInput.value = proj.dpr_cost || 0;
+      if (dprInput) dprInput.value = proj.dpr_cost !== undefined ? proj.dpr_cost : 0;
 
       const pctInput = document.getElementById('editProjectBillingPct');
-      if (pctInput) pctInput.value = proj.billing_pct || 80;
+      if (pctInput) pctInput.value = proj.billing_pct !== undefined ? proj.billing_pct : 80;
 
       const claimInput = document.getElementById('editProjectBillClaimed');
-      if (claimInput) claimInput.value = proj.bill_claimed || 0;
+      if (claimInput) claimInput.value = proj.bill_claimed !== undefined ? proj.bill_claimed : 0;
 
       const recvInput = document.getElementById('editProjectReceivedUlb');
-      if (recvInput) recvInput.value = proj.received_from_ulb || 0;
+      if (recvInput) recvInput.value = proj.received_from_ulb !== undefined ? proj.received_from_ulb : 0;
+
+      if (typeof updateEditProjectFinancialPreview === 'function') {
+        updateEditProjectFinancialPreview();
+      }
 
       // Update live status badge based on project progress
       const stBadge = document.getElementById('editProjectLiveStatusBadge');
@@ -803,9 +807,6 @@ function openEditProjectModal(projectId) {
         'editProjectCompletedSubsteps',
         proj.completed_substeps || ''
       );
-
-      // Load monthly financial records for this project
-      loadMonthlyRecordsForEditModal(proj.id);
 
       openModal('editProjectModal');
     })
@@ -887,7 +888,65 @@ function handleUpdateProjectSubmit(e) {
     });
 }
 
-// ----------------- MONTHLY FINANCIAL RECORDS IN MODAL -----------------
+// ----------------- LIVE FINANCIAL PREVIEW HELPERS -----------------
+
+function updateEditProjectFinancialPreview() {
+  const dpr = parseFloat(document.getElementById('editProjectDprCost')?.value || 0);
+  const pct = parseFloat(document.getElementById('editProjectBillingPct')?.value || 0);
+  const claimed = parseFloat(document.getElementById('editProjectBillClaimed')?.value || 0);
+
+  const bCost = dpr * (pct / 100);
+  const bal = bCost - claimed;
+
+  const bBadge = document.getElementById('editProjectCalcBillingBadge');
+  if (bBadge) {
+    bBadge.innerText = `Billing Cost: ${formatInrCurrency(bCost)}`;
+  }
+
+  const balBadge = document.getElementById('editProjectCalcBalanceBadge');
+  if (balBadge) {
+    balBadge.innerText = `Balance (Billing - Claimed): ${formatInrCurrency(bal)}`;
+    if (bal < 0) {
+      balBadge.style.color = '#dc2626';
+      balBadge.style.background = '#fef2f2';
+      balBadge.style.borderColor = '#fecaca';
+    } else {
+      balBadge.style.color = '#047857';
+      balBadge.style.background = '#f0fdf4';
+      balBadge.style.borderColor = '#bbf7d0';
+    }
+  }
+}
+
+function updateCreateProjectFinancialPreview() {
+  const dpr = parseFloat(document.getElementById('createProjectDprCost')?.value || 0);
+  const pct = parseFloat(document.getElementById('createProjectBillingPct')?.value || 0);
+  const claimed = parseFloat(document.getElementById('createProjectBillClaimed')?.value || 0);
+
+  const bCost = dpr * (pct / 100);
+  const bal = bCost - claimed;
+
+  const bBadge = document.getElementById('createProjectCalcBillingBadge');
+  if (bBadge) {
+    bBadge.innerText = `Billing Cost: ${formatInrCurrency(bCost)}`;
+  }
+
+  const balBadge = document.getElementById('createProjectCalcBalanceBadge');
+  if (balBadge) {
+    balBadge.innerText = `Balance (Billing - Claimed): ${formatInrCurrency(bal)}`;
+    if (bal < 0) {
+      balBadge.style.color = '#dc2626';
+      balBadge.style.background = '#fef2f2';
+      balBadge.style.borderColor = '#fecaca';
+    } else {
+      balBadge.style.color = '#047857';
+      balBadge.style.background = '#f0fdf4';
+      balBadge.style.borderColor = '#bbf7d0';
+    }
+  }
+}
+
+// ----------------- MONTHLY FINANCIAL RECORDS (LEGACY STUBS) -----------------
 
 function loadMonthlyRecordsForEditModal(projectId) {
   const container = document.getElementById('editProjectMonthlyRecordsContainer');

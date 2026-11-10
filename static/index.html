@@ -2856,20 +2856,12 @@
             </div>
           </section>
 
-          <!-- 2B. Financial Progress Card (5 Card-Based KPIs with Month Filter) -->
+          <!-- 2B. Financial Progress Card (5 Card-Based KPIs) -->
           <section class="financial-progress-panel-card" id="financialKpiSection">
             <div class="financial-panel-header">
               <div class="financial-title-group">
                 <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#0b4ea2" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v12M17 10H9.5a2.5 2.5 0 0 0 0 5H15a2.5 2.5 0 0 1 0 5H7"/></svg>
                 <span class="financial-card-title">Financial Progress</span>
-              </div>
-              <div class="financial-filter-box">
-                <label for="financialMonthFilter">Month Filter:</label>
-                <div class="filter-select-wrap">
-                  <select id="financialMonthFilter" onchange="onFinancialMonthChange()">
-                    <option value="ALL">All Months</option>
-                  </select>
-                </div>
               </div>
             </div>
 
@@ -3542,7 +3534,7 @@
                 </div>
               </div>
 
-              <!-- Row 5: Financial Progress (Manual DPR Cost, Billing %, Bill Claimed, Received from ULB) -->
+              <!-- Row 5: Financial Progress (DPR Cost, Billing %, Bill Claimed, Received from ULB) -->
               <div
                 style="margin: 16px 0 6px; padding: 14px 16px; background: #f8fafc; border: 1px solid var(--border-color); border-radius: 8px;">
                 <div
@@ -3551,34 +3543,49 @@
                     <circle cx="12" cy="12" r="10" />
                     <path d="M12 6v12M17 10H9.5a2.5 2.5 0 0 0 0 5H15a2.5 2.5 0 0 1 0 5H7" />
                   </svg>
-                  Financial Progress Details (Manual Entry - Amounts in ₹ Lakhs)
+                  Financial Progress Details (Amounts in ₹)
                 </div>
                 <div style="font-size: 11.5px; color: var(--text-muted); margin-bottom: 12px;">
-                  Record DPR baseline and billing progress (e.g. 2450.00 Lakhs = ₹ 24.50 Cr)
+                  Record DPR baseline and billing progress (enter exact rupee values e.g. 83896488)
                 </div>
                 <div class="form-row-2">
                   <div class="form-field-group">
-                    <label for="createProjectDprCost">Completed Project's DPR Cost (X)</label>
-                    <input type="number" step="0.01" id="createProjectDprCost" placeholder="e.g. 1500.00 (in Lakhs)"
-                      value="0" />
+                    <label for="createProjectDprCost">Completed Project's DPR Cost (₹)</label>
+                    <input type="number" step="0.01" id="createProjectDprCost" placeholder="e.g. 83896488"
+                      value="0" oninput="updateCreateProjectFinancialPreview()" />
                   </div>
                   <div class="form-field-group">
                     <label for="createProjectBillingPct">Billing % as per DPR terms (%)</label>
-                    <input type="number" step="0.1" min="1" max="100" id="createProjectBillingPct"
-                      placeholder="e.g. 80.0" value="80" />
+                    <input type="number" step="0.1" min="0.1" max="100" id="createProjectBillingPct"
+                      placeholder="e.g. 1.7" value="80" oninput="updateCreateProjectFinancialPreview()" />
                   </div>
                 </div>
-                <div class="form-row-2" style="margin-top: 10px;">
+
+                <!-- Live Calculated Billing Cost Badge -->
+                <div style="display: flex; justify-content: flex-end; margin-top: 4px; margin-bottom: 10px;">
+                  <span id="createProjectCalcBillingBadge" style="font-size: 11.5px; font-weight: 700; color: #1d4ed8; background: #eff6ff; border: 1px solid #bfdbfe; padding: 3px 10px; border-radius: 4px;">
+                    Billing Cost: ₹ 0.00
+                  </span>
+                </div>
+
+                <div class="form-row-2">
                   <div class="form-field-group">
-                    <label for="createProjectBillClaimed">Bill Claimed (Auto marked / entered by User)</label>
-                    <input type="number" step="0.01" id="createProjectBillClaimed" placeholder="e.g. 1200.00 (in Lakhs)"
-                      value="0" />
+                    <label for="createProjectBillClaimed">Cumulative Bill Claimed (₹)</label>
+                    <input type="number" step="0.01" id="createProjectBillClaimed" placeholder="e.g. 1476578"
+                      value="0" oninput="updateCreateProjectFinancialPreview()" />
                   </div>
                   <div class="form-field-group">
-                    <label for="createProjectReceivedUlb">Received from ULB (Actual Received manual entry)</label>
-                    <input type="number" step="0.01" id="createProjectReceivedUlb" placeholder="e.g. 1050.00 (in Lakhs)"
-                      value="0" />
+                    <label for="createProjectReceivedUlb">Received from ULB (₹)</label>
+                    <input type="number" step="0.01" id="createProjectReceivedUlb" placeholder="e.g. 1328920"
+                      value="0" oninput="updateCreateProjectFinancialPreview()" />
                   </div>
+                </div>
+
+                <!-- Live Calculated Balance Amount Badge -->
+                <div style="display: flex; justify-content: flex-end; margin-top: 4px;">
+                  <span id="createProjectCalcBalanceBadge" style="font-size: 11.5px; font-weight: 700; color: #047857; background: #f0fdf4; border: 1px solid #bbf7d0; padding: 3px 10px; border-radius: 4px;">
+                    Balance (Billing - Claimed): ₹ 0.00
+                  </span>
                 </div>
               </div>
 
@@ -4138,85 +4145,53 @@
 
           <!-- Financial Details Section in Modal -->
           <div
-            style="margin-top: 14px; padding: 12px 14px; background: #f8fafc; border: 1px solid var(--border-color); border-radius: 8px;">
+            style="margin-top: 14px; padding: 14px 16px; background: #f8fafc; border: 1px solid var(--border-color); border-radius: 8px;">
             <div
               style="font-size: 13px; font-weight: 700; color: var(--gov-navy); margin-bottom: 2px; display: flex; align-items: center; gap: 6px;">
               <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24">
                 <circle cx="12" cy="12" r="10" />
                 <path d="M12 6v12M17 10H9.5a2.5 2.5 0 0 0 0 5H15a2.5 2.5 0 0 1 0 5H7" />
               </svg>
-              Financial Progress (Manual Entry - Amounts in ₹ Lakhs)
+              Financial Progress (Amounts in ₹)
             </div>
-            <div style="font-size: 11px; color: var(--text-muted); margin-bottom: 10px;">
-              Update project DPR cost, billing %, and payment records
+            <div style="font-size: 11px; color: var(--text-muted); margin-bottom: 12px;">
+              Enter actual project DPR cost, billing percentage, and payment details
             </div>
 
             <div class="form-row-2">
               <div class="form-field-group">
-                <label for="editProjectDprCost">Completed Project DPR Cost (X)</label>
-                <input type="number" step="0.01" id="editProjectDprCost" placeholder="e.g. 1500.00" />
+                <label for="editProjectDprCost">Completed Project DPR Cost (₹)</label>
+                <input type="number" step="0.01" id="editProjectDprCost" placeholder="e.g. 83896488" oninput="updateEditProjectFinancialPreview()" />
               </div>
               <div class="form-field-group">
                 <label for="editProjectBillingPct">Billing % as per DPR terms (%)</label>
-                <input type="number" step="0.1" min="1" max="100" id="editProjectBillingPct" placeholder="e.g. 80.0" />
+                <input type="number" step="0.1" min="0.1" max="100" id="editProjectBillingPct" placeholder="e.g. 1.7" oninput="updateEditProjectFinancialPreview()" />
               </div>
             </div>
 
-            <div class="form-row-2" style="margin-top: 10px;">
+            <!-- Live Calculated Billing Cost Badge -->
+            <div style="display: flex; justify-content: flex-end; margin-top: 4px; margin-bottom: 10px;">
+              <span id="editProjectCalcBillingBadge" style="font-size: 11.5px; font-weight: 700; color: #1d4ed8; background: #eff6ff; border: 1px solid #bfdbfe; padding: 3px 10px; border-radius: 4px;">
+                Billing Cost: ₹ 0.00
+              </span>
+            </div>
+
+            <div class="form-row-2">
               <div class="form-field-group">
-                <label for="editProjectBillClaimed">Cumulative Bill Claimed (₹ Lakhs)</label>
-                <input type="number" step="0.01" id="editProjectBillClaimed" placeholder="e.g. 1200.00" />
+                <label for="editProjectBillClaimed">Cumulative Bill Claimed (₹)</label>
+                <input type="number" step="0.01" id="editProjectBillClaimed" placeholder="e.g. 1476578" oninput="updateEditProjectFinancialPreview()" />
               </div>
               <div class="form-field-group">
-                <label for="editProjectReceivedUlb">Received from ULB (Actual Manual)</label>
-                <input type="number" step="0.01" id="editProjectReceivedUlb" placeholder="e.g. 1050.00" />
+                <label for="editProjectReceivedUlb">Received from ULB (₹)</label>
+                <input type="number" step="0.01" id="editProjectReceivedUlb" placeholder="e.g. 1328920" oninput="updateEditProjectFinancialPreview()" />
               </div>
             </div>
 
-            <!-- Monthly Financial Records Section -->
-            <div style="margin-top: 14px; border-top: 1px dashed var(--border-color); padding-top: 10px;">
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                <span style="font-size: 12px; font-weight: 700; color: var(--gov-navy);">Monthly Billing
-                  Breakdown</span>
-                <button type="button" class="btn-card-action" onclick="toggleAddMonthlyRecordForm()"
-                  style="font-size: 11px; padding: 3px 8px;">
-                  + Add Monthly Cycle
-                </button>
-              </div>
-
-              <!-- Inline Add Month Form -->
-              <div id="inlineAddMonthForm"
-                style="display: none; background: #ffffff; padding: 10px; border: 1px solid var(--border-color); border-radius: 6px; margin-bottom: 10px;">
-                <div style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr auto; gap: 6px; align-items: end;">
-                  <div>
-                    <label style="font-size: 10.5px; display: block; font-weight: 600;">Month (YYYY-MM)</label>
-                    <input type="month" id="newRecMonth"
-                      style="font-size: 11.5px; padding: 5px; width: 100%; border: 1px solid var(--border-color); border-radius: 4px;" />
-                  </div>
-                  <div>
-                    <label style="font-size: 10.5px; display: block; font-weight: 600;">Billing Cost (₹ L)</label>
-                    <input type="number" step="0.01" id="newRecBilling" placeholder="Billing"
-                      style="font-size: 11.5px; padding: 5px; width: 100%; border: 1px solid var(--border-color); border-radius: 4px;" />
-                  </div>
-                  <div>
-                    <label style="font-size: 10.5px; display: block; font-weight: 600;">Claimed (₹ L)</label>
-                    <input type="number" step="0.01" id="newRecClaimed" placeholder="Claimed"
-                      style="font-size: 11.5px; padding: 5px; width: 100%; border: 1px solid var(--border-color); border-radius: 4px;" />
-                  </div>
-                  <div>
-                    <label style="font-size: 10.5px; display: block; font-weight: 600;">Received (₹ L)</label>
-                    <input type="number" step="0.01" id="newRecRecv" placeholder="Received"
-                      style="font-size: 11.5px; padding: 5px; width: 100%; border: 1px solid var(--border-color); border-radius: 4px;" />
-                  </div>
-                  <button type="button" class="btn-primary" onclick="saveMonthlyRecordFromModal()"
-                    style="padding: 6px 10px; font-size: 11px;">Save</button>
-                </div>
-              </div>
-
-              <!-- Existing Monthly Records Mini-Table Container -->
-              <div id="editProjectMonthlyRecordsContainer" style="max-height: 150px; overflow-y: auto;">
-                <!-- Populated dynamically via JS -->
-              </div>
+            <!-- Live Calculated Balance Amount Badge -->
+            <div style="display: flex; justify-content: flex-end; margin-top: 4px;">
+              <span id="editProjectCalcBalanceBadge" style="font-size: 11.5px; font-weight: 700; color: #047857; background: #f0fdf4; border: 1px solid #bbf7d0; padding: 3px 10px; border-radius: 4px;">
+                Balance (Billing - Claimed): ₹ 0.00
+              </span>
             </div>
 
           </div>

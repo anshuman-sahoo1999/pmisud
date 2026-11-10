@@ -352,11 +352,6 @@ function getFilterQueryString() {
     params.push(`timeline=${encodeURIComponent(timeline)}`);
   }
 
-  const mFilter = document.getElementById('financialMonthFilter');
-  if (mFilter && mFilter.value && mFilter.value !== 'ALL') {
-    params.push(`months=${encodeURIComponent(mFilter.value)}`);
-  }
-
   return params.length > 0 ? `?${params.join('&')}` : '';
 }
 
@@ -439,11 +434,13 @@ function resetDashboardFilters() {
 function formatInrCurrency(val) {
   if (val === null || val === undefined || isNaN(val)) return '₹ 0.00';
   const num = parseFloat(val);
-  const formatted = num.toLocaleString('en-IN', {
+  const isNegative = num < 0;
+  const absNum = Math.abs(num);
+  const formatted = absNum.toLocaleString('en-IN', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2
   });
-  return `₹ ${formatted}`;
+  return isNegative ? `₹ -${formatted}` : `₹ ${formatted}`;
 }
 
 // ----------------- STATUS PILL RENDERER -----------------
@@ -590,39 +587,30 @@ function loadControlTowerDashboard() {
         elDprTrend.innerHTML = kpis.dpr_pending_trend ? `<span class="trend-icon">▼</span> ${kpis.dpr_pending_trend}` : '';
       }
 
-      // 2. Populate Financial Progress 5 KPIs (Clean formatted numbers without Cr.)
+      // 2. Populate Financial Progress 5 KPIs (True values formatted in INR)
       const fin = data.financial_kpis || {};
-      function formatCleanInr(valLakhs) {
-        const v = parseFloat(valLakhs || 0);
-        // Format as clean number e.g. 945.40 (or full lakhs formatted)
-        const crVal = (v / 100).toFixed(2);
-        return `₹ ${parseFloat(crVal).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-      }
 
       const elFinDpr = document.getElementById('finKpiDprCost');
-      if (elFinDpr) elFinDpr.innerText = formatCleanInr(fin.completed_dpr_cost !== undefined ? fin.completed_dpr_cost : 0);
+      if (elFinDpr) elFinDpr.innerText = formatInrCurrency(fin.completed_dpr_cost !== undefined ? fin.completed_dpr_cost : 0);
 
       const elFinBilling = document.getElementById('finKpiBillingCost');
-      if (elFinBilling) elFinBilling.innerText = formatCleanInr(fin.billing_cost !== undefined ? fin.billing_cost : 0);
+      if (elFinBilling) elFinBilling.innerText = formatInrCurrency(fin.billing_cost !== undefined ? fin.billing_cost : 0);
 
       const elFinClaimed = document.getElementById('finKpiBillClaimed');
-      if (elFinClaimed) elFinClaimed.innerText = formatCleanInr(fin.bill_claimed !== undefined ? fin.bill_claimed : 0);
+      if (elFinClaimed) elFinClaimed.innerText = formatInrCurrency(fin.bill_claimed !== undefined ? fin.bill_claimed : 0);
 
       const elFinRecv = document.getElementById('finKpiReceivedUlb');
-      if (elFinRecv) elFinRecv.innerText = formatCleanInr(fin.received_from_ulb !== undefined ? fin.received_from_ulb : 0);
+      if (elFinRecv) elFinRecv.innerText = formatInrCurrency(fin.received_from_ulb !== undefined ? fin.received_from_ulb : 0);
 
       const elFinBal = document.getElementById('finKpiBalance');
-      if (elFinBal) elFinBal.innerText = formatCleanInr(fin.balance !== undefined ? fin.balance : 0);
-
-      // Populate month filter options if not yet loaded
-      const mSelect = document.getElementById('financialMonthFilter');
-      if (mSelect && mSelect.options.length <= 1 && fin.available_months) {
-        fin.available_months.forEach(m => {
-          const opt = document.createElement('option');
-          opt.value = m.month_year;
-          opt.textContent = m.month_label || m.month_year;
-          mSelect.appendChild(opt);
-        });
+      if (elFinBal) {
+        const balVal = fin.balance !== undefined ? fin.balance : 0;
+        elFinBal.innerText = formatInrCurrency(balVal);
+        if (balVal < 0) {
+          elFinBal.style.color = '#dc2626';
+        } else {
+          elFinBal.style.color = '#16a34a';
+        }
       }
 
       // 3. Populate Major Steps Lifecycle Ribbon dynamically
