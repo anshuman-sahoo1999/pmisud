@@ -1269,6 +1269,18 @@ function loadFinancialRecords(projectId) {
         elNetBal.innerText = formatInrCurrency(totalBalance);
         elNetBal.style.color = totalBalance < 0 ? '#dc2626' : '#047857';
       }
+
+      // Synchronize baseline DPR cost & badge with latest project state
+      fetch(`/api/projects/${projectId}`)
+        .then(res => res.json())
+        .then(p => {
+          const dprInput = document.getElementById('finProjectDprCost');
+          if (dprInput && p) dprInput.value = p.dpr_cost !== undefined ? p.dpr_cost : 0;
+          const pctInput = document.getElementById('finProjectBillingPct');
+          if (pctInput && p) pctInput.value = p.billing_pct !== undefined ? p.billing_pct : 80;
+          updateFinBaselinePreview();
+        })
+        .catch(() => {});
     })
     .catch(err => {
       console.error(err);
@@ -1332,7 +1344,7 @@ function deleteMonthlyRecord(recordId, monthLabel) {
       return res.json();
     })
     .then(() => {
-      showToast(`Financial record for ${monthLabel} deleted successfully.`, 'success');
+      showToast(`Financial record for ${monthLabel || 'selected month'} deleted successfully.`, 'success');
       if (projectId) loadFinancialRecords(projectId);
       refreshAllData();
       loadUpdateProjectsTable();
@@ -1345,27 +1357,6 @@ function deleteMonthlyRecord(recordId, monthLabel) {
 
 function round2(num) {
   return Math.round((Number(num) + Number.EPSILON) * 100) / 100;
-}
-
-function deleteMonthlyRecord(recordId) {
-  const projectId = document.getElementById('editProjectId')?.value;
-  if (!confirm('Remove this monthly financial record?')) return;
-
-  fetch(`/api/financials/${recordId}`, {
-    method: 'DELETE'
-  })
-    .then(res => {
-      if (!res.ok) throw new Error('Delete failed');
-      return res.json();
-    })
-    .then(() => {
-      showToast('Record removed', 'info');
-      if (projectId) loadMonthlyRecordsForEditModal(projectId);
-      refreshAllData();
-    })
-    .catch(err => {
-      showToast(err.message, 'error');
-    });
 }
 
 // ----------------- DELETE PROJECT -----------------

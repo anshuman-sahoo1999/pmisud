@@ -1023,6 +1023,7 @@ def sync_project_financial_totals(project_id: int, db: Session):
         proj.billing_cost = 0.0
         proj.bill_claimed = 0.0
         proj.received_from_ulb = 0.0
+        proj.dpr_cost = 0.0
     db.commit()
     db.refresh(proj)
 
@@ -1033,6 +1034,23 @@ def list_project_financials(id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Project not found")
     records = db.query(ProjectFinancialRecord).filter(ProjectFinancialRecord.project_id == id)\
                 .order_by(ProjectFinancialRecord.month_year.asc()).all()
+
+    # Auto-bridge existing project-level financial amounts if no individual monthly records exist
+    if not records and (float(proj.billing_cost or 0) > 0 or float(proj.bill_claimed or 0) > 0 or float(proj.received_from_ulb or 0) > 0):
+        init_rec = ProjectFinancialRecord(
+            project_id=id,
+            month_year="2026-11",
+            month_label="Nov 2026",
+            billing_cost=float(proj.billing_cost or 0.0),
+            bill_claimed=float(proj.bill_claimed or 0.0),
+            received_from_ulb=float(proj.received_from_ulb or 0.0),
+            remarks="Recorded Financial Entry"
+        )
+        db.add(init_rec)
+        db.commit()
+        db.refresh(init_rec)
+        records = [init_rec]
+
     return [r.to_dict() for r in records]
 
 @app.post("/api/projects/{id}/financials")
