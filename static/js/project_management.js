@@ -722,7 +722,7 @@ function renderUpdateProjectsRows(projects) {
         <td style="max-width:200px; font-size:12px; color:#64748b;">${escapeHtml(p.remarks || '-')}</td>
         <td>
           <div class="action-btn-group">
-            <button class="btn-action-edit" onclick="openEditProjectModal(${p.id})">
+            <button class="btn-action-edit" onclick="openEditChoiceModal(${p.id})">
               <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
               Edit
             </button>
@@ -737,46 +737,60 @@ function renderUpdateProjectsRows(projects) {
   }).join('');
 }
 
-// ----------------- EDIT PROJECT MODAL -----------------
+// ----------------- MODAL CHOICE: PHYSICAL VS FINANCIAL -----------------
 
-function openEditProjectModal(projectId) {
+let activeEditProjectId = null;
+let projectFinancialsCache = [];
+
+function openEditChoiceModal(projectId) {
+  activeEditProjectId = projectId;
+
+  fetch(`/api/projects/${projectId}`)
+    .then(res => res.json())
+    .then(proj => {
+      const nameEl = document.getElementById('editChoiceProjectName');
+      if (nameEl) nameEl.innerText = proj.project_name;
+
+      const locEl = document.getElementById('editChoiceLocation');
+      if (locEl) locEl.innerText = `${proj.district} • ${proj.ulb} (${proj.project_type_name})`;
+
+      openModal('editChoiceModal');
+    })
+    .catch(err => {
+      console.error(err);
+      showToast('Could not fetch project details', 'error');
+    });
+}
+
+function selectUpdateType(type) {
+  closeModal('editChoiceModal');
+  if (!activeEditProjectId) return;
+
+  if (type === 'physical') {
+    openPhysicalEditModal(activeEditProjectId);
+  } else if (type === 'financial') {
+    openFinancialEditModal(activeEditProjectId);
+  }
+}
+
+// ----------------- PHYSICAL PROGRESS UPDATE MODAL -----------------
+
+function openPhysicalEditModal(projectId) {
+  activeEditProjectId = projectId;
+
   fetch(`/api/projects/${projectId}`)
     .then(res => res.json())
     .then(proj => {
       document.getElementById('editProjectId').value = proj.id;
       document.getElementById('editProjectNameDisplay').innerText = proj.project_name;
       document.getElementById('editProjectLocationDisplay').innerText = `${proj.district} • ${proj.ulb} (${proj.project_type_name})`;
-      setTimelinePickers(proj.timeline, 'editProjectTimelineStart', 'editProjectTimelineEnd', 'editProjectTimeline', 'editProjectTimelinePreview');
-      const eStart = document.getElementById('editProjectTimelineStart');
-      if (eStart) {
-        eStart.oninput = syncEditTimeline;
-        eStart.onchange = syncEditTimeline;
-      }
-      const eEnd = document.getElementById('editProjectTimelineEnd');
-      if (eEnd) {
-        eEnd.oninput = syncEditTimeline;
-        eEnd.onchange = syncEditTimeline;
-      }
+
+      const tlInput = document.getElementById('editProjectTimeline');
+      if (tlInput) tlInput.value = proj.timeline || 'N/A';
+
       document.getElementById('editProjectRemarks').value = proj.remarks || '';
 
-      // Set financial inputs
-      const dprInput = document.getElementById('editProjectDprCost');
-      if (dprInput) dprInput.value = proj.dpr_cost !== undefined ? proj.dpr_cost : 0;
-
-      const pctInput = document.getElementById('editProjectBillingPct');
-      if (pctInput) pctInput.value = proj.billing_pct !== undefined ? proj.billing_pct : 80;
-
-      const claimInput = document.getElementById('editProjectBillClaimed');
-      if (claimInput) claimInput.value = proj.bill_claimed !== undefined ? proj.bill_claimed : 0;
-
-      const recvInput = document.getElementById('editProjectReceivedUlb');
-      if (recvInput) recvInput.value = proj.received_from_ulb !== undefined ? proj.received_from_ulb : 0;
-
-      if (typeof updateEditProjectFinancialPreview === 'function') {
-        updateEditProjectFinancialPreview();
-      }
-
-      // Update live status badge based on project progress
+      // Update live status badge
       const stBadge = document.getElementById('editProjectLiveStatusBadge');
       if (stBadge) {
         const curPct = parseFloat(proj.progress_pct || 0);
@@ -798,7 +812,7 @@ function openEditProjectModal(projectId) {
         }
       }
 
-      // Render 7-Step & 18-Sub-step Checklist for Edit Modal
+      // Render 7-Step & 18-Sub-step Checklist for Physical Progress Modal
       renderSubstepChecklist(
         proj.project_type_id,
         'editProjectSubstepsContainer',
@@ -812,8 +826,13 @@ function openEditProjectModal(projectId) {
     })
     .catch(err => {
       console.error(err);
-      showToast('Could not fetch project details', 'error');
+      showToast('Could not load physical progress: ' + err.message, 'error');
     });
+}
+
+// Backwards compatibility alias
+function openEditProjectModal(projectId) {
+  openEditChoiceModal(projectId);
 }
 
 let isUpdatingProject = false;
@@ -822,30 +841,19 @@ function handleUpdateProjectSubmit(e) {
   if (e) e.preventDefault();
 
   if (isUpdatingProject) {
-    console.warn('Project update already in progress. Ignoring duplicate submission.');
+    console.warn('Project update already in progress.');
     return;
   }
 
   const projectId = document.getElementById('editProjectId').value;
-  const newTimeline = syncEditTimeline() || (document.getElementById('editProjectTimeline') ? document.getElementById('editProjectTimeline').value.trim() : '') || 'N/A';
   const newRemarks = document.getElementById('editProjectRemarks').value.trim();
-
-  const dprCost = parseFloat(document.getElementById('editProjectDprCost')?.value || 0);
-  const billingPct = parseFloat(document.getElementById('editProjectBillingPct')?.value || 80);
-  const billClaimed = parseFloat(document.getElementById('editProjectBillClaimed')?.value || 0);
-  const receivedUlb = parseFloat(document.getElementById('editProjectReceivedUlb')?.value || 0);
   const completedSubs = document.getElementById('editProjectCompletedSubsteps')?.value || '';
   const progPct = parseFloat(document.getElementById('editProjectLiveProgress')?.getAttribute('data-pct') || 0);
   const currentStatus = progPct >= 100.0 ? 'Completed' : (progPct > 0.0 ? 'In-Progress' : 'Yet to Start');
 
   const payload = {
     current_status: currentStatus,
-    timeline: newTimeline,
     remarks: newRemarks,
-    dpr_cost: dprCost,
-    billing_pct: billingPct,
-    bill_claimed: billClaimed,
-    received_from_ulb: receivedUlb,
     completed_substeps: completedSubs,
     progress_pct: progPct
   };
@@ -868,197 +876,399 @@ function handleUpdateProjectSubmit(e) {
       return res.json();
     })
     .then(data => {
-      showToast('Project updated successfully!', 'success');
+      showToast('Physical progress & status updated successfully!', 'success');
       closeModal('editProjectModal');
       
-      // Update tables and map everywhere
+      // Update tables and dashboard everywhere
       refreshAllData();
       loadUpdateProjectsTable();
     })
     .catch(err => {
       console.error(err);
-      showToast('Error updating project: ' + err.message, 'error');
+      showToast('Error updating physical progress: ' + err.message, 'error');
     })
     .finally(() => {
       isUpdatingProject = false;
       if (updateBtn) {
         updateBtn.disabled = false;
-        updateBtn.innerText = 'Update Project';
+        updateBtn.innerText = 'Update Physical Progress';
       }
     });
 }
 
-// ----------------- LIVE FINANCIAL PREVIEW HELPERS -----------------
+// ----------------- FINANCIAL PROGRESS MODAL WORKFLOW -----------------
 
-function updateEditProjectFinancialPreview() {
-  const dpr = parseFloat(document.getElementById('editProjectDprCost')?.value || 0);
-  const pct = parseFloat(document.getElementById('editProjectBillingPct')?.value || 0);
-  const claimed = parseFloat(document.getElementById('editProjectBillClaimed')?.value || 0);
+function openFinancialEditModal(projectId) {
+  activeEditProjectId = projectId;
 
-  const bCost = dpr * (pct / 100);
-  const bal = bCost - claimed;
-
-  const bBadge = document.getElementById('editProjectCalcBillingBadge');
-  if (bBadge) {
-    bBadge.innerText = `Billing Cost: ${formatInrCurrency(bCost)}`;
-  }
-
-  const balBadge = document.getElementById('editProjectCalcBalanceBadge');
-  if (balBadge) {
-    balBadge.innerText = `Balance (Billing - Claimed): ${formatInrCurrency(bal)}`;
-    if (bal < 0) {
-      balBadge.style.color = '#dc2626';
-      balBadge.style.background = '#fef2f2';
-      balBadge.style.borderColor = '#fecaca';
-    } else {
-      balBadge.style.color = '#047857';
-      balBadge.style.background = '#f0fdf4';
-      balBadge.style.borderColor = '#bbf7d0';
-    }
-  }
-}
-
-function updateCreateProjectFinancialPreview() {
-  const dpr = parseFloat(document.getElementById('createProjectDprCost')?.value || 0);
-  const pct = parseFloat(document.getElementById('createProjectBillingPct')?.value || 0);
-  const claimed = parseFloat(document.getElementById('createProjectBillClaimed')?.value || 0);
-
-  const bCost = dpr * (pct / 100);
-  const bal = bCost - claimed;
-
-  const bBadge = document.getElementById('createProjectCalcBillingBadge');
-  if (bBadge) {
-    bBadge.innerText = `Billing Cost: ${formatInrCurrency(bCost)}`;
-  }
-
-  const balBadge = document.getElementById('createProjectCalcBalanceBadge');
-  if (balBadge) {
-    balBadge.innerText = `Balance (Billing - Claimed): ${formatInrCurrency(bal)}`;
-    if (bal < 0) {
-      balBadge.style.color = '#dc2626';
-      balBadge.style.background = '#fef2f2';
-      balBadge.style.borderColor = '#fecaca';
-    } else {
-      balBadge.style.color = '#047857';
-      balBadge.style.background = '#f0fdf4';
-      balBadge.style.borderColor = '#bbf7d0';
-    }
-  }
-}
-
-// ----------------- MONTHLY FINANCIAL RECORDS (LEGACY STUBS) -----------------
-
-function loadMonthlyRecordsForEditModal(projectId) {
-  const container = document.getElementById('editProjectMonthlyRecordsContainer');
-  if (!container) return;
-
-  container.innerHTML = `<div style="font-size: 11px; color: #64748b; padding: 6px;">Loading monthly records...</div>`;
-
-  fetch(`/api/projects/${projectId}/financials`)
+  fetch(`/api/projects/${projectId}`)
     .then(res => res.json())
-    .then(records => {
-      if (!records || records.length === 0) {
-        container.innerHTML = `<div style="font-size: 11px; color: #94a3b8; font-style: italic; padding: 6px;">No monthly billing cycles added yet. Click "+ Add Monthly Cycle" to create one.</div>`;
-        return;
-      }
+    .then(proj => {
+      document.getElementById('finProjectId').value = proj.id;
+      document.getElementById('finProjectNameDisplay').innerText = proj.project_name;
+      document.getElementById('finProjectLocationDisplay').innerText = `${proj.district} • ${proj.ulb} (${proj.project_type_name})`;
 
-      container.innerHTML = `
-        <table style="width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 4px;">
-          <thead>
-            <tr style="background: #f1f5f9; color: var(--text-muted); text-align: left; border-bottom: 1px solid var(--border-color);">
-              <th style="padding: 4px 6px;">Month</th>
-              <th style="padding: 4px 6px;">Billing Cost</th>
-              <th style="padding: 4px 6px;">Claimed</th>
-              <th style="padding: 4px 6px;">Received</th>
-              <th style="padding: 4px 6px; text-align: center;">Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${records.map(r => `
-              <tr style="border-bottom: 1px solid #eef2f6;">
-                <td style="padding: 4px 6px; font-weight: 600; color: var(--gov-navy);">${escapeHtml(r.month_label || r.month_year)}</td>
-                <td style="padding: 4px 6px; font-weight: 700; color: #1d4ed8;">₹ ${r.billing_cost.toFixed(2)} L</td>
-                <td style="padding: 4px 6px; color: #b45309;">₹ ${r.bill_claimed.toFixed(2)} L</td>
-                <td style="padding: 4px 6px; color: #047857;">₹ ${r.received_from_ulb.toFixed(2)} L</td>
-                <td style="padding: 4px 6px; text-align: center;">
-                  <button type="button" onclick="deleteMonthlyRecord(${r.id})" style="background: none; border: none; color: #dc2626; cursor: pointer; padding: 2px;" title="Remove record">
-                    <svg class="icon-svg icon-svg-xs" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-                  </button>
-                </td>
-              </tr>
-            `).join('')}
-          </tbody>
-        </table>
-      `;
+      document.getElementById('finProjectDprCost').value = proj.dpr_cost !== undefined ? proj.dpr_cost : 0;
+      document.getElementById('finProjectBillingPct').value = proj.billing_pct !== undefined ? proj.billing_pct : 80;
+
+      updateFinBaselinePreview();
+      resetFinRecordForm();
+      loadFinancialRecords(projectId);
+
+      openModal('financialProgressModal');
     })
     .catch(err => {
       console.error(err);
-      container.innerHTML = `<div style="font-size: 11px; color: #ef4444; padding: 6px;">Error loading monthly records.</div>`;
+      showToast('Could not load financial details: ' + err.message, 'error');
     });
 }
 
-function toggleAddMonthlyRecordForm() {
-  const form = document.getElementById('inlineAddMonthForm');
-  if (!form) return;
-  const isHidden = form.style.display === 'none' || !form.style.display;
-  form.style.display = isHidden ? 'block' : 'none';
+function updateFinBaselinePreview() {
+  const dpr = parseFloat(document.getElementById('finProjectDprCost')?.value || 0);
+  const pct = parseFloat(document.getElementById('finProjectBillingPct')?.value || 0);
+  const bCost = dpr * (pct / 100);
 
-  // Set default current month
-  const monthInput = document.getElementById('newRecMonth');
-  if (monthInput && !monthInput.value) {
-    const d = new Date();
-    const mm = String(d.getMonth() + 1).padStart(2, '0');
-    monthInput.value = `${d.getFullYear()}-${mm}`;
+  const badge = document.getElementById('finProjectBaselineCostBadge');
+  if (badge) {
+    badge.innerText = `Baseline Billing Cost: ${formatInrCurrency(bCost)}`;
   }
 }
 
-function saveMonthlyRecordFromModal() {
-  const projectId = document.getElementById('editProjectId')?.value;
-  const monthVal = document.getElementById('newRecMonth')?.value;
-  const billingVal = parseFloat(document.getElementById('newRecBilling')?.value || 0);
-  const claimVal = parseFloat(document.getElementById('newRecClaimed')?.value || 0);
-  const recvVal = parseFloat(document.getElementById('newRecRecv')?.value || 0);
+function saveFinBaseline() {
+  const projectId = document.getElementById('finProjectId')?.value;
+  if (!projectId) return;
 
-  if (!projectId || !monthVal) {
-    showToast('Please select a valid month', 'error');
+  const dprCost = parseFloat(document.getElementById('finProjectDprCost')?.value || 0);
+  const billingPct = parseFloat(document.getElementById('finProjectBillingPct')?.value || 80);
+
+  fetch(`/api/projects/${projectId}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      dpr_cost: dprCost,
+      billing_pct: billingPct
+    })
+  })
+    .then(res => {
+      if (!res.ok) throw new Error('Failed to update baseline');
+      return res.json();
+    })
+    .then(updated => {
+      showToast('Project baseline DPR cost & billing % updated!', 'success');
+      updateFinBaselinePreview();
+      refreshAllData();
+      loadUpdateProjectsTable();
+    })
+    .catch(err => {
+      console.error(err);
+      showToast('Error updating baseline: ' + err.message, 'error');
+    });
+}
+
+function fillFinRecordBillingFromBaseline() {
+  const dpr = parseFloat(document.getElementById('finProjectDprCost')?.value || 0);
+  const pct = parseFloat(document.getElementById('finProjectBillingPct')?.value || 0);
+  const bCost = round2(dpr * (pct / 100));
+
+  const billingInput = document.getElementById('finRecordBilling');
+  if (billingInput) {
+    billingInput.value = bCost;
+    updateFinRecordLivePreview();
+  }
+}
+
+function updateFinRecordLivePreview() {
+  const billing = parseFloat(document.getElementById('finRecordBilling')?.value || 0);
+  const claimed = parseFloat(document.getElementById('finRecordClaimed')?.value || 0);
+  const balance = billing - claimed;
+
+  const badge = document.getElementById('finRecordCalcBalanceBadge');
+  if (badge) {
+    badge.innerText = `Balance: ${formatInrCurrency(balance)}`;
+    if (balance < 0) {
+      badge.style.color = '#dc2626';
+      badge.style.background = '#fef2f2';
+      badge.style.borderColor = '#fecaca';
+    } else {
+      badge.style.color = '#047857';
+      badge.style.background = '#f0fdf4';
+      badge.style.borderColor = '#bbf7d0';
+    }
+  }
+}
+
+function resetFinRecordForm() {
+  document.getElementById('editingFinRecordId').value = '';
+  document.getElementById('finFormModeTitle').innerText = 'Add Monthly Financial Record';
+  
+  const modeBadge = document.getElementById('finFormModeBadge');
+  if (modeBadge) modeBadge.style.display = 'none';
+
+  const cancelBtn = document.getElementById('btnCancelEditFinRecord');
+  if (cancelBtn) cancelBtn.style.display = 'none';
+
+  const saveBtn = document.getElementById('btnSaveFinRecord');
+  if (saveBtn) saveBtn.innerText = 'Save Monthly Record';
+
+  const formCard = document.getElementById('finRecordFormCard');
+  if (formCard) formCard.classList.remove('form-editing');
+
+  // Set default current month & year
+  const now = new Date();
+  const curMonth = String(now.getMonth() + 1).padStart(2, '0');
+  const curYear = String(now.getFullYear());
+
+  const monthSel = document.getElementById('finRecordMonth');
+  if (monthSel) monthSel.value = curMonth;
+
+  const yearSel = document.getElementById('finRecordYear');
+  if (yearSel) yearSel.value = curYear;
+
+  document.getElementById('finRecordBilling').value = '';
+  document.getElementById('finRecordClaimed').value = '';
+  document.getElementById('finRecordReceived').value = '';
+  document.getElementById('finRecordRemarks').value = '';
+
+  updateFinRecordLivePreview();
+}
+
+const MONTH_NAMES = {
+  '01': 'Jan', '02': 'Feb', '03': 'Mar', '04': 'Apr',
+  '05': 'May', '06': 'Jun', '07': 'Jul', '08': 'Aug',
+  '09': 'Sep', '10': 'Oct', '11': 'Nov', '12': 'Dec'
+};
+
+function handleSaveFinancialRecord() {
+  const projectId = document.getElementById('finProjectId')?.value;
+  if (!projectId) {
+    showToast('Invalid project selected', 'error');
     return;
   }
 
-  // Format month label like "Jan 2026"
-  const [yr, mo] = monthVal.split('-');
-  const dateObj = new Date(parseInt(yr), parseInt(mo) - 1, 1);
-  const monthLabel = dateObj.toLocaleString('en-US', { month: 'short', year: 'numeric' });
+  const recordId = document.getElementById('editingFinRecordId')?.value;
+  const month = document.getElementById('finRecordMonth')?.value || '11';
+  const year = document.getElementById('finRecordYear')?.value || '2026';
+  const monthYear = `${year}-${month}`;
+  const monthLabel = `${MONTH_NAMES[month] || month} ${year}`;
+
+  const billing = parseFloat(document.getElementById('finRecordBilling')?.value || 0);
+  const claimed = parseFloat(document.getElementById('finRecordClaimed')?.value || 0);
+  const received = parseFloat(document.getElementById('finRecordReceived')?.value || 0);
+  const remarks = document.getElementById('finRecordRemarks')?.value.trim();
 
   const payload = {
-    month_year: monthVal,
+    month_year: monthYear,
     month_label: monthLabel,
-    billing_cost: billingVal,
-    bill_claimed: claimVal,
-    received_from_ulb: recvVal,
-    remarks: `Manual entry for ${monthLabel}`
+    billing_cost: billing,
+    bill_claimed: claimed,
+    received_from_ulb: received,
+    remarks: remarks || `Financial cycle for ${monthLabel}`
   };
 
-  fetch(`/api/projects/${projectId}/financials`, {
-    method: 'POST',
+  const isEditing = Boolean(recordId);
+  const url = isEditing ? `/api/financials/${recordId}` : `/api/projects/${projectId}/financials`;
+  const method = isEditing ? 'PUT' : 'POST';
+
+  const saveBtn = document.getElementById('btnSaveFinRecord');
+  if (saveBtn) {
+    saveBtn.disabled = true;
+    saveBtn.innerText = isEditing ? 'Updating...' : 'Saving...';
+  }
+
+  fetch(url, {
+    method: method,
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload)
   })
     .then(res => {
-      if (!res.ok) throw new Error('Save failed');
+      if (!res.ok) throw new Error('Failed to save financial record');
       return res.json();
     })
     .then(data => {
-      showToast(`Monthly record for ${monthLabel} saved!`, 'success');
-      loadMonthlyRecordsForEditModal(projectId);
-      document.getElementById('inlineAddMonthForm').style.display = 'none';
-      document.getElementById('newRecBilling').value = '';
-      document.getElementById('newRecClaimed').value = '';
-      document.getElementById('newRecRecv').value = '';
+      showToast(`Financial record for ${monthLabel} saved successfully!`, 'success');
+      resetFinRecordForm();
+      loadFinancialRecords(projectId);
       refreshAllData();
+      loadUpdateProjectsTable();
     })
     .catch(err => {
-      showToast(err.message, 'error');
+      console.error(err);
+      showToast('Error saving record: ' + err.message, 'error');
+    })
+    .finally(() => {
+      if (saveBtn) {
+        saveBtn.disabled = false;
+        saveBtn.innerText = isEditing ? 'Update Monthly Record' : 'Save Monthly Record';
+      }
     });
+}
+
+function loadFinancialRecords(projectId) {
+  const tbody = document.getElementById('finSubmissionsTableBody');
+  if (!tbody) return;
+
+  tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; padding: 20px; color: #64748b;">Loading monthly records...</td></tr>`;
+
+  fetch(`/api/projects/${projectId}/financials`)
+    .then(res => res.json())
+    .then(records => {
+      projectFinancialsCache = records || [];
+
+      const countBadge = document.getElementById('finRecordsCountBadge');
+      if (countBadge) {
+        countBadge.innerText = `${projectFinancialsCache.length} ${projectFinancialsCache.length === 1 ? 'Record' : 'Records'}`;
+      }
+
+      let totalBilling = 0;
+      let totalClaimed = 0;
+      let totalReceived = 0;
+
+      if (projectFinancialsCache.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="8" style="text-align: center; padding: 26px; color: #94a3b8; font-style: italic;">
+              No monthly financial records added yet. Use the form above to record your first monthly cycle.
+            </td>
+          </tr>
+        `;
+      } else {
+        tbody.innerHTML = projectFinancialsCache.map((r, idx) => {
+          totalBilling += Number(r.billing_cost || 0);
+          totalClaimed += Number(r.bill_claimed || 0);
+          totalReceived += Number(r.received_from_ulb || 0);
+          const bal = (r.billing_cost || 0) - (r.bill_claimed || 0);
+          const isBalNeg = bal < 0;
+
+          return `
+            <tr>
+              <td style="text-align: center; font-weight: 600; color: #64748b;">${idx + 1}</td>
+              <td style="font-weight: 700; color: var(--gov-navy); white-space: nowrap;">
+                ${escapeHtml(r.month_label || r.month_year)}
+              </td>
+              <td style="text-align: right; font-weight: 700; color: #1d4ed8; font-family: monospace;">
+                ${formatInrCurrency(r.billing_cost)}
+              </td>
+              <td style="text-align: right; font-weight: 600; color: #b45309; font-family: monospace;">
+                ${formatInrCurrency(r.bill_claimed)}
+              </td>
+              <td style="text-align: right; font-weight: 600; color: #047857; font-family: monospace;">
+                ${formatInrCurrency(r.received_from_ulb)}
+              </td>
+              <td style="text-align: right; font-weight: 700; color: ${isBalNeg ? '#dc2626' : '#047857'}; font-family: monospace;">
+                ${formatInrCurrency(bal)}
+              </td>
+              <td style="max-width: 180px; font-size: 11.5px; color: #475569;">
+                ${escapeHtml(r.remarks || '-')}
+              </td>
+              <td style="text-align: center;">
+                <div class="fin-action-btn-group">
+                  <button type="button" class="btn-fin-edit" onclick="editMonthlyRecord(${r.id})" title="Edit this submission">
+                    <svg class="icon-svg icon-svg-xs" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                    Edit
+                  </button>
+                  <button type="button" class="btn-fin-delete" onclick="deleteMonthlyRecord(${r.id}, '${escapeHtml(r.month_label || r.month_year)}')" title="Delete this record">
+                    <svg class="icon-svg icon-svg-xs" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                    Delete
+                  </button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      // Update Cumulative Summary Chips
+      const totalBalance = totalBilling - totalClaimed;
+      const elTotBilling = document.getElementById('finSummaryTotalBilling');
+      if (elTotBilling) elTotBilling.innerText = formatInrCurrency(totalBilling);
+
+      const elTotClaimed = document.getElementById('finSummaryTotalClaimed');
+      if (elTotClaimed) elTotClaimed.innerText = formatInrCurrency(totalClaimed);
+
+      const elTotRecv = document.getElementById('finSummaryTotalReceived');
+      if (elTotRecv) elTotRecv.innerText = formatInrCurrency(totalReceived);
+
+      const elNetBal = document.getElementById('finSummaryNetBalance');
+      if (elNetBal) {
+        elNetBal.innerText = formatInrCurrency(totalBalance);
+        elNetBal.style.color = totalBalance < 0 ? '#dc2626' : '#047857';
+      }
+    })
+    .catch(err => {
+      console.error(err);
+      tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; padding: 16px; color: #dc2626;">Error loading records: ${escapeHtml(err.message)}</td></tr>`;
+    });
+}
+
+function editMonthlyRecord(recordId) {
+  const record = projectFinancialsCache.find(r => r.id === recordId);
+  if (!record) {
+    showToast('Record not found', 'error');
+    return;
+  }
+
+  document.getElementById('editingFinRecordId').value = record.id;
+  document.getElementById('finFormModeTitle').innerText = `Edit Monthly Record (${record.month_label || record.month_year})`;
+
+  const modeBadge = document.getElementById('finFormModeBadge');
+  if (modeBadge) modeBadge.style.display = 'inline-block';
+
+  const cancelBtn = document.getElementById('btnCancelEditFinRecord');
+  if (cancelBtn) cancelBtn.style.display = 'inline-block';
+
+  const saveBtn = document.getElementById('btnSaveFinRecord');
+  if (saveBtn) saveBtn.innerText = 'Update Monthly Record';
+
+  const formCard = document.getElementById('finRecordFormCard');
+  if (formCard) formCard.classList.add('form-editing');
+
+  // Parse YYYY-MM
+  if (record.month_year && record.month_year.includes('-')) {
+    const [yr, mo] = record.month_year.split('-');
+    const mSel = document.getElementById('finRecordMonth');
+    if (mSel) mSel.value = mo;
+    const ySel = document.getElementById('finRecordYear');
+    if (ySel) ySel.value = yr;
+  }
+
+  document.getElementById('finRecordBilling').value = record.billing_cost !== undefined ? record.billing_cost : 0;
+  document.getElementById('finRecordClaimed').value = record.bill_claimed !== undefined ? record.bill_claimed : 0;
+  document.getElementById('finRecordReceived').value = record.received_from_ulb !== undefined ? record.received_from_ulb : 0;
+  document.getElementById('finRecordRemarks').value = record.remarks || '';
+
+  updateFinRecordLivePreview();
+
+  formCard?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function deleteMonthlyRecord(recordId, monthLabel) {
+  if (!confirm(`Are you sure you want to delete the financial record for ${monthLabel || 'this month'}?`)) {
+    return;
+  }
+
+  const projectId = document.getElementById('finProjectId')?.value;
+
+  fetch(`/api/financials/${recordId}`, {
+    method: 'DELETE'
+  })
+    .then(res => {
+      if (!res.ok) throw new Error('Delete failed');
+      return res.json();
+    })
+    .then(() => {
+      showToast(`Financial record for ${monthLabel} deleted successfully.`, 'success');
+      if (projectId) loadFinancialRecords(projectId);
+      refreshAllData();
+      loadUpdateProjectsTable();
+    })
+    .catch(err => {
+      console.error(err);
+      showToast('Error deleting record: ' + err.message, 'error');
+    });
+}
+
+function round2(num) {
+  return Math.round((Number(num) + Number.EPSILON) * 100) / 100;
 }
 
 function deleteMonthlyRecord(recordId) {

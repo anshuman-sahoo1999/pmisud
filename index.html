@@ -4061,9 +4061,9 @@
   </div>
 
   <!-- ======================================================================
-       MODAL 3: EDIT PROJECT MODAL (Update Project Action)
+       MODAL 2B: CHOOSE UPDATE STATUS TYPE (Physical vs Financial)
        ====================================================================== -->
-  <div id="editProjectModal" class="modal-overlay">
+  <div id="editChoiceModal" class="modal-overlay">
     <div class="modal-card">
       <div class="modal-header">
         <h3>
@@ -4071,7 +4071,100 @@
             <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
             <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
           </svg>
-          Update Project Status & Details
+          Update Project Status
+        </h3>
+        <button class="btn-modal-close" onclick="closeModal('editChoiceModal')" aria-label="Close modal">
+          <svg class="icon-svg" viewBox="0 0 24 24">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div style="margin-bottom: 14px; padding: 12px 14px; background: #f8fafc; border-radius: 8px; border: 1px solid var(--border-color);">
+          <div style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: #64748b; letter-spacing: 0.5px;">Selected Project</div>
+          <div id="editChoiceProjectName" style="font-weight: 700; font-size: 14px; color: var(--gov-navy); margin-top: 2px;"></div>
+          <div id="editChoiceLocation" style="font-size: 11.5px; color: #64748b; margin-top: 2px;"></div>
+        </div>
+
+        <div style="font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 8px;">
+          Which type of Status do you want to update?
+        </div>
+
+        <div class="status-choice-container">
+          <!-- Physical Progress Choice Card -->
+          <div class="status-choice-card choice-physical" onclick="selectUpdateType('physical')">
+            <div class="status-choice-icon">
+              <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <line x1="16" y1="13" x2="8" y2="13"></line>
+                <line x1="16" y1="17" x2="8" y2="17"></line>
+                <polyline points="10 9 9 9 8 9"></polyline>
+              </svg>
+            </div>
+            <div class="status-choice-body">
+              <h4>Physical Progress</h4>
+              <p>Update 9 Major Steps, 18 Sub-steps execution status (Yet to Start, In-Progress, Completed) and remarks.</p>
+              <div class="status-choice-tags">
+                <span class="choice-tag">Lifecycle Steps</span>
+                <span class="choice-tag">18 Sub-steps</span>
+                <span class="choice-tag">Progress Notes</span>
+              </div>
+            </div>
+            <div class="status-choice-arrow">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="9 18 15 12 9 6"></polyline>
+              </svg>
+            </div>
+          </div>
+
+          <!-- Financial Progress Choice Card -->
+          <div class="status-choice-card choice-financial" onclick="selectUpdateType('financial')">
+            <div class="status-choice-icon">
+              <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"></circle>
+                <path d="M12 6v12M17 10H9.5a2.5 2.5 0 0 0 0 5H15a2.5 2.5 0 0 1 0 5H7"></path>
+              </svg>
+            </div>
+            <div class="status-choice-body">
+              <h4>Financial Progress</h4>
+              <p>Manage monthly cycles, enter billing &amp; claims, and edit or delete individual submission records.</p>
+              <div class="status-choice-tags">
+                <span class="choice-tag">Month &amp; Year Picker</span>
+                <span class="choice-tag">Billing &amp; Receipts</span>
+                <span class="choice-tag">Edit &amp; Delete Records</span>
+              </div>
+            </div>
+            <div class="status-choice-arrow">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="9 18 15 12 9 6"></polyline>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" onclick="closeModal('editChoiceModal')">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       MODAL 3: EDIT PHYSICAL PROGRESS MODAL (Physical Status & Remarks)
+       ====================================================================== -->
+  <div id="editProjectModal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>
+          <svg class="icon-svg" viewBox="0 0 24 24">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="16" y1="13" x2="8" y2="13"></line>
+            <line x1="16" y1="17" x2="8" y2="17"></line>
+            <polyline points="10 9 9 9 8 9"></polyline>
+          </svg>
+          Update Physical Progress &amp; Status
         </h3>
         <button class="btn-modal-close" onclick="closeModal('editProjectModal')" aria-label="Close modal">
           <svg class="icon-svg" viewBox="0 0 24 24">
@@ -4083,6 +4176,7 @@
       <form id="editProjectForm" action="javascript:void(0);" onsubmit="handleUpdateProjectSubmit(event); return false;">
         <div class="modal-body">
           <input type="hidden" id="editProjectId" />
+          <input type="hidden" id="editProjectTimeline" />
 
           <div
             style="margin-bottom: 14px; padding: 12px 14px; background: #f8fafc; border-radius: 8px; border: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
@@ -4096,29 +4190,8 @@
             </div>
           </div>
 
-          <div class="form-field-group" style="margin-bottom: 14px;">
-            <label>Timeline (Month &amp; Year)</label>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-              <div>
-                <span style="font-size: 11px; color: #64748b; display: block; margin-bottom: 3px;">Start Month &amp; Year</span>
-                <input type="month" id="editProjectTimelineStart" onchange="syncEditTimeline()" style="padding: 7px 10px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 13px; width: 100%; box-sizing: border-box;" />
-              </div>
-              <div>
-                <span style="font-size: 11px; color: #64748b; display: block; margin-bottom: 3px;">Completion Month &amp; Year</span>
-                <input type="month" id="editProjectTimelineEnd" onchange="syncEditTimeline()" style="padding: 7px 10px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 13px; width: 100%; box-sizing: border-box;" />
-              </div>
-            </div>
-            <input type="hidden" id="editProjectTimeline" />
-            <span id="editProjectTimelinePreview" style="font-size: 11px; color: #0369a1; margin-top: 4px; display: block; font-weight: 600;"></span>
-          </div>
-
-          <div class="form-field-group">
-            <label for="editProjectRemarks">Remarks</label>
-            <textarea id="editProjectRemarks" placeholder="Update progress notes, clearances, or remarks..."></textarea>
-          </div>
-
           <!-- 7-Step & 18-Sub-step Interactive Lifecycle Checklist in Edit Modal -->
-          <div class="lifecycle-form-checklist-card" style="margin-top: 14px;">
+          <div class="lifecycle-form-checklist-card">
             <div class="checklist-header-strip">
               <div class="chk-header-title">
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#0b4ea2" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
@@ -4143,58 +4216,14 @@
             </div>
           </div>
 
-          <!-- Financial Details Section in Modal -->
-          <div
-            style="margin-top: 14px; padding: 14px 16px; background: #f8fafc; border: 1px solid var(--border-color); border-radius: 8px;">
-            <div
-              style="font-size: 13px; font-weight: 700; color: var(--gov-navy); margin-bottom: 2px; display: flex; align-items: center; gap: 6px;">
-              <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24">
-                <circle cx="12" cy="12" r="10" />
-                <path d="M12 6v12M17 10H9.5a2.5 2.5 0 0 0 0 5H15a2.5 2.5 0 0 1 0 5H7" />
-              </svg>
-              Financial Progress (Amounts in ₹)
-            </div>
-            <div style="font-size: 11px; color: var(--text-muted); margin-bottom: 12px;">
-              Enter actual project DPR cost, billing percentage, and payment details
-            </div>
-
-            <div class="form-row-2">
-              <div class="form-field-group">
-                <label for="editProjectDprCost">Completed Project DPR Cost (₹)</label>
-                <input type="number" step="0.01" id="editProjectDprCost" placeholder="e.g. 83896488" oninput="updateEditProjectFinancialPreview()" />
-              </div>
-              <div class="form-field-group">
-                <label for="editProjectBillingPct">Billing % as per DPR terms (%)</label>
-                <input type="number" step="0.1" min="0.1" max="100" id="editProjectBillingPct" placeholder="e.g. 1.7" oninput="updateEditProjectFinancialPreview()" />
-              </div>
-            </div>
-
-            <!-- Live Calculated Billing Cost Badge -->
-            <div style="display: flex; justify-content: flex-end; margin-top: 4px; margin-bottom: 10px;">
-              <span id="editProjectCalcBillingBadge" style="font-size: 11.5px; font-weight: 700; color: #1d4ed8; background: #eff6ff; border: 1px solid #bfdbfe; padding: 3px 10px; border-radius: 4px;">
-                Billing Cost: ₹ 0.00
-              </span>
-            </div>
-
-            <div class="form-row-2">
-              <div class="form-field-group">
-                <label for="editProjectBillClaimed">Cumulative Bill Claimed (₹)</label>
-                <input type="number" step="0.01" id="editProjectBillClaimed" placeholder="e.g. 1476578" oninput="updateEditProjectFinancialPreview()" />
-              </div>
-              <div class="form-field-group">
-                <label for="editProjectReceivedUlb">Received from ULB (₹)</label>
-                <input type="number" step="0.01" id="editProjectReceivedUlb" placeholder="e.g. 1328920" oninput="updateEditProjectFinancialPreview()" />
-              </div>
-            </div>
-
-            <!-- Live Calculated Balance Amount Badge -->
-            <div style="display: flex; justify-content: flex-end; margin-top: 4px;">
-              <span id="editProjectCalcBalanceBadge" style="font-size: 11.5px; font-weight: 700; color: #047857; background: #f0fdf4; border: 1px solid #bbf7d0; padding: 3px 10px; border-radius: 4px;">
-                Balance (Billing - Claimed): ₹ 0.00
-              </span>
-            </div>
-
+          <!-- Remarks Section (Placed immediately below Lifecycle Steps & Sub-steps) -->
+          <div class="form-field-group" style="margin-top: 14px;">
+            <label for="editProjectRemarks" style="font-weight: 600; font-size: 13px; color: var(--gov-navy); margin-bottom: 4px; display: block;">
+              Remarks / Progress Notes
+            </label>
+            <textarea id="editProjectRemarks" rows="3" placeholder="Update progress notes, site observations, clearances, or remarks..."></textarea>
           </div>
+
         </div>
         <div class="modal-footer">
           <button type="button" class="btn-secondary" onclick="closeModal('editProjectModal')">Cancel</button>
@@ -4203,10 +4232,209 @@
               <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
               <polyline points="17 21 17 13 7 13 7 21" />
             </svg>
-            Update Project
+            Update Physical Progress
           </button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       MODAL 4: FINANCIAL PROGRESS MODAL (Monthly Cycles, Edit & Delete Rows)
+       ====================================================================== -->
+  <div id="financialProgressModal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>
+          <svg class="icon-svg" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M12 6v12M17 10H9.5a2.5 2.5 0 0 0 0 5H15a2.5 2.5 0 0 1 0 5H7" />
+          </svg>
+          Update Financial Progress
+        </h3>
+        <button class="btn-modal-close" onclick="closeModal('financialProgressModal')" aria-label="Close modal">
+          <svg class="icon-svg" viewBox="0 0 24 24">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="finProjectId" />
+
+        <!-- Project Info & Baseline Bar -->
+        <div class="fin-modal-baseline-card">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px;">
+            <div>
+              <div id="finProjectNameDisplay" style="font-weight: 700; font-size: 14px; color: var(--gov-navy);"></div>
+              <div id="finProjectLocationDisplay" style="font-size: 11.5px; color: #64748b; margin-top: 2px;"></div>
+            </div>
+            <div style="display: flex; gap: 8px; align-items: center;">
+              <span id="finProjectBaselineCostBadge" style="font-size: 12px; font-weight: 700; color: #1d4ed8; background: #eff6ff; border: 1px solid #bfdbfe; padding: 4px 10px; border-radius: 6px;">
+                Billing Cost: ₹ 0.00
+              </span>
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: flex-end;">
+            <div>
+              <label for="finProjectDprCost" style="font-size: 11px; font-weight: 600; color: #475569; display: block; margin-bottom: 3px;">Completed Project DPR Cost (₹)</label>
+              <input type="number" step="0.01" id="finProjectDprCost" placeholder="e.g. 83896488" oninput="updateFinBaselinePreview()" style="padding: 6px 10px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 13px; width: 100%; box-sizing: border-box;" />
+            </div>
+            <div>
+              <label for="finProjectBillingPct" style="font-size: 11px; font-weight: 600; color: #475569; display: block; margin-bottom: 3px;">Billing % as per DPR terms (%)</label>
+              <input type="number" step="0.1" min="0.1" max="100" id="finProjectBillingPct" placeholder="e.g. 1.7" oninput="updateFinBaselinePreview()" style="padding: 6px 10px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 13px; width: 100%; box-sizing: border-box;" />
+            </div>
+            <div>
+              <button type="button" class="btn-secondary" onclick="saveFinBaseline()" style="padding: 6px 12px; font-size: 12px; white-space: nowrap; height: 35px;">
+                Update Baseline
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Monthly Financial Submission Form -->
+        <div class="fin-cycle-form-card" id="finRecordFormCard">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span id="finFormModeTitle" style="font-size: 13px; font-weight: 700; color: var(--gov-navy);">Add Monthly Financial Record</span>
+              <span id="finFormModeBadge" style="display: none; font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 10px; background: #fef3c7; color: #92400e; border: 1px solid #fde68a;">Editing Mode</span>
+            </div>
+            <button type="button" id="btnCancelEditFinRecord" onclick="resetFinRecordForm()" style="display: none; background: none; border: none; font-size: 11.5px; color: #dc2626; font-weight: 600; cursor: pointer;">
+              ✕ Cancel Edit
+            </button>
+          </div>
+
+          <input type="hidden" id="editingFinRecordId" value="" />
+
+          <!-- Row 1: Month & Year Picker -->
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
+            <div>
+              <label for="finRecordMonth" style="font-size: 11px; font-weight: 600; color: #475569; display: block; margin-bottom: 3px;">Month</label>
+              <select id="finRecordMonth" style="padding: 7px 10px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 13px; width: 100%; box-sizing: border-box;">
+                <option value="01">January</option>
+                <option value="02">February</option>
+                <option value="03">March</option>
+                <option value="04">April</option>
+                <option value="05">May</option>
+                <option value="06">June</option>
+                <option value="07">July</option>
+                <option value="08">August</option>
+                <option value="09">September</option>
+                <option value="10">October</option>
+                <option value="11" selected>November</option>
+                <option value="12">December</option>
+              </select>
+            </div>
+            <div>
+              <label for="finRecordYear" style="font-size: 11px; font-weight: 600; color: #475569; display: block; margin-bottom: 3px;">Year</label>
+              <select id="finRecordYear" style="padding: 7px 10px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 13px; width: 100%; box-sizing: border-box;">
+                <option value="2024">2024</option>
+                <option value="2025">2025</option>
+                <option value="2026" selected>2026</option>
+                <option value="2027">2027</option>
+                <option value="2028">2028</option>
+                <option value="2029">2029</option>
+                <option value="2030">2030</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Row 2: Amounts (Billing Cost, Claimed, Received) -->
+          <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 10px;">
+            <div>
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 3px;">
+                <label for="finRecordBilling" style="font-size: 11px; font-weight: 600; color: #475569;">Billing Cost (₹)</label>
+                <button type="button" onclick="fillFinRecordBillingFromBaseline()" style="background: none; border: none; font-size: 10px; color: #0284c7; cursor: pointer; text-decoration: underline; padding: 0;">Copy Baseline</button>
+              </div>
+              <input type="number" step="0.01" id="finRecordBilling" placeholder="e.g. 1426240.30" oninput="updateFinRecordLivePreview()" style="padding: 7px 10px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 13px; width: 100%; box-sizing: border-box;" />
+            </div>
+            <div>
+              <label for="finRecordClaimed" style="font-size: 11px; font-weight: 600; color: #475569; display: block; margin-bottom: 3px;">Bill Claimed (₹)</label>
+              <input type="number" step="0.01" id="finRecordClaimed" placeholder="e.g. 1476578.00" oninput="updateFinRecordLivePreview()" style="padding: 7px 10px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 13px; width: 100%; box-sizing: border-box;" />
+            </div>
+            <div>
+              <label for="finRecordReceived" style="font-size: 11px; font-weight: 600; color: #475569; display: block; margin-bottom: 3px;">Received from ULB (₹)</label>
+              <input type="number" step="0.01" id="finRecordReceived" placeholder="e.g. 1328920.00" oninput="updateFinRecordLivePreview()" style="padding: 7px 10px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 13px; width: 100%; box-sizing: border-box;" />
+            </div>
+          </div>
+
+          <!-- Row 3: Balance preview & Remarks & Save Button -->
+          <div style="display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: flex-end;">
+            <div>
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 3px;">
+                <label for="finRecordRemarks" style="font-size: 11px; font-weight: 600; color: #475569;">Remarks / Cycle Note (Optional)</label>
+                <span id="finRecordCalcBalanceBadge" style="font-size: 11px; font-weight: 700; color: #047857; background: #f0fdf4; border: 1px solid #bbf7d0; padding: 2px 8px; border-radius: 4px;">
+                  Balance: ₹ 0.00
+                </span>
+              </div>
+              <input type="text" id="finRecordRemarks" placeholder="e.g. Milestone 1 - DPR Submission Invoice" style="padding: 7px 10px; border: 1px solid var(--border-color); border-radius: 6px; font-size: 13px; width: 100%; box-sizing: border-box;" />
+            </div>
+            <div>
+              <button type="button" class="btn-primary" id="btnSaveFinRecord" onclick="handleSaveFinancialRecord()" style="padding: 7px 16px; font-size: 12.5px; height: 35px; white-space: nowrap;">
+                Save Monthly Record
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Submitted Monthly Records Table -->
+        <div style="margin-top: 14px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <div style="font-size: 13px; font-weight: 700; color: var(--gov-navy); display: flex; align-items: center; gap: 6px;">
+              <span>Recorded Monthly Cycles</span>
+              <span id="finRecordsCountBadge" style="font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 10px; background: #e2e8f0; color: #334155;">0 Records</span>
+            </div>
+            <div style="font-size: 11px; color: #64748b;">
+              Each submission row can be edited or deleted below
+            </div>
+          </div>
+
+          <div class="fin-table-container">
+            <table class="fin-submissions-table" id="finSubmissionsTable">
+              <thead>
+                <tr>
+                  <th style="width: 40px; text-align: center;">SL</th>
+                  <th>Month &amp; Year</th>
+                  <th style="text-align: right;">Billing Cost (₹)</th>
+                  <th style="text-align: right;">Bill Claimed (₹)</th>
+                  <th style="text-align: right;">Received from ULB (₹)</th>
+                  <th style="text-align: right;">Balance (₹)</th>
+                  <th>Remarks</th>
+                  <th style="text-align: center; width: 130px;">Action</th>
+                </tr>
+              </thead>
+              <tbody id="finSubmissionsTableBody">
+                <!-- Dynamically rendered -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Cumulative Summary Chips -->
+        <div class="fin-summary-chips-row">
+          <div class="fin-summary-chip">
+            <div class="chip-label">Total Billing Cost</div>
+            <div class="chip-val" id="finSummaryTotalBilling" style="color: #1d4ed8;">₹ 0.00</div>
+          </div>
+          <div class="fin-summary-chip">
+            <div class="chip-label">Total Bill Claimed</div>
+            <div class="chip-val" id="finSummaryTotalClaimed" style="color: #b45309;">₹ 0.00</div>
+          </div>
+          <div class="fin-summary-chip">
+            <div class="chip-label">Total Received from ULB</div>
+            <div class="chip-val" id="finSummaryTotalReceived" style="color: #047857;">₹ 0.00</div>
+          </div>
+          <div class="fin-summary-chip">
+            <div class="chip-label">Net Balance Amount</div>
+            <div class="chip-val" id="finSummaryNetBalance" style="color: #047857;">₹ 0.00</div>
+          </div>
+        </div>
+
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" onclick="closeModal('financialProgressModal')">Close</button>
+      </div>
     </div>
   </div>
 

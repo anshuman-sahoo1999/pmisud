@@ -1006,6 +1006,26 @@ def get_available_months(db: Session = Depends(get_db)):
         ]
     return [{"month_year": r[0], "month_label": r[1] or r[0]} for r in records]
 
+def sync_project_financial_totals(project_id: int, db: Session):
+    """
+    Recalculates cumulative project financial figures (billing_cost, bill_claimed, received_from_ulb)
+    from all ProjectFinancialRecord entries for the project, keeping the project record synchronized.
+    """
+    proj = db.query(Project).filter(Project.id == project_id).first()
+    if not proj:
+        return
+    recs = db.query(ProjectFinancialRecord).filter(ProjectFinancialRecord.project_id == project_id).all()
+    if recs:
+        proj.billing_cost = round(sum(float(r.billing_cost or 0.0) for r in recs), 2)
+        proj.bill_claimed = round(sum(float(r.bill_claimed or 0.0) for r in recs), 2)
+        proj.received_from_ulb = round(sum(float(r.received_from_ulb or 0.0) for r in recs), 2)
+    else:
+        proj.billing_cost = 0.0
+        proj.bill_claimed = 0.0
+        proj.received_from_ulb = 0.0
+    db.commit()
+    db.refresh(proj)
+
 @app.get("/api/projects/{id}/financials")
 def list_project_financials(id: int, db: Session = Depends(get_db)):
     proj = db.query(Project).filter(Project.id == id).first()
@@ -1034,12 +1054,13 @@ def add_project_financial(id: int, item: FinancialRecordCreate, db: Session = De
         existing.billing_cost = b_cost
         existing.bill_claimed = claimed
         existing.received_from_ulb = recv
-        if item.remarks:
+        if item.remarks is not None:
             existing.remarks = item.remarks
         if item.month_label:
             existing.month_label = item.month_label
         db.commit()
         db.refresh(existing)
+        sync_project_financial_totals(id, db)
         return existing.to_dict()
     else:
         new_rec = ProjectFinancialRecord(
@@ -1054,15 +1075,42 @@ def add_project_financial(id: int, item: FinancialRecordCreate, db: Session = De
         db.add(new_rec)
         db.commit()
         db.refresh(new_rec)
+        sync_project_financial_totals(id, db)
         return new_rec.to_dict()
+
+@app.put("/api/financials/{record_id}")
+def update_financial_record(record_id: int, item: FinancialRecordCreate, db: Session = Depends(get_db)):
+    rec = db.query(ProjectFinancialRecord).filter(ProjectFinancialRecord.id == record_id).first()
+    if not rec:
+        raise HTTPException(status_code=404, detail="Financial record not found")
+    
+    if item.month_year and item.month_year.strip():
+        rec.month_year = item.month_year.strip()
+    if item.month_label and item.month_label.strip():
+        rec.month_label = item.month_label.strip()
+    if item.billing_cost is not None:
+        rec.billing_cost = float(item.billing_cost)
+    if item.bill_claimed is not None:
+        rec.bill_claimed = float(item.bill_claimed)
+    if item.received_from_ulb is not None:
+        rec.received_from_ulb = float(item.received_from_ulb)
+    if item.remarks is not None:
+        rec.remarks = item.remarks
+
+    db.commit()
+    db.refresh(rec)
+    sync_project_financial_totals(rec.project_id, db)
+    return rec.to_dict()
 
 @app.delete("/api/financials/{record_id}")
 def delete_financial_record(record_id: int, db: Session = Depends(get_db)):
     rec = db.query(ProjectFinancialRecord).filter(ProjectFinancialRecord.id == record_id).first()
     if not rec:
         raise HTTPException(status_code=404, detail="Financial record not found")
+    proj_id = rec.project_id
     db.delete(rec)
     db.commit()
+    sync_project_financial_totals(proj_id, db)
     return {"success": True, "message": "Record removed"}
 
 # ----------------- DASHBOARD KPIS & STATS -----------------
