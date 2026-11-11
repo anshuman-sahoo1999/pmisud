@@ -2838,7 +2838,6 @@ html, body {
     min-height: 100vh !important;
     max-height: none !important;
     overflow: visible !important;
-    display: flex !important;
     flex-direction: column !important;
   }
 

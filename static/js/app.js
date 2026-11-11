@@ -38,13 +38,17 @@ function checkAuthSession() {
 }
 
 function showLoginView() {
-  document.getElementById('loginScreen').style.display = 'flex';
-  document.getElementById('appScreen').style.display = 'none';
+  const loginScreen = document.getElementById('loginScreen');
+  const appScreen = document.getElementById('appScreen');
+  if (loginScreen) loginScreen.style.setProperty('display', 'flex', 'important');
+  if (appScreen) appScreen.style.setProperty('display', 'none', 'important');
 }
 
 function showAppView() {
-  document.getElementById('loginScreen').style.display = 'none';
-  document.getElementById('appScreen').style.display = 'flex';
+  const loginScreen = document.getElementById('loginScreen');
+  const appScreen = document.getElementById('appScreen');
+  if (loginScreen) loginScreen.style.setProperty('display', 'none', 'important');
+  if (appScreen) appScreen.style.setProperty('display', 'flex', 'important');
 
   // Initialize map and views
   setTimeout(() => {
