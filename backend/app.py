@@ -1020,10 +1020,11 @@ def sync_project_financial_totals(project_id: int, db: Session):
         proj.bill_claimed = round(sum(float(r.bill_claimed or 0.0) for r in recs), 2)
         proj.received_from_ulb = round(sum(float(r.received_from_ulb or 0.0) for r in recs), 2)
     else:
-        proj.billing_cost = 0.0
+        dpr = float(proj.dpr_cost or 0.0)
+        pct = float(proj.billing_pct if proj.billing_pct is not None else 100.0)
+        proj.billing_cost = round(dpr * (pct / 100.0), 2)
         proj.bill_claimed = 0.0
         proj.received_from_ulb = 0.0
-        proj.dpr_cost = 0.0
     db.commit()
     db.refresh(proj)
 

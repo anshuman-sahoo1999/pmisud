@@ -61,7 +61,16 @@ def test_billing_pct_two_decimals():
         print("SUCCESS: 2-digit decimal percentage (1.76%) and billing cost precision verified!")
         
     finally:
-        # Restore original values if desired, or keep 1.76 for demonstration
+        # Restore original values to prevent polluting live database
+        try:
+            p_restore = db.query(Project).filter(Project.id == project_id).first()
+            if p_restore:
+                p_restore.dpr_cost = original_dpr
+                p_restore.billing_pct = original_pct
+                p_restore.billing_cost = original_cost
+                db.commit()
+        except Exception:
+            pass
         db.close()
 
 if __name__ == "__main__":
