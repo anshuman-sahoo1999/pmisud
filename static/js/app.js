@@ -152,26 +152,43 @@ function applyUserRoleUI() {
   const adminSideNav = document.getElementById('adminSideNav');
   const adminExportGroup = document.getElementById('adminExportButtonGroup');
   const mobileUserNavGroup = document.getElementById('mobileUserNavGroup');
+  const mobileDrawerReportsLink = document.getElementById('mobileDrawerReportsLink');
+  const mobileDrawerWorkTimelineUpdateLink = document.getElementById('mobileDrawerWorkTimelineUpdateLink');
+  const mobileDrawerDbConfigLink = document.getElementById('mobileDrawerDbConfigLink');
+  const adminSidebarWorkTimelineUpdateItem = document.getElementById('adminSidebarWorkTimelineUpdateItem');
 
   if (currentUser.role === 'admin') {
-    // Admin mode: side nav bar with Dashboard, Reports, Admin Settings, Logout
+    // Admin mode: side nav bar with Dashboard, Work Plan, Reports, Admin Settings, Logout
     if (userNavTabs) userNavTabs.style.setProperty('display', 'none', 'important');
     if (adminSideNav) {
       adminSideNav.style.setProperty('display', 'flex', 'important');
       adminSideNav.classList.remove('hidden-sidebar');
     }
+    if (adminSidebarWorkTimelineUpdateItem) adminSidebarWorkTimelineUpdateItem.style.setProperty('display', 'none', 'important');
     if (adminExportGroup) adminExportGroup.style.display = 'flex';
-    if (mobileUserNavGroup) mobileUserNavGroup.style.display = 'block';
+
+    // Mobile Drawer for ADMIN: Hide User-only groups (Project Management & Master Management) and User-only tabs (Work Timeline Update)
+    if (mobileUserNavGroup) mobileUserNavGroup.style.setProperty('display', 'none', 'important');
+    if (mobileDrawerWorkTimelineUpdateLink) mobileDrawerWorkTimelineUpdateLink.style.setProperty('display', 'none', 'important');
+    if (mobileDrawerReportsLink) mobileDrawerReportsLink.style.setProperty('display', 'flex', 'important');
+    if (mobileDrawerDbConfigLink) mobileDrawerDbConfigLink.style.setProperty('display', 'flex', 'important');
+
     switchTab('dashboard');
   } else {
-    // User mode: top nav bar with Dashboard, Project Management, Master Management, Logout
+    // User mode: top nav bar with Dashboard, Work Plan, Work Timeline Update, Project Management, Master Management, Logout
     if (userNavTabs) userNavTabs.style.setProperty('display', 'flex', 'important');
     if (adminSideNav) {
       adminSideNav.style.setProperty('display', 'none', 'important');
       adminSideNav.classList.add('hidden-sidebar');
     }
     if (adminExportGroup) adminExportGroup.style.display = 'flex';
-    if (mobileUserNavGroup) mobileUserNavGroup.style.display = 'block';
+
+    // Mobile Drawer for USER: Show Project Management & Master Management & Work Timeline Update; Hide Admin Reports & DB config
+    if (mobileUserNavGroup) mobileUserNavGroup.style.setProperty('display', 'block', 'important');
+    if (mobileDrawerWorkTimelineUpdateLink) mobileDrawerWorkTimelineUpdateLink.style.setProperty('display', 'flex', 'important');
+    if (mobileDrawerReportsLink) mobileDrawerReportsLink.style.setProperty('display', 'none', 'important');
+    if (mobileDrawerDbConfigLink) mobileDrawerDbConfigLink.style.setProperty('display', 'none', 'important');
+
     switchTab('dashboard');
   }
 }
