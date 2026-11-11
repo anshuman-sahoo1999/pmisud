@@ -984,8 +984,8 @@ function openFinancialEditModal(projectId) {
       document.getElementById('finProjectNameDisplay').innerText = proj.project_name;
       document.getElementById('finProjectLocationDisplay').innerText = `${proj.district} • ${proj.ulb} (${proj.project_type_name})`;
 
-      document.getElementById('finProjectDprCost').value = proj.dpr_cost !== undefined ? proj.dpr_cost : 0;
-      document.getElementById('finProjectBillingPct').value = proj.billing_pct !== undefined ? proj.billing_pct : 80;
+      document.getElementById('finProjectDprCost').value = (proj.dpr_cost != null) ? proj.dpr_cost : 0;
+      document.getElementById('finProjectBillingPct').value = (proj.billing_pct != null) ? proj.billing_pct : 80;
 
       updateFinBaselinePreview();
       resetFinRecordForm();
@@ -1014,8 +1014,10 @@ function saveFinBaseline() {
   const projectId = document.getElementById('finProjectId')?.value;
   if (!projectId) return;
 
-  const dprCost = parseFloat(document.getElementById('finProjectDprCost')?.value || 0);
-  const billingPct = parseFloat(document.getElementById('finProjectBillingPct')?.value || 80);
+  const dprCostVal = document.getElementById('finProjectDprCost')?.value;
+  const billingPctVal = document.getElementById('finProjectBillingPct')?.value;
+  const dprCost = (dprCostVal !== undefined && dprCostVal !== '' && !isNaN(parseFloat(dprCostVal))) ? parseFloat(dprCostVal) : 0;
+  const billingPct = (billingPctVal !== undefined && billingPctVal !== '' && !isNaN(parseFloat(billingPctVal))) ? parseFloat(billingPctVal) : 80;
 
   fetch(`/api/projects/${projectId}`, {
     method: 'PUT',
@@ -1275,9 +1277,9 @@ function loadFinancialRecords(projectId) {
         .then(res => res.json())
         .then(p => {
           const dprInput = document.getElementById('finProjectDprCost');
-          if (dprInput && p) dprInput.value = p.dpr_cost !== undefined ? p.dpr_cost : 0;
+          if (dprInput && p) dprInput.value = (p.dpr_cost != null) ? p.dpr_cost : 0;
           const pctInput = document.getElementById('finProjectBillingPct');
-          if (pctInput && p) pctInput.value = p.billing_pct !== undefined ? p.billing_pct : 80;
+          if (pctInput && p) pctInput.value = (p.billing_pct != null) ? p.billing_pct : 80;
           updateFinBaselinePreview();
         })
         .catch(() => {});
