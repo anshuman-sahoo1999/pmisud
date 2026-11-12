@@ -432,6 +432,10 @@ function getFilterQueryString() {
   return params.length > 0 ? `?${params.join('&')}` : '';
 }
 
+function populateTimelineDropdown(availableTimelines) {
+  // Safe no-op since Timeline filter was removed
+}
+
 function triggerControlFilterApply() {
   applyDashboardFilters();
 }
@@ -585,7 +589,8 @@ function loadControlTowerDashboard() {
     .then(data => {
       window.lastDashboardData = data;
 
-      if (data.available_timelines) {
+      // Available timelines populate handled safely
+      if (typeof populateTimelineDropdown === 'function') {
         populateTimelineDropdown(data.available_timelines);
       }
 
