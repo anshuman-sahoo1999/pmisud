@@ -1058,7 +1058,8 @@ function fillFinRecordBillingFromBaseline() {
 function updateFinRecordLivePreview() {
   const billing = parseFloat(document.getElementById('finRecordBilling')?.value || 0);
   const claimed = parseFloat(document.getElementById('finRecordClaimed')?.value || 0);
-  const balance = billing - claimed;
+  const received = parseFloat(document.getElementById('finRecordReceived')?.value || 0);
+  const balance = claimed > 0 ? (claimed - received) : (billing - received);
 
   const badge = document.getElementById('finRecordCalcBalanceBadge');
   if (badge) {
@@ -1214,7 +1215,9 @@ function loadFinancialRecords(projectId) {
           totalBilling += Number(r.billing_cost || 0);
           totalClaimed += Number(r.bill_claimed || 0);
           totalReceived += Number(r.received_from_ulb || 0);
-          const bal = (r.billing_cost || 0) - (r.bill_claimed || 0);
+          const bal = (Number(r.bill_claimed || 0) > 0) 
+            ? ((Number(r.bill_claimed || 0)) - (Number(r.received_from_ulb || 0)))
+            : ((Number(r.billing_cost || 0)) - (Number(r.received_from_ulb || 0)));
           const isBalNeg = bal < 0;
 
           return `
@@ -1255,8 +1258,8 @@ function loadFinancialRecords(projectId) {
         }).join('');
       }
 
-      // Update Cumulative Summary Chips
-      const totalBalance = totalBilling - totalClaimed;
+      // Update Cumulative Summary Chips (Net Outstanding Balance = Total Claimed - Total Received)
+      const totalBalance = totalClaimed > 0 ? (totalClaimed - totalReceived) : (totalBilling - totalReceived);
       const elTotBilling = document.getElementById('finSummaryTotalBilling');
       if (elTotBilling) elTotBilling.innerText = formatInrCurrency(totalBilling);
 

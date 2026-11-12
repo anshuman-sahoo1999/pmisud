@@ -156,7 +156,7 @@ class Project(Base):
         b_cost = float(self.billing_cost if (self.billing_cost is not None and self.billing_cost > 0) else round(dpr * (b_pct / 100.0), 2))
         claimed = float(self.bill_claimed or 0.0)
         received = float(self.received_from_ulb or 0.0)
-        balance = round(b_cost - claimed, 2)
+        balance = round(claimed - received, 2) if claimed > 0 else round(b_cost - received, 2)
 
         raw_subs = self.completed_substeps or ""
         substep_states = parse_substeps_state(raw_subs)
@@ -231,7 +231,7 @@ class ProjectFinancialRecord(Base):
             "billing_cost": b_cost,
             "bill_claimed": claimed,
             "received_from_ulb": float(self.received_from_ulb or 0.0),
-            "balance": round(b_cost - claimed, 2),
+            "balance": round(claimed - float(self.received_from_ulb or 0.0), 2) if claimed > 0 else round(b_cost - float(self.received_from_ulb or 0.0), 2),
             "remarks": self.remarks or ""
         }
 

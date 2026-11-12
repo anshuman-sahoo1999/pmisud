@@ -1289,8 +1289,11 @@ def dashboard_stats(
         bill_claimed = round(bill_claimed, 2)
         received_from_ulb = round(received_from_ulb, 2)
 
-    # KPI 5: Balance: Billing Cost - Bill Claimed
-    balance = round(billing_cost - bill_claimed, 2)
+    # KPI 5: Balance: Outstanding due from ULB (Bill Claimed - Received from ULB, or Billing Cost - Received if unclaimed)
+    if bill_claimed > 0:
+        balance = round(bill_claimed - received_from_ulb, 2)
+    else:
+        balance = round(billing_cost - received_from_ulb, 2)
 
     # Available distinct months for month picker dropdown
     months_rows = db.query(ProjectFinancialRecord.month_year, ProjectFinancialRecord.month_label)\
@@ -1706,7 +1709,10 @@ def control_tower_data(
         bill_claimed = round(bill_claimed, 2)
         received_from_ulb = round(received_from_ulb, 2)
 
-    balance = round(billing_cost - bill_claimed, 2)
+    if bill_claimed > 0:
+        balance = round(bill_claimed - received_from_ulb, 2)
+    else:
+        balance = round(billing_cost - received_from_ulb, 2)
 
     # Available months list from DB
     month_records = db.query(ProjectFinancialRecord.month_year, ProjectFinancialRecord.month_label).distinct().order_by(ProjectFinancialRecord.month_year.asc()).all()
