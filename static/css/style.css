@@ -1257,10 +1257,32 @@ html, body {
   color: #0f172a;
 }
 
+.lifecycle-monitoring-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(360px, 1fr);
+  gap: 12px;
+  margin-bottom: 12px;
+  align-items: stretch;
+}
+
+.lifecycle-monitoring-row > .lifecycle-panel-card,
+.lifecycle-monitoring-row > .progress-gauge-card {
+  margin-bottom: 0 !important;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
 .chevron-pipeline-track {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 6px;
+}
+
+.chevron-track-5steps {
+  display: grid !important;
+  grid-template-columns: repeat(5, 1fr) !important;
+  gap: 6px !important;
 }
 
 .chevron-stage-box {
@@ -1334,12 +1356,19 @@ html, body {
   color: #15803d !important;
 }
 
-/* 4. Middle 3-Card Row */
+/* 4. Middle 2-Card Row (District Map + Bar Chart) */
 .control-middle-row {
   display: grid;
-  grid-template-columns: 1fr 1fr 1.25fr;
-  gap: 10px;
-  margin-bottom: 10px;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 12px;
+  align-items: stretch;
+}
+
+.control-middle-row > .control-card {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
 }
 
 .control-card {

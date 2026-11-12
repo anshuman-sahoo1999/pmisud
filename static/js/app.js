@@ -14,6 +14,7 @@ document.addEventListener('DOMContentLoaded', function () {
   if (typeof loadProjectTypesForSelect === 'function') {
     loadProjectTypesForSelect('filterProjectType');
   }
+  fetchMasterProjectsList();
 
   // Setup Event Listeners
   setupAuthEventListeners();
@@ -308,6 +309,65 @@ function populateUlbDropdown(districtName, selectId, includeAllOption = false) {
 
 // ----------------- DASHBOARD FILTER LOGIC -----------------
 
+let allMasterProjectsCache = [];
+
+function fetchMasterProjectsList() {
+  return fetch('/api/projects')
+    .then(res => res.json())
+    .then(projects => {
+      allMasterProjectsCache = Array.isArray(projects) ? projects : [];
+      populateProjectDropdown();
+      return allMasterProjectsCache;
+    })
+    .catch(err => {
+      console.warn('Could not fetch master projects list for filter:', err);
+    });
+}
+
+function populateProjectDropdown() {
+  const projSelect = document.getElementById('filterProjectName');
+  if (!projSelect) return;
+
+  const distVal = document.getElementById('filterDistrict')?.value || 'ALL';
+  const ulbVal = document.getElementById('filterUlb')?.value || 'ALL';
+  const typeVal = document.getElementById('filterProjectType')?.value || 'ALL';
+  const currentVal = projSelect.value || 'ALL';
+
+  let list = (allMasterProjectsCache && allMasterProjectsCache.length > 0)
+    ? allMasterProjectsCache
+    : (allProjectsCache || []);
+
+  if (distVal && distVal !== 'ALL') {
+    list = list.filter(p => (p.district || '').toLowerCase() === distVal.toLowerCase());
+  }
+  if (ulbVal && ulbVal !== 'ALL') {
+    list = list.filter(p => (p.ulb || '').toLowerCase() === ulbVal.toLowerCase());
+  }
+  if (typeVal && typeVal !== 'ALL') {
+    list = list.filter(p => String(p.project_type_id) === String(typeVal));
+  }
+
+  // Deduplicate project names
+  const seen = new Set();
+  const uniqueNames = [];
+  list.forEach(p => {
+    const name = (p.project_name || '').trim();
+    if (name && !seen.has(name)) {
+      seen.add(name);
+      uniqueNames.push(name);
+    }
+  });
+
+  uniqueNames.sort((a, b) => a.localeCompare(b));
+
+  let html = '<option value="ALL">All Projects</option>';
+  uniqueNames.forEach(name => {
+    const isSel = (name === currentVal) ? 'selected' : '';
+    html += `<option value="${escapeHtml(name)}" ${isSel}>${escapeHtml(name)}</option>`;
+  });
+  projSelect.innerHTML = html;
+}
+
 function setupFilterEventListeners() {
   const distSelect = document.getElementById('filterDistrict');
   if (distSelect) {
@@ -319,22 +379,23 @@ function setupFilterEventListeners() {
 
   const ulbSelect = document.getElementById('filterUlb');
   if (ulbSelect) {
-    ulbSelect.addEventListener('change', applyDashboardFilters);
+    ulbSelect.addEventListener('change', function () {
+      populateProjectDropdown();
+      applyDashboardFilters();
+    });
   }
 
   const typeSelect = document.getElementById('filterProjectType');
   if (typeSelect) {
-    typeSelect.addEventListener('change', applyDashboardFilters);
+    typeSelect.addEventListener('change', function () {
+      populateProjectDropdown();
+      applyDashboardFilters();
+    });
   }
 
-  const statusSelect = document.getElementById('filterStatus');
-  if (statusSelect) {
-    statusSelect.addEventListener('change', applyDashboardFilters);
-  }
-
-  const nameInput = document.getElementById('filterProjectName');
-  if (nameInput) {
-    nameInput.addEventListener('input', debounce(applyDashboardFilters, 300));
+  const projSelect = document.getElementById('filterProjectName');
+  if (projSelect) {
+    projSelect.addEventListener('change', applyDashboardFilters);
   }
 
   const resetBtn = document.getElementById('btnResetFilters');
@@ -346,6 +407,7 @@ function setupFilterEventListeners() {
 function onDistrictFilterChange() {
   const distVal = document.getElementById('filterDistrict').value;
   populateUlbDropdown(distVal, 'filterUlb', true);
+  populateProjectDropdown();
   if (typeof zoomToDistrict === 'function') {
     zoomToDistrict(distVal);
   }
@@ -355,8 +417,8 @@ function getFilterQueryString() {
   const dist = document.getElementById('filterDistrict') ? document.getElementById('filterDistrict').value : '';
   const ulb = document.getElementById('filterUlb') ? document.getElementById('filterUlb').value : '';
   const typeId = document.getElementById('filterProjectType') ? document.getElementById('filterProjectType').value : '';
-  const status = document.getElementById('filterStatus') ? document.getElementById('filterStatus').value : '';
-  const name = document.getElementById('filterProjectName') ? document.getElementById('filterProjectName').value.trim() : '';
+  const projSelect = document.getElementById('filterProjectName');
+  const name = (projSelect && projSelect.value && projSelect.value !== 'ALL') ? projSelect.value.trim() : '';
 
   const params = [];
   if (dist && dist !== 'ALL') params.push(`district=${encodeURIComponent(dist)}`);
@@ -365,27 +427,13 @@ function getFilterQueryString() {
     params.push(`project_type=${encodeURIComponent(typeId)}`);
     params.push(`project_type_id=${encodeURIComponent(typeId)}`);
   }
-  if (status && status !== 'ALL') params.push(`status=${encodeURIComponent(status)}`);
   if (name) params.push(`search=${encodeURIComponent(name)}`);
-
-  const timeline = document.getElementById('filterTimeline') ? document.getElementById('filterTimeline').value : '';
-  if (timeline && timeline !== 'ALL') {
-    params.push(`timeline=${encodeURIComponent(timeline)}`);
-  }
 
   return params.length > 0 ? `?${params.join('&')}` : '';
 }
 
 function triggerControlFilterApply() {
   applyDashboardFilters();
-}
-
-function focusSearch() {
-  const input = document.getElementById('filterProjectName');
-  if (input) {
-    input.focus();
-    input.select();
-  }
 }
 
 function scrollToControlSection(sectionId) {
@@ -403,46 +451,16 @@ function applyDashboardFilters() {
   }
 }
 
-function populateTimelineDropdown(availableTimelines) {
-  const el = document.getElementById('filterTimeline');
-  if (!el) return;
-  const currentVal = el.value || 'ALL';
-
-  const options = new Set();
-  if (Array.isArray(availableTimelines)) {
-    availableTimelines.forEach(t => {
-      if (t && t !== 'N/A' && t.trim()) options.add(t.trim());
-    });
-  }
-
-  // Common Month-Year presets
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  const years = [2025, 2026, 2027, 2028];
-  years.forEach(y => {
-    months.forEach(m => {
-      options.add(`${m} ${y}`);
-    });
-  });
-
-  el.innerHTML = '<option value="ALL">All Timelines</option>';
-  options.forEach(optVal => {
-    const opt = document.createElement('option');
-    opt.value = optVal;
-    opt.textContent = optVal;
-    if (optVal === currentVal) opt.selected = true;
-    el.appendChild(opt);
-  });
-}
-
 function resetDashboardFilters() {
   if (document.getElementById('filterDistrict')) document.getElementById('filterDistrict').value = 'ALL';
   if (document.getElementById('filterUlb')) {
     populateUlbDropdown('ALL', 'filterUlb', true);
   }
   if (document.getElementById('filterProjectType')) document.getElementById('filterProjectType').value = 'ALL';
-  if (document.getElementById('filterStatus')) document.getElementById('filterStatus').value = 'ALL';
-  if (document.getElementById('filterTimeline')) document.getElementById('filterTimeline').value = 'ALL';
-  if (document.getElementById('filterProjectName')) document.getElementById('filterProjectName').value = '';
+  if (document.getElementById('filterProjectName')) {
+    document.getElementById('filterProjectName').value = 'ALL';
+    populateProjectDropdown();
+  }
   applyDashboardFilters();
   if (typeof resetMapZoom === 'function') {
     resetMapZoom();
@@ -676,6 +694,9 @@ function loadControlTowerDashboard() {
       // 5. Render Horizontal Bar Chart (Projects by District)
       if (typeof renderDistrictBarChart === 'function') {
         renderDistrictBarChart(data.district_chart);
+      }
+      if (typeof dashboardMap !== 'undefined' && dashboardMap) {
+        setTimeout(() => { dashboardMap.invalidateSize(); }, 200);
       }
 
       // 6. Populate Priority Exceptions Table

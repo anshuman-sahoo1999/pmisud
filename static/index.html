@@ -1027,12 +1027,89 @@
     }
 
     /* -------------------------------------------------------------
-       7-STEP PROJECT LIFECYCLE CHEVRON TRACK
+       PROJECT LIFECYCLE 5+4 CHEVRON TRACK & SIDE-BY-SIDE MONITORING
        ------------------------------------------------------------- */
-    .chevron-track-7steps {
+    .lifecycle-monitoring-row {
       display: grid !important;
-      grid-template-columns: repeat(7, 1fr) !important;
+      grid-template-columns: minmax(0, 1.45fr) minmax(360px, 1fr) !important;
+      gap: 12px !important;
+      margin-bottom: 12px !important;
+      align-items: stretch !important;
+    }
+
+    .lifecycle-monitoring-row > .lifecycle-panel-card,
+    .lifecycle-monitoring-row > .progress-gauge-card {
+      margin-bottom: 0 !important;
+      height: 100% !important;
+      display: flex !important;
+      flex-direction: column !important;
+    }
+
+    .chevron-track-5steps {
+      display: grid !important;
+      grid-template-columns: repeat(5, 1fr) !important;
       gap: 6px !important;
+    }
+
+    .chevron-stage-box {
+      position: relative;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 6px 8px !important;
+      display: flex;
+      align-items: center;
+      gap: 6px !important;
+      transition: all 0.15s;
+      min-height: 56px !important;
+      box-sizing: border-box;
+    }
+
+    .chevron-stage-box .stage-label {
+      font-size: 10px !important;
+      font-weight: 600;
+      color: #334155;
+      line-height: 1.15;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .progress-gauge-card .gauge-card-body {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      padding: 10px 16px;
+      height: auto !important;
+      min-height: 130px;
+    }
+
+    .control-middle-row {
+      display: grid !important;
+      grid-template-columns: 1fr 1fr !important;
+      gap: 12px !important;
+      margin-bottom: 12px !important;
+      align-items: stretch !important;
+    }
+
+    .control-middle-row > .control-card {
+      height: 100% !important;
+      display: flex !important;
+      flex-direction: column !important;
+    }
+
+    .map-and-legend-split {
+      display: flex;
+      height: 270px !important;
+      position: relative;
+    }
+
+    .barchart-body-wrap {
+      padding: 8px 10px;
+      height: 270px !important;
+      position: relative;
     }
 
     .stage-step-tag {
@@ -2047,7 +2124,13 @@
         grid-template-rows: auto !important;
         gap: 6px !important;
       }
-      .chevron-track-7steps {
+      .lifecycle-monitoring-row {
+        grid-template-columns: 1fr !important;
+      }
+      .control-middle-row {
+        grid-template-columns: 1fr !important;
+      }
+      .chevron-track-5steps, .chevron-track-7steps {
         display: flex !important;
         overflow-x: auto !important;
         -webkit-overflow-scrolling: touch;
@@ -2349,8 +2432,8 @@
           <svg class="icon-svg icon-svg-sm theme-icon-sun" id="themeIconSun" style="display:none;" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
         </button>
 
-        <!-- Notification Bell with red alert dot -->
-        <div class="notification-bell-wrap" onclick="scrollToSection('priorityExceptionsCard')" title="6 Active Priority Exceptions">
+        <!-- Notification Bell -->
+        <div class="notification-bell-wrap" onclick="scrollToControlSection('projectRegisterCard')" title="View Project Register">
           <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
           <span class="bell-red-dot"></span>
         </div>
@@ -2744,28 +2827,11 @@
               </div>
             </div>
 
-            <div class="filter-cell filter-cell-search">
+            <div class="filter-cell filter-cell-project">
               <label for="filterProjectName">Project Name</label>
-              <div class="filter-input-wrap">
-                <svg class="input-inline-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="#94a3b8" stroke-width="2"><circle cx="11" cy="11" r="8" fill="none" stroke="#94a3b8" stroke-width="2"/><line x1="21" y1="21" x2="16.65" y2="16.65" stroke="#94a3b8" stroke-width="2"/></svg>
-                <input type="text" id="filterProjectName" placeholder="All Projects" />
-              </div>
-            </div>
-
-            <div class="filter-cell">
-              <label for="filterStatus">Status</label>
               <div class="filter-select-wrap">
-                <select id="filterStatus">
-                  <option value="ALL">All Status</option>
-                </select>
-              </div>
-            </div>
-
-            <div class="filter-cell filter-cell-timeline">
-              <label for="filterTimeline">Timeline</label>
-              <div class="filter-select-wrap">
-                <select id="filterTimeline">
-                  <option value="ALL">All Timelines</option>
+                <select id="filterProjectName">
+                  <option value="ALL">All Projects</option>
                 </select>
               </div>
             </div>
@@ -2893,31 +2959,30 @@
             </div>
           </section>
 
-          <!-- 3. Project Lifecycle Ribbon Card (7 Major Steps Carrying 100%) -->
-          <section class="lifecycle-panel-card" id="lifecycleRibbonSection">
-            <div class="lifecycle-card-top">
-              <div class="lifecycle-title-group">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#0b4ea2" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
-                <span class="lifecycle-card-title">Project Lifecycle</span>
-                
+          <!-- 3. Side-by-Side: Project Lifecycle (5+4 Grid) & Physical Progress Monitoring -->
+          <section class="lifecycle-monitoring-row">
+            <!-- Left: Project Lifecycle (5 Steps Top, 4 Steps Bottom) -->
+            <div class="lifecycle-panel-card" id="lifecycleRibbonSection">
+              <div class="lifecycle-card-top">
+                <div class="lifecycle-title-group">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#0b4ea2" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+                  <span class="lifecycle-card-title">Project Lifecycle</span>
+                </div>
+                <button type="button" class="btn-substep-expand" onclick="openStageProjectsModal()" title="View Stage Projects &amp; Sub-steps Breakdown">
+                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="#0b4ea2" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><path d="M9 12h6"/><path d="M9 16h6"/></svg>
+                  <span id="btnViewSubstepsLabel">View Sub-steps</span>
+                </button>
               </div>
-              <button type="button" class="btn-substep-expand" onclick="openStageProjectsModal()" title="View Stage Projects &amp; Sub-steps Breakdown">
-                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="#0b4ea2" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><path d="M9 12h6"/><path d="M9 16h6"/></svg>
-                <span id="btnViewSubstepsLabel">View Sub-steps</span>
-              </button>
+
+              <div class="chevron-pipeline-track chevron-track-5steps">
+                <div style="padding: 24px; text-align: center; color: #64748b; font-size: 13px; width: 100%;">
+                  No lifecycle steps created yet. Go to <strong>Master Management &gt; Step Master</strong> to define project stages.
+                </div>
+              </div>
             </div>
 
-            <div class="chevron-pipeline-track chevron-track-7steps">
-              <div style="padding: 24px; text-align: center; color: #64748b; font-size: 13px; width: 100%;">
-                No lifecycle steps created yet. Go to <strong>Master Management &gt; Step Master</strong> to define project stages.
-              </div>
-            </div>
-          </section>
-
-          <!-- 3B. Progress Monitoring Analytics Row (Interactive Radial Gauge + Line Tracking) -->
-          <section class="progress-monitoring-row">
-            <!-- Left: Physical Progress Radial Gauge -->
-            <div class="control-card progress-gauge-card">
+            <!-- Right: Physical Progress Radial Gauge + Breakdown -->
+            <div class="control-card progress-gauge-card" id="physicalProgressMonitoringCard">
               <div class="control-card-header">
                 <div class="card-title-group">
                   <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#0b4ea2" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
@@ -2962,28 +3027,10 @@
                 </div>
               </div>
             </div>
-
-            <!-- Right: Project Progress Tracking (Target vs Actual S-Curve) -->
-            <div class="control-card progress-tracking-card">
-              <div class="control-card-header">
-                <div class="card-title-group">
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#0b4ea2" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-                  <span class="card-title">Project Progress Tracking</span>
-                </div>
-                <div class="tracking-legend-inline">
-                  <span class="track-legend-item"><span class="track-line-target"></span> Target S-Curve</span>
-                  <span class="track-legend-item"><span class="track-line-actual"></span> Actual Progress</span>
-                </div>
-              </div>
-              <div class="tracking-chart-body">
-                <canvas id="progressTrackingChartCanvas"></canvas>
-              </div>
-            </div>
           </section>
 
-          <!-- 4. Middle 3-Card Row (District Map + Horizontal Bar Chart + Priority Exceptions) -->
+          <!-- 4. Middle 2-Card Row (District Map + Horizontal Bar Chart) -->
           <section class="control-middle-row">
-            
             <!-- Card 1: District Status Map -->
             <div class="control-card map-panel-card" id="districtMapCard">
               <div class="control-card-header">
@@ -3036,102 +3083,6 @@
               </div>
               <div class="barchart-body-wrap">
                 <canvas id="districtBarChartCanvas"></canvas>
-              </div>
-            </div>
-
-            <!-- Card 3: Priority Exceptions -->
-            <div class="control-card exceptions-panel-card" id="priorityExceptionsCard">
-              <div class="control-card-header">
-                <div class="card-title-group">
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#dc2626" stroke-width="2"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-                  <span class="card-title">Priority Exceptions</span>
-                </div>
-              </div>
-
-              <div class="exceptions-table-wrapper">
-                <table class="control-table exceptions-table">
-                  <thead>
-                    <tr>
-                      <th style="width: 20px;">#</th>
-                      <th>District</th>
-                      <th>ULB</th>
-                      <th>Project</th>
-                      <th>Current Stage</th>
-                      <th>Issue</th>
-                      <th>Owner</th>
-                      <th>Due Date</th>
-                      <th>Priority</th>
-                    </tr>
-                  </thead>
-                  <tbody id="priorityExceptionsTableBody">
-                    <tr>
-                      <td>1</td>
-                      <td>Cuttack</td>
-                      <td>Cuttack MC</td>
-                      <td class="proj-name-cell">Town Hall Renovation</td>
-                      <td><span class="stage-badge badge-submitted">DPR Submitted</span></td>
-                      <td class="issue-cell">DPR revision (structural comments)</td>
-                      <td>EE (UD)</td>
-                      <td>10 Nov 2026</td>
-                      <td><span class="prio-pill prio-high">High</span></td>
-                    </tr>
-                    <tr>
-                      <td>2</td>
-                      <td>Puri</td>
-                      <td>Puri MC</td>
-                      <td class="proj-name-cell">Park Development (Sea Beach)</td>
-                      <td><span class="stage-badge badge-pending">Approval Pending</span></td>
-                      <td class="issue-cell">Environment clearance awaited</td>
-                      <td>SE (UD)</td>
-                      <td>15 Nov 2026</td>
-                      <td><span class="prio-pill prio-high">High</span></td>
-                    </tr>
-                    <tr>
-                      <td>3</td>
-                      <td>Bhubaneswar</td>
-                      <td>BMC</td>
-                      <td class="proj-name-cell">Auditorium &amp; Cultural Centre</td>
-                      <td><span class="stage-badge badge-cost">Cost Estimation</span></td>
-                      <td class="issue-cell">Cost estimate exceeds the DPR by 12%</td>
-                      <td>PMU</td>
-                      <td>20 Nov 2026</td>
-                      <td><span class="prio-pill prio-med">Medium</span></td>
-                    </tr>
-                    <tr>
-                      <td>4</td>
-                      <td>Sambalpur</td>
-                      <td>Sambalpur MC</td>
-                      <td class="proj-name-cell">Pond Rejuvenation (Khetrajpur)</td>
-                      <td><span class="stage-badge badge-review">Structural Review</span></td>
-                      <td class="issue-cell">Technical design modification required</td>
-                      <td>AE (UD)</td>
-                      <td>18 Nov 2026</td>
-                      <td><span class="prio-pill prio-med">Medium</span></td>
-                    </tr>
-                    <tr>
-                      <td>5</td>
-                      <td>Rourkela</td>
-                      <td>Rourkela MC</td>
-                      <td class="proj-name-cell">Market Complex (Zone-II)</td>
-                      <td><span class="stage-badge badge-submitted">DPR Submitted</span></td>
-                      <td class="issue-cell">Land handover pending from ULB</td>
-                      <td>EE (UD)</td>
-                      <td>25 Nov 2026</td>
-                      <td><span class="prio-pill prio-high">High</span></td>
-                    </tr>
-                    <tr>
-                      <td>6</td>
-                      <td>Balasore</td>
-                      <td>Balasore MC</td>
-                      <td class="proj-name-cell">Bus Stand Modernization</td>
-                      <td><span class="stage-badge badge-pending">Approval Pending</span></td>
-                      <td class="issue-cell">Traffic NOC pending</td>
-                      <td>SE (UD)</td>
-                      <td>22 Nov 2026</td>
-                      <td><span class="prio-pill prio-low">Low</span></td>
-                    </tr>
-                  </tbody>
-                </table>
               </div>
             </div>
           </section>
