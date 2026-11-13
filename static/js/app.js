@@ -188,6 +188,9 @@ function applyUserRoleUI() {
   const mobileDrawerWorkTimelineUpdateLink = document.getElementById('mobileDrawerWorkTimelineUpdateLink');
   const mobileDrawerDbConfigLink = document.getElementById('mobileDrawerDbConfigLink');
   const adminSidebarWorkTimelineUpdateItem = document.getElementById('adminSidebarWorkTimelineUpdateItem');
+  const adminSidebarFinancialProgressUpdateItem = document.getElementById('adminSidebarFinancialProgressUpdateItem');
+  const navItemFinancialProgressUpdate = document.getElementById('navItemFinancialProgressUpdate');
+  const mobileDrawerFinancialUpdateLink = document.getElementById('mobileDrawerFinancialUpdateLink');
 
   if (currentUser.role === 'admin') {
     // Admin mode: side nav bar with Dashboard, Work Plan, Reports, Admin Settings, Logout
@@ -204,11 +207,13 @@ function applyUserRoleUI() {
       } catch (e) {}
     }
     if (adminSidebarWorkTimelineUpdateItem) adminSidebarWorkTimelineUpdateItem.style.setProperty('display', 'none', 'important');
+    if (adminSidebarFinancialProgressUpdateItem) adminSidebarFinancialProgressUpdateItem.style.setProperty('display', 'block', 'important');
     if (adminExportGroup) adminExportGroup.style.display = 'flex';
 
     // Mobile Drawer for ADMIN: Hide User-only groups (Project Management & Master Management) and User-only tabs (Work Timeline Update)
     if (mobileUserNavGroup) mobileUserNavGroup.style.setProperty('display', 'none', 'important');
     if (mobileDrawerWorkTimelineUpdateLink) mobileDrawerWorkTimelineUpdateLink.style.setProperty('display', 'none', 'important');
+    if (mobileDrawerFinancialUpdateLink) mobileDrawerFinancialUpdateLink.style.setProperty('display', 'flex', 'important');
     if (mobileDrawerReportsLink) mobileDrawerReportsLink.style.setProperty('display', 'flex', 'important');
     if (mobileDrawerDbConfigLink) mobileDrawerDbConfigLink.style.setProperty('display', 'flex', 'important');
 
@@ -223,8 +228,10 @@ function applyUserRoleUI() {
     if (adminExportGroup) adminExportGroup.style.display = 'flex';
 
     // Mobile Drawer for USER: Show Project Management & Master Management & Work Timeline Update; Hide Admin Reports & DB config
+    if (navItemFinancialProgressUpdate) navItemFinancialProgressUpdate.style.setProperty('display', 'block', 'important');
     if (mobileUserNavGroup) mobileUserNavGroup.style.setProperty('display', 'block', 'important');
     if (mobileDrawerWorkTimelineUpdateLink) mobileDrawerWorkTimelineUpdateLink.style.setProperty('display', 'flex', 'important');
+    if (mobileDrawerFinancialUpdateLink) mobileDrawerFinancialUpdateLink.style.setProperty('display', 'flex', 'important');
     if (mobileDrawerReportsLink) mobileDrawerReportsLink.style.setProperty('display', 'none', 'important');
     if (mobileDrawerDbConfigLink) mobileDrawerDbConfigLink.style.setProperty('display', 'none', 'important');
 
@@ -287,6 +294,10 @@ function switchTab(tabId) {
     initSubstepsMaster();
   } else if (tabId === 'master_status') {
     loadProjectTypesForMappingSelect();
+  } else if (tabId === 'financial_update') {
+    if (typeof initFinancialProgressUpdateView === 'function') {
+      initFinancialProgressUpdateView();
+    }
   }
 }
 
@@ -654,9 +665,17 @@ function loadControlTowerDashboard() {
         elDprTrend.innerHTML = kpis.dpr_pending_trend ? `<span class="trend-icon">▼</span> ${kpis.dpr_pending_trend}` : '';
       }
 
-      // 2. Populate Financial Progress 5 KPIs (True values formatted in INR)
+      // 2. Populate Financial Progress Dual KPIs (Submitted & Approved Values)
       const fin = data.financial_kpis || {};
 
+      // Left Side: Submitted Values
+      const elEstDpr = document.getElementById('finKpiEstimatedDprCost');
+      if (elEstDpr) elEstDpr.innerText = formatInrCurrency(fin.estimated_dpr_cost !== undefined ? fin.estimated_dpr_cost : 0);
+
+      const elProjEmc = document.getElementById('finKpiProjectedEmcRevenue');
+      if (elProjEmc) elProjEmc.innerText = formatInrCurrency(fin.projected_emc_revenue !== undefined ? fin.projected_emc_revenue : 0);
+
+      // Right Side: Approved Values
       const elFinDpr = document.getElementById('finKpiDprCost');
       if (elFinDpr) elFinDpr.innerText = formatInrCurrency(fin.completed_dpr_cost !== undefined ? fin.completed_dpr_cost : 0);
 
@@ -2114,5 +2133,587 @@ function showToast(message, type = 'info') {
     toast.style.transition = 'all 0.3s ease';
     setTimeout(() => toast.remove(), 300);
   }, 3500);
+}
+
+// ----------------- FINANCIAL PROGRESS UPDATE WORKSPACE -----------------
+
+let financialProjectsCache = [];
+let currentFinancialSubtab = 'submitted';
+
+function initFinancialProgressUpdateView() {
+  fetchProjectsForFinancials().then(() => {
+    populateFinSubDistricts();
+    populateFinAppDistricts();
+    renderFinSubSummaryTable();
+    renderFinAppSummaryTable();
+    switchFinancialSubtab(currentFinancialSubtab || 'submitted');
+  });
+}
+
+function fetchProjectsForFinancials() {
+  return fetch('/api/projects')
+    .then(res => {
+      if (!res.ok) throw new Error('Failed to load projects');
+      return res.json();
+    })
+    .then(data => {
+      financialProjectsCache = data || [];
+      allProjectsCache = data || [];
+    })
+    .catch(err => {
+      console.error('Error fetching projects for financials:', err);
+      financialProjectsCache = allProjectsCache || [];
+    });
+}
+
+function switchFinancialSubtab(tab) {
+  currentFinancialSubtab = tab;
+  const btnSub = document.getElementById('btnSubtabSubmitted');
+  const btnApp = document.getElementById('btnSubtabApproved');
+  const viewSub = document.getElementById('finSubtabViewSubmitted');
+  const viewApp = document.getElementById('finSubtabViewApproved');
+
+  if (tab === 'submitted') {
+    if (btnSub) btnSub.classList.add('active');
+    if (btnApp) btnApp.classList.remove('active');
+    if (viewSub) viewSub.style.display = 'block';
+    if (viewApp) viewApp.style.display = 'none';
+  } else {
+    if (btnApp) btnApp.classList.add('active');
+    if (btnSub) btnSub.classList.remove('active');
+    if (viewSub) viewSub.style.display = 'none';
+    if (viewApp) viewApp.style.display = 'block';
+  }
+}
+
+// --- SUB-TAB 1: SUBMITTED PROGRESS UPDATE ---
+
+function populateFinSubDistricts() {
+  const distSelect = document.getElementById('finSubDistSelect');
+  if (!distSelect) return;
+  const currVal = distSelect.value;
+  const districts = [...new Set(financialProjectsCache.map(p => p.district).filter(Boolean))].sort();
+  distSelect.innerHTML = '<option value="">Select District</option>' +
+    districts.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
+  if (currVal && districts.includes(currVal)) {
+    distSelect.value = currVal;
+  }
+}
+
+function onFinSubDistrictChange() {
+  const distSelect = document.getElementById('finSubDistSelect');
+  const ulbSelect = document.getElementById('finSubUlbSelect');
+  const projSelect = document.getElementById('finSubProjectSelect');
+  const formContainer = document.getElementById('finSubFormContainer');
+  const promptSelect = document.getElementById('finSubPromptSelect');
+
+  if (formContainer) formContainer.style.display = 'none';
+  if (promptSelect) promptSelect.style.display = 'block';
+
+  if (!ulbSelect || !projSelect) return;
+  projSelect.innerHTML = '<option value="">Select Project</option>';
+
+  const selectedDist = distSelect ? distSelect.value : '';
+  if (!selectedDist) {
+    ulbSelect.innerHTML = '<option value="">Select ULB</option>';
+    return;
+  }
+
+  const ulbs = [...new Set(
+    financialProjectsCache
+      .filter(p => (p.district || '').toLowerCase() === selectedDist.toLowerCase())
+      .map(p => p.ulb)
+      .filter(Boolean)
+  )].sort();
+
+  ulbSelect.innerHTML = '<option value="">Select ULB</option>' +
+    ulbs.map(u => `<option value="${escapeHtml(u)}">${escapeHtml(u)}</option>`).join('');
+}
+
+function onFinSubUlbChange() {
+  const distSelect = document.getElementById('finSubDistSelect');
+  const ulbSelect = document.getElementById('finSubUlbSelect');
+  const projSelect = document.getElementById('finSubProjectSelect');
+  const formContainer = document.getElementById('finSubFormContainer');
+  const promptSelect = document.getElementById('finSubPromptSelect');
+
+  if (formContainer) formContainer.style.display = 'none';
+  if (promptSelect) promptSelect.style.display = 'block';
+
+  if (!projSelect) return;
+  const selectedDist = distSelect ? distSelect.value : '';
+  const selectedUlb = ulbSelect ? ulbSelect.value : '';
+
+  if (!selectedDist || !selectedUlb) {
+    projSelect.innerHTML = '<option value="">Select Project</option>';
+    return;
+  }
+
+  const projects = financialProjectsCache.filter(p =>
+    (p.district || '').toLowerCase() === selectedDist.toLowerCase() &&
+    (p.ulb || '').toLowerCase() === selectedUlb.toLowerCase()
+  );
+
+  projSelect.innerHTML = '<option value="">Select Project</option>' +
+    projects.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('');
+}
+
+function onFinSubProjectChange() {
+  const projSelect = document.getElementById('finSubProjectSelect');
+  const formContainer = document.getElementById('finSubFormContainer');
+  const promptSelect = document.getElementById('finSubPromptSelect');
+
+  if (!projSelect || !projSelect.value) {
+    if (formContainer) formContainer.style.display = 'none';
+    if (promptSelect) promptSelect.style.display = 'block';
+    return;
+  }
+
+  const projectId = parseInt(projSelect.value, 10);
+  const proj = financialProjectsCache.find(p => p.id === projectId);
+  if (!proj) return;
+
+  if (promptSelect) promptSelect.style.display = 'none';
+  if (formContainer) formContainer.style.display = 'block';
+
+  const nameEl = document.getElementById('finSubBannerProjectName');
+  const metaEl = document.getElementById('finSubBannerMeta');
+  const statusEl = document.getElementById('finSubBannerStatus');
+  const dprInput = document.getElementById('finSubDprCostInput');
+  const pctInput = document.getElementById('finSubEmcWeightageInput');
+
+  if (nameEl) nameEl.innerText = proj.name || 'Project';
+  if (metaEl) metaEl.innerText = `${proj.district || 'N/A'} • ${proj.ulb || 'N/A'} • ${proj.project_type || 'Standard'}`;
+  if (statusEl) {
+    const st = proj.status || 'Yet to Start';
+    let badgeClass = 'status-badge-not-started';
+    if (st.toLowerCase().includes('completed')) badgeClass = 'status-badge-completed';
+    else if (st.toLowerCase().includes('progress')) badgeClass = 'status-badge-in-progress';
+    statusEl.innerHTML = `<span class="status-badge ${badgeClass}">${escapeHtml(st)}</span>`;
+  }
+
+  if (dprInput) dprInput.value = proj.dpr_cost !== undefined && proj.dpr_cost !== null && proj.dpr_cost > 0 ? proj.dpr_cost : '';
+  if (pctInput) pctInput.value = proj.billing_pct !== undefined && proj.billing_pct !== null ? proj.billing_pct : '';
+
+  calculateFinSubLivePreview();
+}
+
+function calculateFinSubLivePreview() {
+  const dprInput = document.getElementById('finSubDprCostInput');
+  const pctInput = document.getElementById('finSubEmcWeightageInput');
+  const expEl = document.getElementById('finSubCalcExplanation');
+  const resEl = document.getElementById('finSubCalcResult');
+
+  const dpr = dprInput ? (parseFloat(dprInput.value) || 0) : 0;
+  const pct = pctInput ? (parseFloat(pctInput.value) || 0) : 0;
+  const estBilling = Math.round((dpr * (pct / 100.0)) * 100) / 100;
+
+  if (expEl) {
+    expEl.innerText = `${formatInrCurrency(dpr)} × (${pct}% ÷ 100)`;
+  }
+  if (resEl) {
+    resEl.innerText = formatInrCurrency(estBilling);
+  }
+}
+
+function resetFinSubForm() {
+  const dprInput = document.getElementById('finSubDprCostInput');
+  const pctInput = document.getElementById('finSubEmcWeightageInput');
+  if (dprInput) dprInput.value = '';
+  if (pctInput) pctInput.value = '';
+  calculateFinSubLivePreview();
+}
+
+function saveSubmittedFinancials() {
+  const projSelect = document.getElementById('finSubProjectSelect');
+  const dprInput = document.getElementById('finSubDprCostInput');
+  const pctInput = document.getElementById('finSubEmcWeightageInput');
+
+  if (!projSelect || !projSelect.value) {
+    showToast('Please select a project first', 'error');
+    return;
+  }
+
+  const projectId = parseInt(projSelect.value, 10);
+  const dpr = dprInput ? (parseFloat(dprInput.value) || 0) : 0;
+  const pct = pctInput ? (parseFloat(pctInput.value) || 0) : 0;
+
+  if (dpr < 0 || pct < 0) {
+    showToast('Values cannot be negative', 'error');
+    return;
+  }
+
+  const btn = document.getElementById('btnSaveSubmittedFin');
+  if (btn) btn.disabled = true;
+
+  fetch(`/api/projects/${projectId}/submitted-financial`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ dpr_cost: dpr, billing_pct: pct })
+  })
+    .then(res => {
+      if (!res.ok) throw new Error('Failed to save submitted financials');
+      return res.json();
+    })
+    .then(updated => {
+      showToast('Submitted financial estimates saved successfully!', 'success');
+      const idx = financialProjectsCache.findIndex(p => p.id === projectId);
+      if (idx !== -1) {
+        financialProjectsCache[idx] = { ...financialProjectsCache[idx], ...updated };
+      }
+      renderFinSubSummaryTable();
+      renderFinAppSummaryTable();
+      const appProjSelect = document.getElementById('finAppProjectSelect');
+      if (appProjSelect && parseInt(appProjSelect.value, 10) === projectId) {
+        onFinAppProjectChange();
+      }
+      loadControlTowerDashboard();
+    })
+    .catch(err => {
+      console.error(err);
+      showToast('Error saving submitted financials: ' + err.message, 'error');
+    })
+    .finally(() => {
+      if (btn) btn.disabled = false;
+    });
+}
+
+function renderFinSubSummaryTable() {
+  const tbody = document.getElementById('finSubSummaryTableBody');
+  if (!tbody) return;
+
+  const searchInput = document.getElementById('finSubTableSearch');
+  const query = searchInput ? (searchInput.value || '').trim().toLowerCase() : '';
+
+  let list = financialProjectsCache;
+  if (query) {
+    list = list.filter(p =>
+      (p.name || '').toLowerCase().includes(query) ||
+      (p.district || '').toLowerCase().includes(query) ||
+      (p.ulb || '').toLowerCase().includes(query)
+    );
+  }
+
+  if (list.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding: 24px; color: #64748b;">No project financial estimates recorded.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = list.map((p, idx) => {
+    const dpr = p.dpr_cost || 0;
+    const pct = p.billing_pct !== null && p.billing_pct !== undefined ? p.billing_pct : 0;
+    const billing = p.billing_cost || Math.round((dpr * (pct / 100.0)) * 100) / 100;
+    const st = p.status || 'Yet to Start';
+    let badgeClass = 'status-badge-not-started';
+    if (st.toLowerCase().includes('completed')) badgeClass = 'status-badge-completed';
+    else if (st.toLowerCase().includes('progress')) badgeClass = 'status-badge-in-progress';
+
+    return `
+      <tr>
+        <td style="text-align: center; color: #64748b; font-size: 12px;">${idx + 1}</td>
+        <td><strong>${escapeHtml(p.district || '')}</strong></td>
+        <td>${escapeHtml(p.ulb || '')}</td>
+        <td><strong style="color: #0b1f3a;">${escapeHtml(p.name || '')}</strong></td>
+        <td style="text-align: right; font-weight: 700; color: #0f172a;">${formatInrCurrency(dpr)}</td>
+        <td style="text-align: center; font-weight: 600; color: #2563eb;">${pct}%</td>
+        <td style="text-align: right; font-weight: 700; color: #0b4ea2;">${formatInrCurrency(billing)}</td>
+        <td style="text-align: center;"><span class="status-badge ${badgeClass}" style="font-size: 10.5px; padding: 2px 7px;">${escapeHtml(st)}</span></td>
+        <td style="text-align: center;">
+          <button type="button" class="btn-action-view" onclick="editSubmittedFinancialRow(${p.id})" title="Edit Submitted Estimates" style="height: 26px; padding: 0 9px; font-size: 11px;">
+            Edit
+          </button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function filterSubmittedEstimatesTable() {
+  renderFinSubSummaryTable();
+}
+
+function editSubmittedFinancialRow(projectId) {
+  const proj = financialProjectsCache.find(p => p.id === projectId);
+  if (!proj) return;
+
+  const distSelect = document.getElementById('finSubDistSelect');
+  const ulbSelect = document.getElementById('finSubUlbSelect');
+  const projSelect = document.getElementById('finSubProjectSelect');
+
+  if (distSelect) {
+    distSelect.value = proj.district || '';
+    onFinSubDistrictChange();
+  }
+  if (ulbSelect) {
+    ulbSelect.value = proj.ulb || '';
+    onFinSubUlbChange();
+  }
+  if (projSelect) {
+    projSelect.value = proj.id;
+    onFinSubProjectChange();
+  }
+
+  const formContainer = document.getElementById('finSubFormContainer');
+  if (formContainer) {
+    formContainer.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+}
+
+// --- SUB-TAB 2: APPROVED PROGRESS UPDATE ---
+
+function populateFinAppDistricts() {
+  const distSelect = document.getElementById('finAppDistSelect');
+  if (!distSelect) return;
+  const currVal = distSelect.value;
+  const districts = [...new Set(financialProjectsCache.map(p => p.district).filter(Boolean))].sort();
+  distSelect.innerHTML = '<option value="">Select District</option>' +
+    districts.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
+  if (currVal && districts.includes(currVal)) {
+    distSelect.value = currVal;
+  }
+}
+
+function onFinAppDistrictChange() {
+  const distSelect = document.getElementById('finAppDistSelect');
+  const ulbSelect = document.getElementById('finAppUlbSelect');
+  const projSelect = document.getElementById('finAppProjectSelect');
+  const formContainer = document.getElementById('finAppFormContainer');
+  const promptSelect = document.getElementById('finAppPromptSelect');
+
+  if (formContainer) formContainer.style.display = 'none';
+  if (promptSelect) promptSelect.style.display = 'block';
+
+  if (!ulbSelect || !projSelect) return;
+  projSelect.innerHTML = '<option value="">Select Project</option>';
+
+  const selectedDist = distSelect ? distSelect.value : '';
+  if (!selectedDist) {
+    ulbSelect.innerHTML = '<option value="">Select ULB</option>';
+    return;
+  }
+
+  const ulbs = [...new Set(
+    financialProjectsCache
+      .filter(p => (p.district || '').toLowerCase() === selectedDist.toLowerCase())
+      .map(p => p.ulb)
+      .filter(Boolean)
+  )].sort();
+
+  ulbSelect.innerHTML = '<option value="">Select ULB</option>' +
+    ulbs.map(u => `<option value="${escapeHtml(u)}">${escapeHtml(u)}</option>`).join('');
+}
+
+function onFinAppUlbChange() {
+  const distSelect = document.getElementById('finAppDistSelect');
+  const ulbSelect = document.getElementById('finAppUlbSelect');
+  const projSelect = document.getElementById('finAppProjectSelect');
+  const formContainer = document.getElementById('finAppFormContainer');
+  const promptSelect = document.getElementById('finAppPromptSelect');
+
+  if (formContainer) formContainer.style.display = 'none';
+  if (promptSelect) promptSelect.style.display = 'block';
+
+  if (!projSelect) return;
+  const selectedDist = distSelect ? distSelect.value : '';
+  const selectedUlb = ulbSelect ? ulbSelect.value : '';
+
+  if (!selectedDist || !selectedUlb) {
+    projSelect.innerHTML = '<option value="">Select Project</option>';
+    return;
+  }
+
+  const projects = financialProjectsCache.filter(p =>
+    (p.district || '').toLowerCase() === selectedDist.toLowerCase() &&
+    (p.ulb || '').toLowerCase() === selectedUlb.toLowerCase()
+  );
+
+  projSelect.innerHTML = '<option value="">Select Project</option>' +
+    projects.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('');
+}
+
+function onFinAppProjectChange() {
+  const projSelect = document.getElementById('finAppProjectSelect');
+  const formContainer = document.getElementById('finAppFormContainer');
+  const promptSelect = document.getElementById('finAppPromptSelect');
+
+  if (!projSelect || !projSelect.value) {
+    if (formContainer) formContainer.style.display = 'none';
+    if (promptSelect) promptSelect.style.display = 'block';
+    return;
+  }
+
+  const projectId = parseInt(projSelect.value, 10);
+  const proj = financialProjectsCache.find(p => p.id === projectId);
+  if (!proj) return;
+
+  if (promptSelect) promptSelect.style.display = 'none';
+  if (formContainer) formContainer.style.display = 'block';
+
+  // Automatically pulled from Submitted Values
+  const pulledDprEl = document.getElementById('finAppPulledDpr');
+  const pulledBillingEl = document.getElementById('finAppPulledBilling');
+  const claimedInput = document.getElementById('finAppBillClaimedInput');
+  const recvInput = document.getElementById('finAppReceivedUlbInput');
+
+  const dpr = proj.dpr_cost || 0;
+  const pct = proj.billing_pct !== null && proj.billing_pct !== undefined ? proj.billing_pct : 0;
+  const billing = proj.billing_cost || Math.round((dpr * (pct / 100.0)) * 100) / 100;
+
+  if (pulledDprEl) pulledDprEl.innerText = formatInrCurrency(dpr);
+  if (pulledBillingEl) pulledBillingEl.innerText = formatInrCurrency(billing);
+
+  if (claimedInput) claimedInput.value = proj.bill_claimed !== undefined && proj.bill_claimed !== null && proj.bill_claimed > 0 ? proj.bill_claimed : '';
+  if (recvInput) recvInput.value = proj.received_from_ulb !== undefined && proj.received_from_ulb !== null && proj.received_from_ulb > 0 ? proj.received_from_ulb : '';
+
+  calculateFinAppLivePreview();
+}
+
+function calculateFinAppLivePreview() {
+  const claimedInput = document.getElementById('finAppBillClaimedInput');
+  const recvInput = document.getElementById('finAppReceivedUlbInput');
+  const balDisplay = document.getElementById('finAppBalanceDisplay');
+
+  const claimed = claimedInput ? (parseFloat(claimedInput.value) || 0) : 0;
+  const recv = recvInput ? (parseFloat(recvInput.value) || 0) : 0;
+  const bal = Math.round((claimed - recv) * 100) / 100;
+
+  if (balDisplay) {
+    balDisplay.innerText = formatInrCurrency(bal);
+    if (bal < 0) {
+      balDisplay.style.color = '#dc2626';
+    } else {
+      balDisplay.style.color = '#16a34a';
+    }
+  }
+}
+
+function saveApprovedFinancials() {
+  const projSelect = document.getElementById('finAppProjectSelect');
+  const claimedInput = document.getElementById('finAppBillClaimedInput');
+  const recvInput = document.getElementById('finAppReceivedUlbInput');
+
+  if (!projSelect || !projSelect.value) {
+    showToast('Please select a project first', 'error');
+    return;
+  }
+
+  const projectId = parseInt(projSelect.value, 10);
+  const claimed = claimedInput ? (parseFloat(claimedInput.value) || 0) : 0;
+  const recv = recvInput ? (parseFloat(recvInput.value) || 0) : 0;
+
+  if (claimed < 0 || recv < 0) {
+    showToast('Amounts cannot be negative', 'error');
+    return;
+  }
+
+  const btn = document.getElementById('btnSaveApprovedFin');
+  if (btn) btn.disabled = true;
+
+  fetch(`/api/projects/${projectId}/approved-financial`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ bill_claimed: claimed, received_from_ulb: recv })
+  })
+    .then(res => {
+      if (!res.ok) throw new Error('Failed to save approved financials');
+      return res.json();
+    })
+    .then(updated => {
+      showToast('Approved financial execution values saved successfully!', 'success');
+      const idx = financialProjectsCache.findIndex(p => p.id === projectId);
+      if (idx !== -1) {
+        financialProjectsCache[idx] = { ...financialProjectsCache[idx], ...updated };
+      }
+      renderFinAppSummaryTable();
+      loadControlTowerDashboard();
+    })
+    .catch(err => {
+      console.error(err);
+      showToast('Error saving approved financials: ' + err.message, 'error');
+    })
+    .finally(() => {
+      if (btn) btn.disabled = false;
+    });
+}
+
+function renderFinAppSummaryTable() {
+  const tbody = document.getElementById('finAppSummaryTableBody');
+  if (!tbody) return;
+
+  const searchInput = document.getElementById('finAppTableSearch');
+  const query = searchInput ? (searchInput.value || '').trim().toLowerCase() : '';
+
+  let list = financialProjectsCache;
+  if (query) {
+    list = list.filter(p =>
+      (p.name || '').toLowerCase().includes(query) ||
+      (p.district || '').toLowerCase().includes(query) ||
+      (p.ulb || '').toLowerCase().includes(query)
+    );
+  }
+
+  if (list.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; padding: 24px; color: #64748b;">No approved financial execution records found.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = list.map((p, idx) => {
+    const dpr = p.dpr_cost || 0;
+    const pct = p.billing_pct !== null && p.billing_pct !== undefined ? p.billing_pct : 0;
+    const billing = p.billing_cost || Math.round((dpr * (pct / 100.0)) * 100) / 100;
+    const claimed = p.bill_claimed || 0;
+    const recv = p.received_from_ulb || 0;
+    const bal = p.balance !== undefined && p.balance !== null ? p.balance : Math.round((claimed - recv) * 100) / 100;
+
+    return `
+      <tr>
+        <td style="text-align: center; color: #64748b; font-size: 12px;">${idx + 1}</td>
+        <td><strong>${escapeHtml(p.district || '')}</strong></td>
+        <td>${escapeHtml(p.ulb || '')}</td>
+        <td><strong style="color: #0b1f3a;">${escapeHtml(p.name || '')}</strong></td>
+        <td style="text-align: right; font-weight: 600; color: #0f172a;">${formatInrCurrency(dpr)}</td>
+        <td style="text-align: right; font-weight: 600; color: #0b4ea2;">${formatInrCurrency(billing)}</td>
+        <td style="text-align: right; font-weight: 600; color: #475569;">${formatInrCurrency(claimed)}</td>
+        <td style="text-align: right; font-weight: 600; color: #166534;">${formatInrCurrency(recv)}</td>
+        <td style="text-align: right; font-weight: 700; color: ${bal < 0 ? '#dc2626' : '#16a34a'};">${formatInrCurrency(bal)}</td>
+        <td style="text-align: center;">
+          <button type="button" class="btn-action-view" onclick="editApprovedFinancialRow(${p.id})" title="Edit Approved Financials" style="height: 26px; padding: 0 9px; font-size: 11px;">
+            Edit
+          </button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function filterApprovedFinancialsTable() {
+  renderFinAppSummaryTable();
+}
+
+function editApprovedFinancialRow(projectId) {
+  const proj = financialProjectsCache.find(p => p.id === projectId);
+  if (!proj) return;
+
+  const distSelect = document.getElementById('finAppDistSelect');
+  const ulbSelect = document.getElementById('finAppUlbSelect');
+  const projSelect = document.getElementById('finAppProjectSelect');
+
+  if (distSelect) {
+    distSelect.value = proj.district || '';
+    onFinAppDistrictChange();
+  }
+  if (ulbSelect) {
+    ulbSelect.value = proj.ulb || '';
+    onFinAppUlbChange();
+  }
+  if (projSelect) {
+    projSelect.value = proj.id;
+    onFinAppProjectChange();
+  }
+
+  const formContainer = document.getElementById('finAppFormContainer');
+  if (formContainer) {
+    formContainer.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
 }
 

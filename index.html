@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="/static/vendor/leaflet.css?v=2.0" />
 
   <!-- Custom Application Stylesheet -->
-  <link rel="stylesheet" href="/static/css/style.css?v=2.5.0" />
+  <link rel="stylesheet" href="/static/css/style.css?v=2.9.0" />
 
   <!-- Embedded Control Tower Theme Styles (Instant, Zero-Cache-Delay) -->
   <style>
@@ -983,6 +983,122 @@
       height: auto !important;
       min-height: 0 !important;
       flex: none !important;
+    }
+
+    /* Dual-Sided Financial Container */
+    .financial-dual-container {
+      display: flex;
+      align-items: stretch;
+      gap: 14px;
+      width: 100%;
+    }
+
+    .financial-side-section {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .financial-side-submitted {
+      flex: 0 0 28%;
+      min-width: 250px;
+    }
+
+    .financial-divider {
+      width: 1px;
+      background: #e2e8f0;
+      margin: 0 2px;
+      align-self: stretch;
+    }
+
+    .financial-side-approved {
+      flex: 1 1 70%;
+      min-width: 0;
+    }
+
+    .financial-side-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 2px;
+    }
+
+    .financial-side-badge {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .badge-submitted {
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+    }
+
+    .badge-approved {
+      background: #f0fdf4;
+      color: #15803d;
+      border: 1px solid #bbf7d0;
+    }
+
+    .financial-sub-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .financial-app-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+
+    .fin-kpi-submitted {
+      border-left: 3px solid #3b82f6 !important;
+    }
+
+    .val-projected {
+      color: #2563eb !important;
+    }
+
+    @media (max-width: 1200px) {
+      .financial-dual-container {
+        flex-direction: column;
+      }
+      .financial-side-submitted {
+        flex: 1 1 auto;
+        width: 100%;
+      }
+      .financial-divider {
+        width: 100%;
+        height: 1px;
+        margin: 6px 0;
+      }
+      .financial-side-approved {
+        flex: 1 1 auto;
+        width: 100%;
+      }
+    }
+
+    @media (max-width: 900px) {
+      .financial-app-kpi-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    @media (max-width: 600px) {
+      .financial-sub-kpi-grid {
+        grid-template-columns: 1fr;
+      }
+      .financial-app-kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
     }
 
     .fin-kpi-card {
@@ -2518,6 +2634,17 @@
           </a>
         </li>
 
+        <!-- Tab 1D: Financial Progress Update (For USER) -->
+        <li class="nav-item" id="navItemFinancialProgressUpdate">
+          <a class="nav-link" data-tab-target="financial_update" onclick="switchTab('financial_update')">
+            <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="10"/>
+              <path d="M12 6v12M17 10H9.5a2.5 2.5 0 0 0 0 5H15a2.5 2.5 0 0 1 0 5H7"/>
+            </svg>
+            Financial Progress Update
+          </a>
+        </li>
+
         <!-- Tab 2: Project Management with Sub-tabs -->
         <li class="nav-item" id="navItemProjectManagement">
           <a class="nav-link">
@@ -2666,6 +2793,14 @@
           </svg>
           Work Timeline Update
         </a>
+        <a class="mobile-nav-link" id="mobileDrawerFinancialUpdateLink"
+          onclick="switchTab('financial_update'); closeMobileDrawer();">
+          <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="10"/>
+            <path d="M12 6v12M17 10H9.5a2.5 2.5 0 0 0 0 5H15a2.5 2.5 0 0 1 0 5H7"/>
+          </svg>
+          Financial Progress Update
+        </a>
         <a class="mobile-nav-link" id="mobileDrawerReportsLink"
           onclick="openExpandedTableModal(); closeMobileDrawer();">
           <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24">
@@ -2798,6 +2933,12 @@
             <a class="admin-sidebar-link" data-nav="workplan_update" onclick="switchTab('workplan_update')">
               <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
               <span>Work Timeline Update</span>
+            </a>
+          </li>
+          <li id="adminSidebarFinancialProgressUpdateItem">
+            <a class="admin-sidebar-link" data-nav="financial_update" onclick="switchTab('financial_update')">
+              <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v12M17 10H9.5a2.5 2.5 0 0 0 0 5H15a2.5 2.5 0 0 1 0 5H7"/></svg>
+              <span>Financial Progress Update</span>
             </a>
           </li>
           <li>
@@ -2948,7 +3089,7 @@
             </div>
           </section>
 
-          <!-- 2B. Financial Progress Card (5 Card-Based KPIs) -->
+          <!-- 2B. Financial Progress Card (Two-Sided: Submitted & Approved with Center Divider) -->
           <section class="financial-progress-panel-card" id="financialKpiSection">
             <div class="financial-panel-header">
               <div class="financial-title-group">
@@ -2957,31 +3098,60 @@
               </div>
             </div>
 
-            <div class="financial-kpi-grid">
-              <!-- KPI 1 -->
-              <div class="fin-kpi-card">
-                <div class="fin-kpi-label">Completed Project's DPR Cost</div>
-                <div class="fin-kpi-val" id="finKpiDprCost">₹ 0.00</div>
+            <div class="financial-dual-container">
+              <!-- LEFT SIDE: Submitted Values (2 KPIs) -->
+              <div class="financial-side-section financial-side-submitted">
+                <div class="financial-side-header">
+                  <span class="financial-side-badge badge-submitted">
+                    <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                    Submitted Values
+                  </span>
+                </div>
+                <div class="financial-sub-kpi-grid">
+                  <div class="fin-kpi-card fin-kpi-submitted">
+                    <div class="fin-kpi-label" title="Estimated DPR Cost (Excluding GST)">Estimated DPR Cost</div>
+                    <div class="fin-kpi-val" id="finKpiEstimatedDprCost">₹ 0.00</div>
+                  </div>
+                  <div class="fin-kpi-card fin-kpi-submitted">
+                    <div class="fin-kpi-label" title="Projected EMC Revenue (DPR × EMC % wt)">Projected EMC Revenue</div>
+                    <div class="fin-kpi-val val-projected" id="finKpiProjectedEmcRevenue">₹ 0.00</div>
+                  </div>
+                </div>
               </div>
-              <!-- KPI 2 -->
-              <div class="fin-kpi-card">
-                <div class="fin-kpi-label">Billing Cost</div>
-                <div class="fin-kpi-val" id="finKpiBillingCost">₹ 0.00</div>
-              </div>
-              <!-- KPI 3 -->
-              <div class="fin-kpi-card">
-                <div class="fin-kpi-label">Bill Claimed</div>
-                <div class="fin-kpi-val" id="finKpiBillClaimed">₹ 0.00</div>
-              </div>
-              <!-- KPI 4 -->
-              <div class="fin-kpi-card">
-                <div class="fin-kpi-label">Received from ULB</div>
-                <div class="fin-kpi-val" id="finKpiReceivedUlb">₹ 0.00</div>
-              </div>
-              <!-- KPI 5 -->
-              <div class="fin-kpi-card fin-kpi-card-highlight">
-                <div class="fin-kpi-label">Balance Amount</div>
-                <div class="fin-kpi-val val-balance" id="finKpiBalance">₹ 0.00</div>
+
+              <!-- Center Vertical Divider -->
+              <div class="financial-divider"></div>
+
+              <!-- RIGHT SIDE: Approved Values (5 KPIs) -->
+              <div class="financial-side-section financial-side-approved">
+                <div class="financial-side-header">
+                  <span class="financial-side-badge badge-approved">
+                    <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                    Approved Values
+                  </span>
+                </div>
+                <div class="financial-app-kpi-grid">
+                  <div class="fin-kpi-card">
+                    <div class="fin-kpi-label" title="Completed Project's DPR Cost">Completed Project's DPR Cost</div>
+                    <div class="fin-kpi-val" id="finKpiDprCost">₹ 0.00</div>
+                  </div>
+                  <div class="fin-kpi-card">
+                    <div class="fin-kpi-label" title="Billing Cost">Billing Cost</div>
+                    <div class="fin-kpi-val" id="finKpiBillingCost">₹ 0.00</div>
+                  </div>
+                  <div class="fin-kpi-card">
+                    <div class="fin-kpi-label" title="Bill Claimed">Bill Claimed</div>
+                    <div class="fin-kpi-val" id="finKpiBillClaimed">₹ 0.00</div>
+                  </div>
+                  <div class="fin-kpi-card">
+                    <div class="fin-kpi-label" title="Received from ULB">Received from ULB</div>
+                    <div class="fin-kpi-val" id="finKpiReceivedUlb">₹ 0.00</div>
+                  </div>
+                  <div class="fin-kpi-card fin-kpi-card-highlight">
+                    <div class="fin-kpi-label" title="Balance Amount">Balance Amount</div>
+                    <div class="fin-kpi-val val-balance" id="finKpiBalance">₹ 0.00</div>
+                  </div>
+                </div>
               </div>
             </div>
           </section>
@@ -3393,6 +3563,267 @@
                 </tbody>
               </table>
             </div>
+          </div>
+        </div>
+
+        <!-- ==================================================================
+             TAB PANE: FINANCIAL PROGRESS UPDATE (Submitted & Approved Sub-tabs)
+             ================================================================== -->
+        <div id="tabPane_financial_update" class="tab-pane">
+          <div class="content-card">
+            <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+              <div class="card-title-group">
+                <span class="card-title" style="display: flex; align-items: center; gap: 8px;">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#0b4ea2" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v12M17 10H9.5a2.5 2.5 0 0 0 0 5H15a2.5 2.5 0 0 1 0 5H7"/></svg>
+                  Financial Progress Update
+                </span>
+                <span class="card-subtitle" style="display: block; font-size: 12px; color: var(--text-muted); margin-top: 2px;">
+                  Record submitted DPR cost estimates, calculate projected EMC revenues, and track approved project billing cycles and receipts.
+                </span>
+              </div>
+              <div style="display: flex; gap: 10px; align-items: center;">
+                <button type="button" class="btn-secondary" onclick="switchTab('dashboard')" style="height: 32px; font-size: 12px; padding: 0 12px; display: inline-flex; align-items: center; gap: 5px;">
+                  <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
+                  <span>Back to Dashboard</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Sub-tab Switcher: Submitted Progress Update vs Approved Progress Update -->
+            <div class="fin-update-subnav">
+              <button type="button" class="fin-update-subtab-btn active" id="btnSubtabSubmitted" onclick="switchFinancialSubtab('submitted')">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                <span>Submitted Progress Update</span>
+              </button>
+              <button type="button" class="fin-update-subtab-btn" id="btnSubtabApproved" onclick="switchFinancialSubtab('approved')">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                <span>Approved Progress Update</span>
+              </button>
+            </div>
+
+            <!-- SUB-TAB 1: SUBMITTED PROGRESS UPDATE -->
+            <div id="finSubtabViewSubmitted">
+              <div class="fin-entry-panel">
+                <h4 style="margin: 0 0 14px; font-size: 14px; color: #0f172a; display: flex; align-items: center; gap: 6px;">
+                  <span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#2563eb;"></span>
+                  Step 1: Select Project to Enter DPR Estimates
+                </h4>
+                <div class="fin-filter-row">
+                  <div class="fin-field-cell">
+                    <label for="finSubDistSelect">Choose District</label>
+                    <select id="finSubDistSelect" onchange="onFinSubDistrictChange()">
+                      <option value="">Select District</option>
+                    </select>
+                  </div>
+                  <div class="fin-field-cell">
+                    <label for="finSubUlbSelect">Choose ULB</label>
+                    <select id="finSubUlbSelect" onchange="onFinSubUlbChange()">
+                      <option value="">Select ULB</option>
+                    </select>
+                  </div>
+                  <div class="fin-field-cell">
+                    <label for="finSubProjectSelect">Choose Project Name</label>
+                    <select id="finSubProjectSelect" onchange="onFinSubProjectChange()">
+                      <option value="">Select Project</option>
+                    </select>
+                  </div>
+                </div>
+
+                <!-- Form Section: Displayed when a project is chosen -->
+                <div id="finSubFormContainer" style="display: none; border-top: 1px solid #e2e8f0; padding-top: 16px; margin-top: 10px;">
+                  <div id="finSubProjectBanner" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px 14px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+                    <div>
+                      <strong id="finSubBannerProjectName" style="color: #0b1f3a; font-size: 14px;">Project Name</strong>
+                      <div id="finSubBannerMeta" style="font-size: 11.5px; color: #64748b; margin-top: 2px;">District • ULB • Type</div>
+                    </div>
+                    <div id="finSubBannerStatus"></div>
+                  </div>
+
+                  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                    <div class="fin-field-cell">
+                      <label for="finSubDprCostInput">Enter DPR Cost (Excluding GST) in Rs. <span style="color:#ef4444;">*</span></label>
+                      <input type="number" id="finSubDprCostInput" placeholder="Enter DPR Cost (Excluding GST) in Rs." min="0" step="any" oninput="calculateFinSubLivePreview()" />
+                      <small style="color:#64748b; font-size:11px; margin-top:2px;">Base capital project cost submitted for DPR vetting</small>
+                    </div>
+
+                    <div class="fin-field-cell">
+                      <label for="finSubEmcWeightageInput">Enter the EMC Revenue % weightage <span style="color:#ef4444;">*</span></label>
+                      <input type="number" id="finSubEmcWeightageInput" placeholder="Enter the EMC Revenue % weightage (e.g. 1.75)" min="0" max="100" step="any" oninput="calculateFinSubLivePreview()" />
+                      <small style="color:#64748b; font-size:11px; margin-top:2px;">Percentage entitlement for EMC agency fee / billing</small>
+                    </div>
+                  </div>
+
+                  <!-- Real-time Live Calculation Display -->
+                  <div class="fin-calc-banner">
+                    <div>
+                      <div class="fin-calc-formula">Automated Live Calculation Formula:</div>
+                      <div style="font-size: 13px; font-weight: 600; color: #1e293b; margin-top: 3px;">
+                        Estimated Billing Cost = DPR Cost (Excl. GST) &times; (EMC Revenue % &divide; 100)
+                      </div>
+                      <div style="font-size: 11.5px; color: #475569; margin-top: 2px;" id="finSubCalcExplanation">
+                        ₹ 0.00 &times; (0% &divide; 100)
+                      </div>
+                    </div>
+                    <div style="text-align: right;">
+                      <div style="font-size: 11.5px; font-weight: 700; color: #0284c7; text-transform: uppercase; letter-spacing: 0.5px;">Estimated Billing Cost (Projected EMC Revenue)</div>
+                      <div class="fin-calc-result" id="finSubCalcResult">₹ 0.00</div>
+                    </div>
+                  </div>
+
+                  <div class="fin-action-bar">
+                    <button type="button" class="btn-secondary" onclick="resetFinSubForm()">Clear</button>
+                    <button type="button" class="btn-primary" id="btnSaveSubmittedFin" onclick="saveSubmittedFinancials()" style="display: inline-flex; align-items: center; gap: 6px; padding: 0 18px; height: 38px;">
+                      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                      <span>Save Submitted Financials</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div id="finSubPromptSelect" style="text-align: center; padding: 30px 10px; color: #64748b; font-size: 13px;">
+                  👈 Please select a <strong>District</strong>, <strong>ULB</strong>, and <strong>Project Name</strong> above to enter or update submitted DPR estimates.
+                </div>
+              </div>
+
+              <!-- Summary Table: Submitted Estimates Across All Projects -->
+              <div class="content-card" style="margin-top: 14px;">
+                <div class="card-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                  <span class="card-title" style="font-size: 13.5px;">Submitted Project Financial Estimates Registry</span>
+                  <input type="text" id="finSubTableSearch" placeholder="Search submitted estimates..." oninput="filterSubmittedEstimatesTable()" style="height:30px; font-size:12px; padding:0 10px; border:1px solid #cbd5e1; border-radius:5px; width:220px;" />
+                </div>
+                <div style="overflow-x: auto;">
+                  <table class="pmis-table" id="finSubSummaryTable">
+                    <thead>
+                      <tr>
+                        <th style="width: 50px; text-align: center;">Sl. No</th>
+                        <th>District</th>
+                        <th>ULB</th>
+                        <th>Project Name</th>
+                        <th style="text-align: right;">DPR Cost (Excl. GST)</th>
+                        <th style="text-align: center;">EMC Revenue %</th>
+                        <th style="text-align: right;">Projected EMC Revenue</th>
+                        <th style="text-align: center;">Status</th>
+                        <th style="width: 90px; text-align: center;">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody id="finSubSummaryTableBody">
+                      <!-- Rendered by JS -->
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <!-- SUB-TAB 2: APPROVED PROGRESS UPDATE -->
+            <div id="finSubtabViewApproved" style="display: none;">
+              <div class="fin-entry-panel">
+                <h4 style="margin: 0 0 14px; font-size: 14px; color: #0f172a; display: flex; align-items: center; gap: 6px;">
+                  <span style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#10b981;"></span>
+                  Step 1: Select Project to View Approved Financials &amp; Record Execution
+                </h4>
+                <div class="fin-filter-row">
+                  <div class="fin-field-cell">
+                    <label for="finAppDistSelect">Choose District</label>
+                    <select id="finAppDistSelect" onchange="onFinAppDistrictChange()">
+                      <option value="">Select District</option>
+                    </select>
+                  </div>
+                  <div class="fin-field-cell">
+                    <label for="finAppUlbSelect">Choose ULB</label>
+                    <select id="finAppUlbSelect" onchange="onFinAppUlbChange()">
+                      <option value="">Select ULB</option>
+                    </select>
+                  </div>
+                  <div class="fin-field-cell">
+                    <label for="finAppProjectSelect">Choose Project Name</label>
+                    <select id="finAppProjectSelect" onchange="onFinAppProjectChange()">
+                      <option value="">Select Project</option>
+                    </select>
+                  </div>
+                </div>
+
+                <!-- Form Section: Auto-Inherited Values + Actual Execution -->
+                <div id="finAppFormContainer" style="display: none; border-top: 1px solid #e2e8f0; padding-top: 16px; margin-top: 10px;">
+                  <!-- Auto-pulled baseline banner -->
+                  <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 6px; padding: 12px 16px; margin-bottom: 16px;">
+                    <div style="font-size: 11px; font-weight: 700; color: #166534; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px;">
+                      ⚡ Baseline Values Automatically Pulled from Submitted Estimates
+                    </div>
+                    <div style="display: flex; gap: 24px; flex-wrap: wrap;">
+                      <div>
+                        <span style="font-size: 11px; color: #64748b;">Completed Project's DPR Cost:</span>
+                        <div id="finAppPulledDpr" style="font-size: 15px; font-weight: 800; color: #0f172a;">₹ 0.00</div>
+                      </div>
+                      <div>
+                        <span style="font-size: 11px; color: #64748b;">Billing Cost (Projected Revenue):</span>
+                        <div id="finAppPulledBilling" style="font-size: 15px; font-weight: 800; color: #0b4ea2;">₹ 0.00</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Execution Inputs -->
+                  <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;">
+                    <div class="fin-field-cell">
+                      <label for="finAppBillClaimedInput">Bill Claimed (in Rs.)</label>
+                      <input type="number" id="finAppBillClaimedInput" placeholder="Enter Bill Claimed in Rs." min="0" step="any" oninput="calculateFinAppLivePreview()" />
+                      <small style="color:#64748b; font-size:11px; margin-top:2px;">Cumulative bill amount claimed from ULB</small>
+                    </div>
+
+                    <div class="fin-field-cell">
+                      <label for="finAppReceivedUlbInput">Received from ULB (in Rs.)</label>
+                      <input type="number" id="finAppReceivedUlbInput" placeholder="Enter Actual Received from ULB in Rs." min="0" step="any" oninput="calculateFinAppLivePreview()" />
+                      <small style="color:#64748b; font-size:11px; margin-top:2px;">Actual amount received from ULB to date</small>
+                    </div>
+
+                    <div class="fin-field-cell">
+                      <label>Balance Amount (in Rs.) [Calculated]</label>
+                      <div id="finAppBalanceDisplay" style="height: 38px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0 12px; font-size: 15px; font-weight: 800; color: #16a34a; display: flex; align-items: center;">₹ 0.00</div>
+                      <small style="color:#64748b; font-size:11px; margin-top:2px;">Outstanding balance due (Claimed - Received)</small>
+                    </div>
+                  </div>
+
+                  <div class="fin-action-bar">
+                    <button type="button" class="btn-primary" id="btnSaveApprovedFin" onclick="saveApprovedFinancials()" style="display: inline-flex; align-items: center; gap: 6px; padding: 0 18px; height: 38px;">
+                      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                      <span>Save Approved Execution Values</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div id="finAppPromptSelect" style="text-align: center; padding: 30px 10px; color: #64748b; font-size: 13px;">
+                  👈 Please select a <strong>District</strong>, <strong>ULB</strong>, and <strong>Project Name</strong> above to view approved financials and record claims.
+                </div>
+              </div>
+
+              <!-- Approved Project Financial Register Table -->
+              <div class="content-card" style="margin-top: 14px;">
+                <div class="card-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                  <span class="card-title" style="font-size: 13.5px;">Approved Financial Execution Register</span>
+                  <input type="text" id="finAppTableSearch" placeholder="Search approved financials..." oninput="filterApprovedFinancialsTable()" style="height:30px; font-size:12px; padding:0 10px; border:1px solid #cbd5e1; border-radius:5px; width:220px;" />
+                </div>
+                <div style="overflow-x: auto;">
+                  <table class="pmis-table" id="finAppSummaryTable">
+                    <thead>
+                      <tr>
+                        <th style="width: 50px; text-align: center;">Sl. No</th>
+                        <th>District</th>
+                        <th>ULB</th>
+                        <th>Project Name</th>
+                        <th style="text-align: right;">DPR Cost</th>
+                        <th style="text-align: right;">Billing Cost</th>
+                        <th style="text-align: right;">Bill Claimed</th>
+                        <th style="text-align: right;">Received from ULB</th>
+                        <th style="text-align: right;">Balance Amount</th>
+                        <th style="width: 90px; text-align: center;">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody id="finAppSummaryTableBody">
+                      <!-- Rendered by JS -->
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
           </div>
         </div>
 
@@ -4392,9 +4823,9 @@
   <!-- Application Logic Modules -->
   <script src="/static/vendor/chart.umd.min.js"></script>
   <script src="/static/js/dashboard_charts.js?v=2.6.0"></script>
-  <script src="/static/js/app.js?v=2.8.0"></script>
+  <script src="/static/js/app.js?v=2.9.0"></script>
   <script src="/static/js/map.js?v=2.8.0"></script>
-  <script src="/static/js/project_management.js?v=2.6.0"></script>
+  <script src="/static/js/project_management.js?v=2.9.0"></script>
   <script src="/static/js/master_management.js?v=2.6.0"></script>
   <script src="/static/js/export.js?v=2.6.0"></script>
   <script src="/static/js/workplan.js?v=2.6.0"></script>

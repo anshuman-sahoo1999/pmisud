@@ -177,6 +177,15 @@ class FinancialRecordUpdate(BaseModel):
     received_from_ulb: Optional[float] = None
     remarks: Optional[str] = None
 
+class SubmittedFinancialUpdate(BaseModel):
+    dpr_cost: float
+    billing_pct: float
+
+class ApprovedFinancialUpdate(BaseModel):
+    bill_claimed: float
+    received_from_ulb: float
+    remarks: Optional[str] = None
+
 class NeonConfig(BaseModel):
     database_url: str
 
@@ -1139,6 +1148,42 @@ def delete_financial_record(record_id: int, db: Session = Depends(get_db)):
     sync_project_financial_totals(proj_id, db)
     return {"success": True, "message": "Record removed"}
 
+@app.post("/api/projects/{id}/submitted-financial")
+def update_submitted_financial(id: int, item: SubmittedFinancialUpdate, db: Session = Depends(get_db)):
+    proj = db.query(Project).filter(Project.id == id).first()
+    if not proj:
+        raise HTTPException(status_code=404, detail="Project not found")
+
+    dpr = max(0.0, float(item.dpr_cost or 0.0))
+    pct = max(0.0, float(item.billing_pct if item.billing_pct is not None else 100.0))
+    b_cost = round(dpr * (pct / 100.0), 2)
+
+    proj.dpr_cost = dpr
+    proj.billing_pct = pct
+    proj.billing_cost = b_cost
+
+    db.commit()
+    db.refresh(proj)
+    return proj.to_dict()
+
+@app.post("/api/projects/{id}/approved-financial")
+def update_approved_financial(id: int, item: ApprovedFinancialUpdate, db: Session = Depends(get_db)):
+    proj = db.query(Project).filter(Project.id == id).first()
+    if not proj:
+        raise HTTPException(status_code=404, detail="Project not found")
+
+    claimed = max(0.0, float(item.bill_claimed or 0.0))
+    recv = max(0.0, float(item.received_from_ulb or 0.0))
+
+    proj.bill_claimed = claimed
+    proj.received_from_ulb = recv
+    if item.remarks is not None:
+        proj.remarks = item.remarks
+
+    db.commit()
+    db.refresh(proj)
+    return proj.to_dict()
+
 # ----------------- DASHBOARD KPIS & STATS -----------------
 
 @app.get("/api/dashboard/stats")
@@ -1244,6 +1289,14 @@ def dashboard_stats(
     # ----------------- FINANCIAL PROGRESS METRICS COMPUTATION -----------------
     fin_target_ids = [p.id for p in projects]
 
+    # LEFT SIDE KPIs: Submitted Values
+    estimated_dpr_cost = round(sum(float(p.dpr_cost or 0.0) for p in projects), 2)
+    projected_emc_revenue = round(sum(
+        float(p.billing_cost if (p.billing_cost is not None and p.billing_cost > 0) else round(float(p.dpr_cost or 0.0) * (float(p.billing_pct if p.billing_pct is not None else 100.0) / 100.0), 2))
+        for p in projects
+    ), 2)
+
+    # RIGHT SIDE KPIs: Approved Values
     # Completed Project DPR Cost: sum of completed projects with DPR cost, or all projects if no completed projects have DPR cost
     dpr_completed_sum = sum(float(p.dpr_cost or 0.0) for p in completed_projects)
     if dpr_completed_sum > 0:
@@ -1319,7 +1372,9 @@ def dashboard_stats(
         "progress_breakdown": progress_breakdown,
         "phase_distribution": phase_distribution,
 
-        # Financial Progress (5 Metrics)
+        # Financial Progress (Submitted & Approved Metrics)
+        "estimated_dpr_cost": estimated_dpr_cost,
+        "projected_emc_revenue": projected_emc_revenue,
         "completed_dpr_cost": completed_dpr_cost,
         "billing_cost": billing_cost,
         "bill_claimed": bill_claimed,
@@ -1684,6 +1739,14 @@ def control_tower_data(
     # 3. Financial Progress Metrics Computation
     fin_target_ids = [p.id for p in projects]
 
+    # LEFT SIDE KPIs: Submitted Values
+    estimated_dpr_cost = round(sum(float(p.dpr_cost or 0.0) for p in projects), 2)
+    projected_emc_revenue = round(sum(
+        float(p.billing_cost if (p.billing_cost is not None and p.billing_cost > 0) else round(float(p.dpr_cost or 0.0) * (float(p.billing_pct if p.billing_pct is not None else 100.0) / 100.0), 2))
+        for p in projects
+    ), 2)
+
+    # RIGHT SIDE KPIs: Approved Values
     # Completed Project DPR Cost: sum of completed projects with DPR cost, or all projects if no completed projects have DPR cost
     dpr_completed_sum = sum(float(p.dpr_cost or 0.0) for p in completed_projects)
     if dpr_completed_sum > 0:
@@ -1735,6 +1798,8 @@ def control_tower_data(
     ]
 
     financial_kpis = {
+        "estimated_dpr_cost": estimated_dpr_cost,
+        "projected_emc_revenue": projected_emc_revenue,
         "completed_dpr_cost": completed_dpr_cost,
         "billing_cost": billing_cost,
         "bill_claimed": bill_claimed,

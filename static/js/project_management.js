@@ -769,6 +769,12 @@ function isProjectInvoiceStageActive(proj) {
 }
 
 function openEditChoiceModal(projectId) {
+  // Financial progress is decoupled into dedicated Financial Progress Update workspace;
+  // physical edit modal opens directly.
+  openPhysicalEditModal(projectId);
+}
+
+function _legacyOpenEditChoiceModal(projectId) {
   activeEditProjectId = projectId;
   activeEditProject = null;
 
