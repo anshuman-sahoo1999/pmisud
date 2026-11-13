@@ -1989,30 +1989,31 @@ html, body {
 .financial-dual-container {
   display: flex;
   align-items: stretch;
-  gap: 14px;
+  gap: 16px;
   width: 100%;
 }
 
 .financial-side-section {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
+  height: 100%;
 }
 
 .financial-side-submitted {
-  flex: 0 0 28%;
-  min-width: 250px;
+  flex: 0 0 26%;
+  min-width: 240px;
 }
 
 .financial-divider {
   width: 1px;
   background: #e2e8f0;
-  margin: 0 2px;
+  margin: 0 4px;
   align-self: stretch;
 }
 
 .financial-side-approved {
-  flex: 1 1 70%;
+  flex: 1 1 73%;
   min-width: 0;
 }
 
@@ -2020,7 +2021,7 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 2px;
+  margin-bottom: 4px;
 }
 
 .financial-side-badge {
@@ -2028,7 +2029,7 @@ html, body {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.5px;
-  padding: 2px 8px;
+  padding: 3px 8px;
   border-radius: 4px;
   display: inline-flex;
   align-items: center;
@@ -2049,14 +2050,29 @@ html, body {
 
 .financial-sub-kpi-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 8px;
+  grid-template-columns: 1fr;
+  grid-template-rows: repeat(2, 1fr);
+  gap: 10px;
+  height: 100%;
 }
 
 .financial-app-kpi-grid {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 8px;
+  grid-template-columns: repeat(6, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+  gap: 10px;
+  height: 100%;
+}
+
+.financial-app-kpi-grid .fin-kpi-card:nth-child(1),
+.financial-app-kpi-grid .fin-kpi-card:nth-child(2),
+.financial-app-kpi-grid .fin-kpi-card:nth-child(3) {
+  grid-column: span 2;
+}
+
+.financial-app-kpi-grid .fin-kpi-card:nth-child(4),
+.financial-app-kpi-grid .fin-kpi-card:nth-child(5) {
+  grid-column: span 3;
 }
 
 .fin-kpi-submitted {
@@ -2070,10 +2086,15 @@ html, body {
 @media (max-width: 1200px) {
   .financial-dual-container {
     flex-direction: column;
+    gap: 14px;
   }
   .financial-side-submitted {
     flex: 1 1 auto;
     width: 100%;
+  }
+  .financial-sub-kpi-grid {
+    grid-template-columns: repeat(2, 1fr);
+    grid-template-rows: 1fr;
   }
   .financial-divider {
     width: 100%;
@@ -2086,18 +2107,19 @@ html, body {
   }
 }
 
-@media (max-width: 900px) {
-  .financial-app-kpi-grid {
-    grid-template-columns: repeat(3, 1fr);
-  }
-}
-
-@media (max-width: 600px) {
+@media (max-width: 768px) {
   .financial-sub-kpi-grid {
     grid-template-columns: 1fr;
   }
   .financial-app-kpi-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: 1fr;
+  }
+  .financial-app-kpi-grid .fin-kpi-card:nth-child(1),
+  .financial-app-kpi-grid .fin-kpi-card:nth-child(2),
+  .financial-app-kpi-grid .fin-kpi-card:nth-child(3),
+  .financial-app-kpi-grid .fin-kpi-card:nth-child(4),
+  .financial-app-kpi-grid .fin-kpi-card:nth-child(5) {
+    grid-column: span 1;
   }
 }
 
