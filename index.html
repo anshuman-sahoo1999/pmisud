@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="/static/vendor/leaflet.css?v=2.0" />
 
   <!-- Custom Application Stylesheet -->
-  <link rel="stylesheet" href="/static/css/style.css?v=2.9.0" />
+  <link rel="stylesheet" href="/static/css/style.css?v=2.9.1" />
 
   <!-- Embedded Control Tower Theme Styles (Instant, Zero-Cache-Delay) -->
   <style>
@@ -2581,6 +2581,12 @@
           <span class="bell-red-dot"></span>
         </div>
 
+        <!-- Role Switcher Quick Button -->
+        <button type="button" class="btn-head-icon" id="btnRoleSwitcher" onclick="toggleUserRoleQuickly()" title="Switch between Admin Control Tower and Project User Portal" style="width: auto; padding: 0 10px; font-size: 11.5px; font-weight: 600; gap: 5px; height: 32px; border-radius: 6px; border: 1px solid #cbd5e1; background: #ffffff; color: #0b4ea2; display: inline-flex; align-items: center; cursor: pointer;">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span id="roleSwitcherLabel">Switch to User View</span>
+        </button>
+
         <!-- Admin Profile Pill from screenshot -->
         <div class="admin-profile-pill" onclick="logout()" title="Click to logout">
           <div class="admin-profile-avatar">
@@ -2671,6 +2677,13 @@
                 <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
               </svg>
               Update Project
+            </a>
+            <a class="dropdown-link" data-tab-target="financial_update" onclick="switchTab('financial_update')">
+              <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="10"/>
+                <path d="M12 6v12M17 10H9.5a2.5 2.5 0 0 0 0 5H15a2.5 2.5 0 0 1 0 5H7"/>
+              </svg>
+              Financial Progress Update
             </a>
           </div>
         </li>
@@ -2793,14 +2806,6 @@
           </svg>
           Work Timeline Update
         </a>
-        <a class="mobile-nav-link" id="mobileDrawerFinancialUpdateLink"
-          onclick="switchTab('financial_update'); closeMobileDrawer();">
-          <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24">
-            <circle cx="12" cy="12" r="10"/>
-            <path d="M12 6v12M17 10H9.5a2.5 2.5 0 0 0 0 5H15a2.5 2.5 0 0 1 0 5H7"/>
-          </svg>
-          Financial Progress Update
-        </a>
         <a class="mobile-nav-link" id="mobileDrawerReportsLink"
           onclick="openExpandedTableModal(); closeMobileDrawer();">
           <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24">
@@ -2831,6 +2836,14 @@
               <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
             </svg>
             Update Project
+          </a>
+          <a class="mobile-nav-link" id="mobileDrawerFinancialUpdateLink" data-tab-target="financial_update"
+            onclick="switchTab('financial_update'); closeMobileDrawer();">
+            <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="10"/>
+              <path d="M12 6v12M17 10H9.5a2.5 2.5 0 0 0 0 5H15a2.5 2.5 0 0 1 0 5H7"/>
+            </svg>
+            Financial Progress Update
           </a>
 
           <div class="mobile-nav-group-title">Master Management</div>
@@ -2933,12 +2946,6 @@
             <a class="admin-sidebar-link" data-nav="workplan_update" onclick="switchTab('workplan_update')">
               <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
               <span>Work Timeline Update</span>
-            </a>
-          </li>
-          <li id="adminSidebarFinancialProgressUpdateItem">
-            <a class="admin-sidebar-link" data-nav="financial_update" onclick="switchTab('financial_update')">
-              <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v12M17 10H9.5a2.5 2.5 0 0 0 0 5H15a2.5 2.5 0 0 1 0 5H7"/></svg>
-              <span>Financial Progress Update</span>
             </a>
           </li>
           <li>
@@ -4823,7 +4830,7 @@
   <!-- Application Logic Modules -->
   <script src="/static/vendor/chart.umd.min.js"></script>
   <script src="/static/js/dashboard_charts.js?v=2.6.0"></script>
-  <script src="/static/js/app.js?v=2.9.0"></script>
+  <script src="/static/js/app.js?v=2.9.1"></script>
   <script src="/static/js/map.js?v=2.8.0"></script>
   <script src="/static/js/project_management.js?v=2.9.0"></script>
   <script src="/static/js/master_management.js?v=2.6.0"></script>

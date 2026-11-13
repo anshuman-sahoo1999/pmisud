@@ -164,6 +164,7 @@ function applyUserRoleUI() {
   const mainHeaderTitle = document.getElementById('mainHeaderTitle');
   const mainHeaderSubtitle = document.getElementById('mainHeaderSubtitle');
   const dbStatusPill = document.querySelector('.db-status-pill');
+  const roleSwitcherLabel = document.getElementById('roleSwitcherLabel');
 
   if (currentUser.role === 'admin') {
     if (userFullNameEl) userFullNameEl.innerText = 'Admin';
@@ -171,12 +172,14 @@ function applyUserRoleUI() {
     if (mainHeaderTitle) mainHeaderTitle.innerText = 'Urban Design PMIS – Admin Control Tower';
     if (mainHeaderSubtitle) mainHeaderSubtitle.innerText = 'Urban Design Project Monitoring Information System';
     if (dbStatusPill) dbStatusPill.style.display = 'inline-flex';
+    if (roleSwitcherLabel) roleSwitcherLabel.innerText = 'Switch to User View';
   } else {
     if (userFullNameEl) userFullNameEl.innerText = currentUser.full_name || 'Project User';
     if (userRoleTagEl) userRoleTagEl.innerText = 'Field Project User';
     if (mainHeaderTitle) mainHeaderTitle.innerText = 'Urban Design PMIS – Project Portal';
     if (mainHeaderSubtitle) mainHeaderSubtitle.innerText = 'Project Entry & Master Management Workspace';
     if (dbStatusPill) dbStatusPill.style.display = 'none'; // Hide DB configuration from regular user
+    if (roleSwitcherLabel) roleSwitcherLabel.innerText = 'Switch to Admin View';
   }
   if (userRoleAvatarEl) userRoleAvatarEl.innerText = (currentUser.full_name || 'U').charAt(0);
 
@@ -188,12 +191,11 @@ function applyUserRoleUI() {
   const mobileDrawerWorkTimelineUpdateLink = document.getElementById('mobileDrawerWorkTimelineUpdateLink');
   const mobileDrawerDbConfigLink = document.getElementById('mobileDrawerDbConfigLink');
   const adminSidebarWorkTimelineUpdateItem = document.getElementById('adminSidebarWorkTimelineUpdateItem');
-  const adminSidebarFinancialProgressUpdateItem = document.getElementById('adminSidebarFinancialProgressUpdateItem');
   const navItemFinancialProgressUpdate = document.getElementById('navItemFinancialProgressUpdate');
   const mobileDrawerFinancialUpdateLink = document.getElementById('mobileDrawerFinancialUpdateLink');
 
   if (currentUser.role === 'admin') {
-    // Admin mode: side nav bar with Dashboard, Work Plan, Reports, Admin Settings, Logout
+    // Admin mode: side nav bar with Dashboard, Work Plan, Reports, Logout (NO Financial Update in Admin)
     if (userNavTabs) userNavTabs.style.setProperty('display', 'none', 'important');
     if (adminSideNav) {
       adminSideNav.style.setProperty('display', 'flex', 'important');
@@ -207,19 +209,18 @@ function applyUserRoleUI() {
       } catch (e) {}
     }
     if (adminSidebarWorkTimelineUpdateItem) adminSidebarWorkTimelineUpdateItem.style.setProperty('display', 'none', 'important');
-    if (adminSidebarFinancialProgressUpdateItem) adminSidebarFinancialProgressUpdateItem.style.setProperty('display', 'block', 'important');
     if (adminExportGroup) adminExportGroup.style.display = 'flex';
 
-    // Mobile Drawer for ADMIN: Hide User-only groups (Project Management & Master Management) and User-only tabs (Work Timeline Update)
+    // Mobile Drawer for ADMIN: Hide User-only groups and update tabs
     if (mobileUserNavGroup) mobileUserNavGroup.style.setProperty('display', 'none', 'important');
     if (mobileDrawerWorkTimelineUpdateLink) mobileDrawerWorkTimelineUpdateLink.style.setProperty('display', 'none', 'important');
-    if (mobileDrawerFinancialUpdateLink) mobileDrawerFinancialUpdateLink.style.setProperty('display', 'flex', 'important');
+    if (mobileDrawerFinancialUpdateLink) mobileDrawerFinancialUpdateLink.style.setProperty('display', 'none', 'important');
     if (mobileDrawerReportsLink) mobileDrawerReportsLink.style.setProperty('display', 'flex', 'important');
     if (mobileDrawerDbConfigLink) mobileDrawerDbConfigLink.style.setProperty('display', 'flex', 'important');
 
     switchTab('dashboard');
   } else {
-    // User mode: top nav bar with Dashboard, Work Plan, Work Timeline Update, Project Management, Master Management, Logout
+    // User mode: top nav bar with Dashboard, Work Plan, Work Timeline Update, Financial Progress Update, Project Management, Master Management, Logout
     if (userNavTabs) userNavTabs.style.setProperty('display', 'flex', 'important');
     if (adminSideNav) {
       adminSideNav.style.setProperty('display', 'none', 'important');
@@ -227,7 +228,7 @@ function applyUserRoleUI() {
     }
     if (adminExportGroup) adminExportGroup.style.display = 'flex';
 
-    // Mobile Drawer for USER: Show Project Management & Master Management & Work Timeline Update; Hide Admin Reports & DB config
+    // Mobile Drawer for USER: Show Project Management & Master Management & Work Timeline Update & Financial Progress Update; Hide Admin Reports & DB config
     if (navItemFinancialProgressUpdate) navItemFinancialProgressUpdate.style.setProperty('display', 'block', 'important');
     if (mobileUserNavGroup) mobileUserNavGroup.style.setProperty('display', 'block', 'important');
     if (mobileDrawerWorkTimelineUpdateLink) mobileDrawerWorkTimelineUpdateLink.style.setProperty('display', 'flex', 'important');
@@ -237,6 +238,19 @@ function applyUserRoleUI() {
 
     switchTab('dashboard');
   }
+}
+
+function toggleUserRoleQuickly() {
+  if (!currentUser) currentUser = { username: 'admin', role: 'admin', full_name: 'Admin' };
+  if (currentUser.role === 'admin') {
+    currentUser = { username: 'user', role: 'user', full_name: 'Field Project User' };
+    showToast('Switched to Field Project User Portal', 'info');
+  } else {
+    currentUser = { username: 'admin', role: 'admin', full_name: 'Admin' };
+    showToast('Switched to State PMIS Admin Control Tower', 'info');
+  }
+  sessionStorage.setItem('pmis_user', JSON.stringify(currentUser));
+  applyUserRoleUI();
 }
 
 // ----------------- TAB NAVIGATION -----------------
@@ -263,6 +277,9 @@ function switchTab(tabId) {
   // Parent tab active highlight
   if (tabId.startsWith('project_')) {
     const parentTab = document.getElementById('navItemProjectManagement');
+    if (parentTab) parentTab.classList.add('active');
+  } else if (tabId === 'financial_update') {
+    const parentTab = document.getElementById('navItemFinancialProgressUpdate');
     if (parentTab) parentTab.classList.add('active');
   } else if (tabId.startsWith('master_')) {
     const parentTab = document.getElementById('navItemMasterManagement');
