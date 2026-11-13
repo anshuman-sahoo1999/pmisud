@@ -611,8 +611,23 @@ html, body {
   color: #ffffff;
 }
 
+.admin-sidebar {
+  transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.2s ease, padding 0.25s ease !important;
+}
+
+.admin-sidebar.collapsed-sidebar {
+  width: 0 !important;
+  min-width: 0 !important;
+  max-width: 0 !important;
+  padding: 0 !important;
+  border-right: none !important;
+  overflow: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
 .hamburger-btn {
-  display: none;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 38px;
@@ -1629,7 +1644,7 @@ html, body {
 /* Status Badges */
 .status-pill-green {
   background: #ecfdf5;
-  color: #065f46;
+  color: #16a34a;
   border: 1px solid #a7f3d0;
   padding: 2px 8px;
   border-radius: 12px;
@@ -1655,8 +1670,21 @@ html, body {
 
 .status-pill-amber {
   background: #fffbeb;
-  color: #92400e;
+  color: #b45309;
   border: 1px solid #fde68a;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 10.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.status-pill-red {
+  background: #fef2f2;
+  color: #dc2626;
+  border: 1px solid #fecaca;
   padding: 2px 8px;
   border-radius: 12px;
   font-size: 10.5px;

@@ -1369,37 +1369,48 @@ def map_data(db: Session = Depends(get_db)):
             dist_map[d]["in_progress"] += 1
 
     # Apply district coloring logic:
-    # 1. Delayed / Not started takes priority for warning -> RED (#ef4444)
-    # 2. In-progress / near completion -> BLUE (#2563eb)
-    # 3. If all completed -> GREEN (#10b981)
-    # 4. If 0 projects -> NEUTRAL (#e2e8f0)
+    # 1. 0 projects -> Neutral Slate (#cbd5e1)
+    # 2. 100% completed in district -> Solid Green (#10b981)
+    # 3. Partially completed (>=1 completed and balance in-progress/not-started) -> Gradient Blue & Green ("gradient-blue-green")
+    # 4. In-progress (0 completed, >0 in progress) -> Blue (#2563eb)
+    # 5. Delayed / Not started -> Red (#ef4444)
     result = {}
     for d, stats in dist_map.items():
         total = stats["total"]
+        completed = stats["completed"]
+        in_prog = stats["in_progress"]
+        delayed = stats["delayed"]
+
         if total == 0:
-            color = "#cbd5e1"  # Light slate gray
+            color = "#cbd5e1"
             status_text = "No Projects"
-        elif stats["delayed"] > 0:
-            color = "#ef4444"  # Red
-            status_text = f"Delayed / Not Started ({stats['delayed']})"
-        elif stats["in_progress"] > 0:
+            status_type = "NO_PROJECTS"
+        elif completed == total:
+            color = "#10b981"  # Solid Green
+            status_text = f"Fully Completed ({completed}/{total})"
+            status_type = "COMPLETED"
+        elif completed > 0:
+            color = "gradient-blue-green"  # Gradient Blue and Green
+            status_text = f"Partially Completed ({completed}/{total} Completed)"
+            status_type = "PARTIAL_COMPLETED"
+        elif in_prog > 0:
             color = "#2563eb"  # Blue
-            status_text = f"In-Progress ({stats['in_progress']})"
-        elif stats["completed"] > 0:
-            color = "#10b981"  # Green
-            status_text = f"Completed ({stats['completed']})"
+            status_text = f"In-Progress ({in_prog})"
+            status_type = "IN_PROGRESS"
         else:
-            color = "#2563eb"
-            status_text = "Active"
+            color = "#ef4444"  # Red
+            status_text = f"Yet to Start / Delayed ({delayed})"
+            status_type = "DELAYED"
 
         result[d] = {
             "district": d,
             "total_projects": total,
-            "completed": stats["completed"],
-            "in_progress": stats["in_progress"],
-            "delayed": stats["delayed"],
+            "completed": completed,
+            "in_progress": in_prog,
+            "delayed": delayed,
             "color": color,
             "status_text": status_text,
+            "status_type": status_type,
             "projects": stats["projects"]
         }
 

@@ -80,9 +80,29 @@ function loadMapDataAndRender(targetMap, isModal = false) {
     });
 }
 
+function ensureMapGradients(mapInstance) {
+  try {
+    const pane = mapInstance.getPanes().overlayPane;
+    const svg = pane ? pane.querySelector('svg') : null;
+    if (svg && !svg.querySelector('#gradBlueGreen')) {
+      const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+      defs.innerHTML = `
+        <linearGradient id="gradBlueGreen" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#2563eb" />
+          <stop offset="100%" stop-color="#10b981" />
+        </linearGradient>
+      `;
+      svg.insertBefore(defs, svg.firstChild);
+    }
+  } catch (e) {
+    console.warn('Could not inject SVG gradients into map:', e);
+  }
+}
+
 function updateMapLegendCounts(statsData) {
   if (!statsData) return;
-  let completedCount = 0;
+  let fullyCompletedCount = 0;
+  let partialCompletedCount = 0;
   let inProgressCount = 0;
   let delayedCount = 0;
   let noProjectsCount = 0;
@@ -90,19 +110,22 @@ function updateMapLegendCounts(statsData) {
   Object.values(statsData).forEach(item => {
     if (!item || !item.total_projects || item.total_projects === 0) {
       noProjectsCount++;
-    } else if (item.delayed > 0) {
-      delayedCount++;
+    } else if (item.completed === item.total_projects) {
+      fullyCompletedCount++;
+    } else if (item.completed > 0) {
+      partialCompletedCount++;
     } else if (item.in_progress > 0) {
       inProgressCount++;
-    } else if (item.completed > 0) {
-      completedCount++;
     } else {
-      noProjectsCount++;
+      delayedCount++;
     }
   });
 
   const elComp = document.getElementById('mapLegendCompletedCount');
-  if (elComp) elComp.innerText = `(${completedCount} District${completedCount === 1 ? '' : 's'})`;
+  if (elComp) elComp.innerText = `(${fullyCompletedCount} District${fullyCompletedCount === 1 ? '' : 's'})`;
+
+  const elPartial = document.getElementById('mapLegendPartialCount');
+  if (elPartial) elPartial.innerText = `(${partialCompletedCount} District${partialCompletedCount === 1 ? '' : 's'})`;
 
   const elInProg = document.getElementById('mapLegendInProgressCount');
   if (elInProg) elInProg.innerText = `(${inProgressCount} District${inProgressCount === 1 ? '' : 's'})`;
@@ -131,8 +154,12 @@ function renderGeojsonLayer(mapInstance, statsData, isModal) {
     style: function (feature) {
       const distName = feature.properties.district;
       const stats = statsData[distName] || { color: '#cbd5e1' };
+      let fill = stats.color || '#cbd5e1';
+      if (fill === 'gradient-blue-green' || stats.status_type === 'PARTIAL_COMPLETED') {
+        fill = 'url(#gradBlueGreen)';
+      }
       return {
-        fillColor: stats.color || '#cbd5e1',
+        fillColor: fill,
         weight: 1.5,
         opacity: 1,
         color: '#ffffff',
@@ -150,12 +177,15 @@ function renderGeojsonLayer(mapInstance, statsData, isModal) {
         status_text: 'No Projects'
       };
 
+      const isGradient = stats.color === 'gradient-blue-green' || stats.status_type === 'PARTIAL_COMPLETED';
+      const badgeBg = isGradient ? 'linear-gradient(135deg, #2563eb, #10b981)' : (stats.color || '#94a3b8');
+
       // Rich Tooltip with SVG icons
       const tooltipContent = `
         <div class="map-custom-tooltip">
           <div class="tooltip-header">
             <strong>${distName} District</strong>
-            <span class="tooltip-badge" style="background:${stats.color || '#94a3b8'}; color:#ffffff;">${stats.status_text}</span>
+            <span class="tooltip-badge" style="background:${badgeBg}; color:#ffffff;">${stats.status_text}</span>
           </div>
           <div class="tooltip-body">
             <div class="tooltip-row">
@@ -215,6 +245,8 @@ function renderGeojsonLayer(mapInstance, statsData, isModal) {
       });
     }
   }).addTo(mapInstance);
+
+  ensureMapGradients(mapInstance);
 
   odishaBounds = layer.getBounds();
 

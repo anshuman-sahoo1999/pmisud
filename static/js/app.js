@@ -16,6 +16,14 @@ document.addEventListener('DOMContentLoaded', function () {
   }
   fetchMasterProjectsList();
 
+  // Restore collapsed sidebar state on desktop
+  try {
+    if (localStorage.getItem('pmis_sidebar_collapsed') === '1' && window.innerWidth > 900) {
+      const sNav = document.getElementById('adminSideNav');
+      if (sNav) sNav.classList.add('collapsed-sidebar');
+    }
+  } catch (e) {}
+
   // Setup Event Listeners
   setupAuthEventListeners();
   setupFilterEventListeners();
@@ -112,6 +120,25 @@ function logout() {
   showToast('Logged out of PMIS.', 'info');
 }
 
+function toggleSidebar() {
+  if (window.innerWidth <= 900) {
+    toggleMobileDrawer();
+    return;
+  }
+  const sidebar = document.getElementById('adminSideNav');
+  if (!sidebar) return;
+  sidebar.classList.toggle('collapsed-sidebar');
+  const isCollapsed = sidebar.classList.contains('collapsed-sidebar');
+  try {
+    localStorage.setItem('pmis_sidebar_collapsed', isCollapsed ? '1' : '0');
+  } catch (e) {}
+  if (typeof dashboardMap !== 'undefined' && dashboardMap) {
+    setTimeout(() => {
+      try { dashboardMap.invalidateSize(); } catch (e) {}
+    }, 300);
+  }
+}
+
 function toggleMobileDrawer() {
   const drawer = document.getElementById('mobileNavDrawer');
   const overlay = document.getElementById('mobileDrawerOverlay');
@@ -168,6 +195,13 @@ function applyUserRoleUI() {
     if (adminSideNav) {
       adminSideNav.style.setProperty('display', 'flex', 'important');
       adminSideNav.classList.remove('hidden-sidebar');
+      try {
+        if (localStorage.getItem('pmis_sidebar_collapsed') === '1' && window.innerWidth > 900) {
+          adminSideNav.classList.add('collapsed-sidebar');
+        } else {
+          adminSideNav.classList.remove('collapsed-sidebar');
+        }
+      } catch (e) {}
     }
     if (adminSidebarWorkTimelineUpdateItem) adminSidebarWorkTimelineUpdateItem.style.setProperty('display', 'none', 'important');
     if (adminExportGroup) adminExportGroup.style.display = 'flex';
@@ -492,7 +526,8 @@ function renderStatusPill(statusText) {
   const st = (statusText || '').trim();
   const stLower = st.toLowerCase();
 
-  if (stLower.includes('approved') || stLower.includes('complete')) {
+  // Completed -> Green
+  if (stLower.includes('approved') || stLower.includes('complete') || stLower.includes('finish') || stLower.includes('inaugurat')) {
     return `
       <span class="status-pill-green">
         <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="#16a34a" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
@@ -500,33 +535,21 @@ function renderStatusPill(statusText) {
       </span>
     `;
   }
-  if (stLower.includes('submit')) {
+
+  // Yet to Start / Not Started / Delayed / Blocked / On Hold -> Red
+  if (stLower.includes('yet to start') || stLower.includes('not start') || stLower.includes('delay') || stLower.includes('block') || stLower.includes('halt') || stLower.includes('on hold')) {
     return `
-      <span class="status-pill-blue">
-        <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="#2563eb" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      <span class="status-pill-red">
+        <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="#dc2626" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
         ${escapeHtml(st)}
       </span>
     `;
   }
-  if (stLower.includes('pending') || stLower.includes('delay') || stLower.includes('not start')) {
-    return `
-      <span class="status-pill-amber">
-        <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="#b45309" stroke-width="2"><polygon points="5 2 19 2 12 12 5 2"/><polygon points="5 22 19 22 12 12 5 22"/></svg>
-        ${escapeHtml(st)}
-      </span>
-    `;
-  }
-  if (stLower.includes('review') || stLower.includes('structural') || stLower.includes('cost')) {
-    return `
-      <span class="status-pill-cyan">
-        <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="#0891b2" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-        ${escapeHtml(st)}
-      </span>
-    `;
-  }
+
+  // In-Progress / Ongoing / all other in-progress stages -> Amber Yellow
   return `
-    <span class="status-pill-blue">
-      <svg viewBox="0 0 24 24" width="11" height="11" fill="#2563eb"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8" fill="#ffffff"/></svg>
+    <span class="status-pill-amber">
+      <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="#b45309" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
       ${escapeHtml(st)}
     </span>
   `;
@@ -1382,6 +1405,54 @@ function closeModal(modalId) {
 
 let expandedProjectsCache = [];
 
+function getProjectActiveStep(proj, stepsList) {
+  if (!stepsList || stepsList.length === 0) return null;
+  const pct = parseFloat(proj.progress_pct || 0);
+  const st = (proj.current_status || '').toLowerCase();
+  const cat = (proj.status_category || '').toUpperCase();
+
+  // Completed -> Last step (e.g. Step 9)
+  if (pct >= 100 || cat === 'COMPLETED' || st.includes('completed') || st.includes('approved') || st.includes('finish') || st.includes('inaugurat')) {
+    return stepsList[stepsList.length - 1];
+  }
+
+  // Parse substep states
+  let pStates = proj.substep_states || {};
+  if (Object.keys(pStates).length === 0 && proj.completed_substeps) {
+    if (typeof parseSubstepStatesClient === 'function') {
+      pStates = parseSubstepStatesClient(proj.completed_substeps);
+    } else {
+      try {
+        const parsed = typeof proj.completed_substeps === 'string' ? JSON.parse(proj.completed_substeps) : proj.completed_substeps;
+        if (Array.isArray(parsed)) {
+          pStates = {};
+          parsed.forEach(c => pStates[String(c).toUpperCase()] = 'COMPLETED');
+        } else if (typeof parsed === 'object' && parsed !== null) {
+          pStates = {};
+          Object.keys(parsed).forEach(k => pStates[String(k).toUpperCase()] = String(parsed[k]).toUpperCase());
+        }
+      } catch (e) {}
+    }
+  }
+
+  // Sequential evaluation: the first step where any substep is not COMPLETED is the active step
+  for (let i = 0; i < stepsList.length; i++) {
+    const s = stepsList[i];
+    const subs = s.substeps || [];
+    if (subs.length === 0) continue;
+    const allSubsCompleted = subs.every(ss => {
+      const code = String(ss.substep_code || ss.id || '').toUpperCase();
+      return (pStates[code] || '').toUpperCase() === 'COMPLETED';
+    });
+    if (!allSubsCompleted) {
+      return s;
+    }
+  }
+
+  if (pct <= 0) return stepsList[0];
+  return stepsList[stepsList.length - 1];
+}
+
 function openExpandedTableModal() {
   const modalBody = document.getElementById('expandedTableModalContent');
   if (!modalBody) return;
@@ -1389,9 +1460,17 @@ function openExpandedTableModal() {
   modalBody.innerHTML = `<div style="text-align:center; padding: 40px; color: #64748b;">Loading full project registry...</div>`;
   openModal('expandedTableModal');
 
-  fetch('/api/projects')
-    .then(res => res.json())
-    .then(projects => {
+  const fetchSteps = (!lifecycle7StepsCache || lifecycle7StepsCache.length === 0)
+    ? fetch('/api/control-tower/dashboard').then(res => res.json()).then(d => {
+        if (d && d.lifecycle_7steps) lifecycle7StepsCache = d.lifecycle_7steps;
+      }).catch(err => console.error(err))
+    : Promise.resolve();
+
+  Promise.all([
+    fetch('/api/projects').then(res => res.json()),
+    fetchSteps
+  ])
+    .then(([projects]) => {
       expandedProjectsCache = projects || [];
       allProjectsCache = expandedProjectsCache;
       renderExpandedTableModalStructure();
@@ -1411,8 +1490,21 @@ function renderExpandedTableModalStructure() {
   const types = [...new Set(expandedProjectsCache.map(p => p.project_type_name).filter(Boolean))].sort();
   const timelines = [...new Set(expandedProjectsCache.map(p => p.timeline).filter(t => t && t !== 'N/A'))].sort();
 
+  const default9Steps = [
+    { step_no: 1, step_code: 'STEP_1', name: 'Work Order & Initial Site Assessment' },
+    { step_no: 2, step_code: 'STEP_2', name: 'Survey, Investigation & Site Analysis' },
+    { step_no: 3, step_code: 'STEP_3', name: 'Conceptual Planning & Budget Estimation' },
+    { step_no: 4, step_code: 'STEP_4', name: 'Architectural Planning, Final Drawings & 3D Modelling' },
+    { step_no: 5, step_code: 'STEP_5', name: 'Structural Design & Technical Vetting' },
+    { step_no: 6, step_code: 'STEP_6', name: 'MEP Engineering & Statutory Departmental Approvals' },
+    { step_no: 7, step_code: 'STEP_7', name: 'DPR Preparation & Submission to Executive Officer (EO)' },
+    { step_no: 8, step_code: 'STEP_8', name: 'DPR Review, Institutional & Government Approval' },
+    { step_no: 9, step_code: 'STEP_9', name: 'Tender Documentation, Working Drawings & Tender Assistance' }
+  ];
+  const stepsList = (lifecycle7StepsCache && lifecycle7StepsCache.length > 0) ? lifecycle7StepsCache : default9Steps;
+
   modalBody.innerHTML = `
-    <!-- Top Filter Bar inside Expanded View -->
+    <!-- Top Filter Bar inside Expanded View (Report Page) -->
     <div class="expanded-filters-panel">
       <div class="exp-filter-cell">
         <label for="expFilterDistrict">District Name</label>
@@ -1434,6 +1526,27 @@ function renderExpandedTableModalStructure() {
         <select id="expFilterType" onchange="filterExpandedTable()">
           <option value="ALL">All Project Types</option>
           ${types.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('')}
+        </select>
+      </div>
+
+      <div class="exp-filter-cell">
+        <label for="expFilterStatus">Status</label>
+        <select id="expFilterStatus" onchange="filterExpandedTable()">
+          <option value="ALL">All Status</option>
+          <option value="COMPLETED">Completed</option>
+          <option value="IN_PROGRESS">In-Progress</option>
+          <option value="YET_TO_START">Yet to Start / Not Started</option>
+        </select>
+      </div>
+
+      <div class="exp-filter-cell" style="min-width: 175px;">
+        <label for="expFilterPhase">Lifecycle Phase</label>
+        <select id="expFilterPhase" onchange="filterExpandedTable()">
+          <option value="ALL">All Steps / Phases</option>
+          ${stepsList.map(s => {
+            const sVal = s.step_code || s.id || `STEP_${s.step_no}`;
+            return `<option value="${escapeHtml(sVal)}">Step ${s.step_no}: ${escapeHtml(s.name)}</option>`;
+          }).join('')}
         </select>
       </div>
 
@@ -1521,6 +1634,8 @@ function resetExpandedTableFilters() {
   onExpDistrictChange();
   if (document.getElementById('expFilterUlb')) document.getElementById('expFilterUlb').value = 'ALL';
   if (document.getElementById('expFilterType')) document.getElementById('expFilterType').value = 'ALL';
+  if (document.getElementById('expFilterStatus')) document.getElementById('expFilterStatus').value = 'ALL';
+  if (document.getElementById('expFilterPhase')) document.getElementById('expFilterPhase').value = 'ALL';
   if (document.getElementById('expFilterProject')) document.getElementById('expFilterProject').value = 'ALL';
   if (document.getElementById('expFilterTimeline')) document.getElementById('expFilterTimeline').value = 'ALL';
   filterExpandedTable();
@@ -1532,6 +1647,21 @@ function filterExpandedTable() {
   const typeName = document.getElementById('expFilterType') ? document.getElementById('expFilterType').value : 'ALL';
   const projId = document.getElementById('expFilterProject') ? document.getElementById('expFilterProject').value : 'ALL';
   const timeline = document.getElementById('expFilterTimeline') ? document.getElementById('expFilterTimeline').value : 'ALL';
+  const statusVal = document.getElementById('expFilterStatus') ? document.getElementById('expFilterStatus').value : 'ALL';
+  const phaseVal = document.getElementById('expFilterPhase') ? document.getElementById('expFilterPhase').value : 'ALL';
+
+  const default9Steps = [
+    { step_no: 1, step_code: 'STEP_1', name: 'Work Order & Initial Site Assessment' },
+    { step_no: 2, step_code: 'STEP_2', name: 'Survey, Investigation & Site Analysis' },
+    { step_no: 3, step_code: 'STEP_3', name: 'Conceptual Planning & Budget Estimation' },
+    { step_no: 4, step_code: 'STEP_4', name: 'Architectural Planning, Final Drawings & 3D Modelling' },
+    { step_no: 5, step_code: 'STEP_5', name: 'Structural Design & Technical Vetting' },
+    { step_no: 6, step_code: 'STEP_6', name: 'MEP Engineering & Statutory Departmental Approvals' },
+    { step_no: 7, step_code: 'STEP_7', name: 'DPR Preparation & Submission to Executive Officer (EO)' },
+    { step_no: 8, step_code: 'STEP_8', name: 'DPR Review, Institutional & Government Approval' },
+    { step_no: 9, step_code: 'STEP_9', name: 'Tender Documentation, Working Drawings & Tender Assistance' }
+  ];
+  const stepsList = (lifecycle7StepsCache && lifecycle7StepsCache.length > 0) ? lifecycle7StepsCache : default9Steps;
 
   let filtered = expandedProjectsCache.filter(p => {
     if (dist !== 'ALL' && p.district !== dist) return false;
@@ -1539,6 +1669,31 @@ function filterExpandedTable() {
     if (typeName !== 'ALL' && p.project_type_name !== typeName) return false;
     if (projId !== 'ALL' && String(p.id) !== String(projId)) return false;
     if (timeline !== 'ALL' && (!p.timeline || !p.timeline.includes(timeline))) return false;
+
+    // Status Filter Check
+    if (statusVal !== 'ALL') {
+      const pct = parseFloat(p.progress_pct || 0);
+      const st = (p.current_status || '').toLowerCase();
+      const cat = (p.status_category || '').toUpperCase();
+      const isComp = pct >= 100 || cat === 'COMPLETED' || st.includes('completed') || st.includes('approved') || st.includes('finish') || st.includes('inaugurat');
+      const isYet = !isComp && (pct === 0 || cat === 'NOT_STARTED' || cat === 'DELAYED' || st.includes('not start') || st.includes('yet to start') || st.includes('delay') || st.includes('block') || st.includes('halt') || st.includes('on hold'));
+      const isInProg = !isComp && !isYet;
+
+      if (statusVal === 'COMPLETED' && !isComp) return false;
+      if (statusVal === 'IN_PROGRESS' && !isInProg) return false;
+      if (statusVal === 'YET_TO_START' && !isYet) return false;
+    }
+
+    // Lifecycle Phase / Steps Filter Check
+    if (phaseVal !== 'ALL') {
+      const activeStep = getProjectActiveStep(p, stepsList);
+      if (!activeStep) return false;
+      const sCode = String(activeStep.step_code || activeStep.id || '').toUpperCase();
+      const sNo = String(activeStep.step_no);
+      const targetVal = String(phaseVal).toUpperCase();
+      if (sCode !== targetVal && sNo !== targetVal) return false;
+    }
+
     return true;
   });
 
@@ -1549,6 +1704,25 @@ function filterExpandedTable() {
       if (dist !== 'ALL' && p.district !== dist) return false;
       if (ulb !== 'ALL' && p.ulb !== ulb) return false;
       if (typeName !== 'ALL' && p.project_type_name !== typeName) return false;
+      if (statusVal !== 'ALL') {
+        const pct = parseFloat(p.progress_pct || 0);
+        const st = (p.current_status || '').toLowerCase();
+        const cat = (p.status_category || '').toUpperCase();
+        const isComp = pct >= 100 || cat === 'COMPLETED' || st.includes('completed') || st.includes('approved') || st.includes('finish') || st.includes('inaugurat');
+        const isYet = !isComp && (pct === 0 || cat === 'NOT_STARTED' || cat === 'DELAYED' || st.includes('not start') || st.includes('yet to start') || st.includes('delay') || st.includes('block') || st.includes('halt') || st.includes('on hold'));
+        const isInProg = !isComp && !isYet;
+        if (statusVal === 'COMPLETED' && !isComp) return false;
+        if (statusVal === 'IN_PROGRESS' && !isInProg) return false;
+        if (statusVal === 'YET_TO_START' && !isYet) return false;
+      }
+      if (phaseVal !== 'ALL') {
+        const activeStep = getProjectActiveStep(p, stepsList);
+        if (!activeStep) return false;
+        const sCode = String(activeStep.step_code || activeStep.id || '').toUpperCase();
+        const sNo = String(activeStep.step_no);
+        const targetVal = String(phaseVal).toUpperCase();
+        if (sCode !== targetVal && sNo !== targetVal) return false;
+      }
       return true;
     });
     projSelect.innerHTML = `<option value="ALL">All Projects (${candidateProjects.length})</option>` +
@@ -1565,6 +1739,25 @@ function filterExpandedTable() {
 
   tbody.innerHTML = filtered.map((p, idx) => {
     const pct = parseFloat(p.progress_pct || 0);
+    const st = (p.current_status || '').toLowerCase();
+    const cat = (p.status_category || '').toUpperCase();
+    const isCompleted = pct >= 100 || cat === 'COMPLETED' || st.includes('completed') || st.includes('approved') || st.includes('finish') || st.includes('inaugurat');
+    const isYetToStart = !isCompleted && (pct === 0 || cat === 'NOT_STARTED' || cat === 'DELAYED' || st.includes('not start') || st.includes('yet to start') || st.includes('delay') || st.includes('block') || st.includes('halt') || st.includes('on hold'));
+
+    // Progress Bar & Percentage text colors:
+    // Completed -> Green (#10b981 / #16a34a)
+    // In-Progress -> Amber Yellow (#f59e0b / #b45309)
+    // Yet to Start -> Red (#ef4444 / #dc2626)
+    let barColor = '#f59e0b';
+    let pctTextColor = '#b45309';
+    if (isCompleted) {
+      barColor = '#10b981';
+      pctTextColor = '#16a34a';
+    } else if (isYetToStart) {
+      barColor = '#ef4444';
+      pctTextColor = '#dc2626';
+    }
+
     const badgeHtml = renderStatusPill(p.current_status);
     return `
       <tr data-project-id="${p.id}">
@@ -1577,9 +1770,9 @@ function filterExpandedTable() {
         <td>
           <div style="display:flex; align-items:center; gap:6px;">
             <div style="flex:1; height:6px; background:#e2e8f0; border-radius:3px; overflow:hidden;">
-              <div style="width:${pct}%; height:100%; background:${pct>=100?'#10b981':(pct>0?'#0284c7':'#94a3b8')};"></div>
+              <div style="width:${pct}%; height:100%; background:${barColor}; transition: width 0.3s ease;"></div>
             </div>
-            <strong style="font-size:11px; min-width:32px;">${pct.toFixed(1)}%</strong>
+            <strong style="font-size:11px; min-width:32px; color:${pctTextColor};">${pct.toFixed(1)}%</strong>
           </div>
         </td>
         <td><span style="font-size:12px; color:#475569;">${escapeHtml(p.timeline || 'N/A')}</span></td>

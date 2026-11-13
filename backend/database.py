@@ -89,6 +89,12 @@ def get_database_engine():
     No local SQLite fallback is used to prevent ephemeral, split-brain states across
     serverless instances so that user-created masters always persist and reflect correctly.
     """
+    if os.getenv("FORCE_SQLITE"):
+        sqlite_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "pmis.db"))
+        sqlite_url = f"sqlite:///{sqlite_path}"
+        engine = create_engine(sqlite_url, connect_args={"check_same_thread": False})
+        return engine, "sqlite", "Using local SQLite database (FORCE_SQLITE)"
+
     raw_url = os.getenv("NEON_DATABASE_URL") or os.getenv("DATABASE_URL") or DEFAULT_NEON_URL
 
     try:
