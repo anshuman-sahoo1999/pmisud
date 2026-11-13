@@ -2230,7 +2230,7 @@ function onFinSubDistrictChange() {
   if (!ulbSelect || !projSelect) return;
   projSelect.innerHTML = '<option value="">Select Project</option>';
 
-  const selectedDist = distSelect ? distSelect.value : '';
+  const selectedDist = distSelect ? (distSelect.value || '').trim() : '';
   if (!selectedDist) {
     ulbSelect.innerHTML = '<option value="">Select ULB</option>';
     return;
@@ -2238,8 +2238,8 @@ function onFinSubDistrictChange() {
 
   const ulbs = [...new Set(
     financialProjectsCache
-      .filter(p => (p.district || '').toLowerCase() === selectedDist.toLowerCase())
-      .map(p => p.ulb)
+      .filter(p => (p.district || '').trim().toLowerCase() === selectedDist.toLowerCase())
+      .map(p => (p.ulb || '').trim())
       .filter(Boolean)
   )].sort();
 
@@ -2258,8 +2258,8 @@ function onFinSubUlbChange() {
   if (promptSelect) promptSelect.style.display = 'block';
 
   if (!projSelect) return;
-  const selectedDist = distSelect ? distSelect.value : '';
-  const selectedUlb = ulbSelect ? ulbSelect.value : '';
+  const selectedDist = distSelect ? (distSelect.value || '').trim() : '';
+  const selectedUlb = ulbSelect ? (ulbSelect.value || '').trim() : '';
 
   if (!selectedDist || !selectedUlb) {
     projSelect.innerHTML = '<option value="">Select Project</option>';
@@ -2267,12 +2267,15 @@ function onFinSubUlbChange() {
   }
 
   const projects = financialProjectsCache.filter(p =>
-    (p.district || '').toLowerCase() === selectedDist.toLowerCase() &&
-    (p.ulb || '').toLowerCase() === selectedUlb.toLowerCase()
+    (p.district || '').trim().toLowerCase() === selectedDist.toLowerCase() &&
+    (p.ulb || '').trim().toLowerCase() === selectedUlb.toLowerCase()
   );
 
   projSelect.innerHTML = '<option value="">Select Project</option>' +
-    projects.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('');
+    projects.map(p => {
+      const pName = p.project_name || p.name || `Project #${p.id}`;
+      return `<option value="${p.id}">${escapeHtml(pName)}</option>`;
+    }).join('');
 }
 
 function onFinSubProjectChange() {
@@ -2299,13 +2302,17 @@ function onFinSubProjectChange() {
   const dprInput = document.getElementById('finSubDprCostInput');
   const pctInput = document.getElementById('finSubEmcWeightageInput');
 
-  if (nameEl) nameEl.innerText = proj.name || 'Project';
-  if (metaEl) metaEl.innerText = `${proj.district || 'N/A'} • ${proj.ulb || 'N/A'} • ${proj.project_type || 'Standard'}`;
+  const pName = proj.project_name || proj.name || `Project #${proj.id}`;
+  const pType = proj.project_type_name || proj.project_type || 'Standard';
+  const st = proj.current_status || proj.status || 'Yet to Start';
+
+  if (nameEl) nameEl.innerText = pName;
+  if (metaEl) metaEl.innerText = `${proj.district || 'N/A'} • ${proj.ulb || 'N/A'} • ${pType}`;
   if (statusEl) {
-    const st = proj.status || 'Yet to Start';
     let badgeClass = 'status-badge-not-started';
-    if (st.toLowerCase().includes('completed')) badgeClass = 'status-badge-completed';
-    else if (st.toLowerCase().includes('progress')) badgeClass = 'status-badge-in-progress';
+    const stLower = st.toLowerCase();
+    if (stLower.includes('completed')) badgeClass = 'status-badge-completed';
+    else if (stLower.includes('progress')) badgeClass = 'status-badge-in-progress';
     statusEl.innerHTML = `<span class="status-badge ${badgeClass}">${escapeHtml(st)}</span>`;
   }
 
@@ -2405,7 +2412,7 @@ function renderFinSubSummaryTable() {
   let list = financialProjectsCache;
   if (query) {
     list = list.filter(p =>
-      (p.name || '').toLowerCase().includes(query) ||
+      (p.project_name || p.name || '').toLowerCase().includes(query) ||
       (p.district || '').toLowerCase().includes(query) ||
       (p.ulb || '').toLowerCase().includes(query)
     );
@@ -2417,20 +2424,22 @@ function renderFinSubSummaryTable() {
   }
 
   tbody.innerHTML = list.map((p, idx) => {
+    const pName = p.project_name || p.name || `Project #${p.id}`;
     const dpr = p.dpr_cost || 0;
     const pct = p.billing_pct !== null && p.billing_pct !== undefined ? p.billing_pct : 0;
     const billing = p.billing_cost || Math.round((dpr * (pct / 100.0)) * 100) / 100;
-    const st = p.status || 'Yet to Start';
+    const st = p.current_status || p.status || 'Yet to Start';
     let badgeClass = 'status-badge-not-started';
-    if (st.toLowerCase().includes('completed')) badgeClass = 'status-badge-completed';
-    else if (st.toLowerCase().includes('progress')) badgeClass = 'status-badge-in-progress';
+    const stLower = st.toLowerCase();
+    if (stLower.includes('completed')) badgeClass = 'status-badge-completed';
+    else if (stLower.includes('progress')) badgeClass = 'status-badge-in-progress';
 
     return `
       <tr>
         <td style="text-align: center; color: #64748b; font-size: 12px;">${idx + 1}</td>
         <td><strong>${escapeHtml(p.district || '')}</strong></td>
         <td>${escapeHtml(p.ulb || '')}</td>
-        <td><strong style="color: #0b1f3a;">${escapeHtml(p.name || '')}</strong></td>
+        <td><strong style="color: #0b1f3a;">${escapeHtml(pName)}</strong></td>
         <td style="text-align: right; font-weight: 700; color: #0f172a;">${formatInrCurrency(dpr)}</td>
         <td style="text-align: center; font-weight: 600; color: #2563eb;">${pct}%</td>
         <td style="text-align: right; font-weight: 700; color: #0b4ea2;">${formatInrCurrency(billing)}</td>
@@ -2503,7 +2512,7 @@ function onFinAppDistrictChange() {
   if (!ulbSelect || !projSelect) return;
   projSelect.innerHTML = '<option value="">Select Project</option>';
 
-  const selectedDist = distSelect ? distSelect.value : '';
+  const selectedDist = distSelect ? (distSelect.value || '').trim() : '';
   if (!selectedDist) {
     ulbSelect.innerHTML = '<option value="">Select ULB</option>';
     return;
@@ -2511,8 +2520,8 @@ function onFinAppDistrictChange() {
 
   const ulbs = [...new Set(
     financialProjectsCache
-      .filter(p => (p.district || '').toLowerCase() === selectedDist.toLowerCase())
-      .map(p => p.ulb)
+      .filter(p => (p.district || '').trim().toLowerCase() === selectedDist.toLowerCase())
+      .map(p => (p.ulb || '').trim())
       .filter(Boolean)
   )].sort();
 
@@ -2531,8 +2540,8 @@ function onFinAppUlbChange() {
   if (promptSelect) promptSelect.style.display = 'block';
 
   if (!projSelect) return;
-  const selectedDist = distSelect ? distSelect.value : '';
-  const selectedUlb = ulbSelect ? ulbSelect.value : '';
+  const selectedDist = distSelect ? (distSelect.value || '').trim() : '';
+  const selectedUlb = ulbSelect ? (ulbSelect.value || '').trim() : '';
 
   if (!selectedDist || !selectedUlb) {
     projSelect.innerHTML = '<option value="">Select Project</option>';
@@ -2540,12 +2549,15 @@ function onFinAppUlbChange() {
   }
 
   const projects = financialProjectsCache.filter(p =>
-    (p.district || '').toLowerCase() === selectedDist.toLowerCase() &&
-    (p.ulb || '').toLowerCase() === selectedUlb.toLowerCase()
+    (p.district || '').trim().toLowerCase() === selectedDist.toLowerCase() &&
+    (p.ulb || '').trim().toLowerCase() === selectedUlb.toLowerCase()
   );
 
   projSelect.innerHTML = '<option value="">Select Project</option>' +
-    projects.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('');
+    projects.map(p => {
+      const pName = p.project_name || p.name || `Project #${p.id}`;
+      return `<option value="${p.id}">${escapeHtml(pName)}</option>`;
+    }).join('');
 }
 
 function onFinAppProjectChange() {
@@ -2565,6 +2577,24 @@ function onFinAppProjectChange() {
 
   if (promptSelect) promptSelect.style.display = 'none';
   if (formContainer) formContainer.style.display = 'block';
+
+  // Banner details
+  const nameEl = document.getElementById('finAppBannerProjectName');
+  const metaEl = document.getElementById('finAppBannerMeta');
+  const statusEl = document.getElementById('finAppBannerStatus');
+  const pName = proj.project_name || proj.name || `Project #${proj.id}`;
+  const pType = proj.project_type_name || proj.project_type || 'Standard';
+  const st = proj.current_status || proj.status || 'Yet to Start';
+
+  if (nameEl) nameEl.innerText = pName;
+  if (metaEl) metaEl.innerText = `${proj.district || 'N/A'} • ${proj.ulb || 'N/A'} • ${pType}`;
+  if (statusEl) {
+    let badgeClass = 'status-badge-not-started';
+    const stLower = st.toLowerCase();
+    if (stLower.includes('completed')) badgeClass = 'status-badge-completed';
+    else if (stLower.includes('progress')) badgeClass = 'status-badge-in-progress';
+    statusEl.innerHTML = `<span class="status-badge ${badgeClass}">${escapeHtml(st)}</span>`;
+  }
 
   // Automatically pulled from Submitted Values
   const pulledDprEl = document.getElementById('finAppPulledDpr');
@@ -2663,7 +2693,7 @@ function renderFinAppSummaryTable() {
   let list = financialProjectsCache;
   if (query) {
     list = list.filter(p =>
-      (p.name || '').toLowerCase().includes(query) ||
+      (p.project_name || p.name || '').toLowerCase().includes(query) ||
       (p.district || '').toLowerCase().includes(query) ||
       (p.ulb || '').toLowerCase().includes(query)
     );
@@ -2675,6 +2705,7 @@ function renderFinAppSummaryTable() {
   }
 
   tbody.innerHTML = list.map((p, idx) => {
+    const pName = p.project_name || p.name || `Project #${p.id}`;
     const dpr = p.dpr_cost || 0;
     const pct = p.billing_pct !== null && p.billing_pct !== undefined ? p.billing_pct : 0;
     const billing = p.billing_cost || Math.round((dpr * (pct / 100.0)) * 100) / 100;
@@ -2687,7 +2718,7 @@ function renderFinAppSummaryTable() {
         <td style="text-align: center; color: #64748b; font-size: 12px;">${idx + 1}</td>
         <td><strong>${escapeHtml(p.district || '')}</strong></td>
         <td>${escapeHtml(p.ulb || '')}</td>
-        <td><strong style="color: #0b1f3a;">${escapeHtml(p.name || '')}</strong></td>
+        <td><strong style="color: #0b1f3a;">${escapeHtml(pName)}</strong></td>
         <td style="text-align: right; font-weight: 600; color: #0f172a;">${formatInrCurrency(dpr)}</td>
         <td style="text-align: right; font-weight: 600; color: #0b4ea2;">${formatInrCurrency(billing)}</td>
         <td style="text-align: right; font-weight: 600; color: #475569;">${formatInrCurrency(claimed)}</td>
