@@ -2753,27 +2753,6 @@ function renderFinAppSummaryTable() {
   }).join('');
 }
 
-    return `
-      <tr>
-        <td style="text-align: center; color: #64748b; font-size: 12px;">${idx + 1}</td>
-        <td><strong>${escapeHtml(p.district || '')}</strong></td>
-        <td>${escapeHtml(p.ulb || '')}</td>
-        <td><strong style="color: #0b1f3a;">${escapeHtml(pName)}</strong></td>
-        <td style="text-align: right; font-weight: 600; color: #0f172a;">${formatInrCurrency(dpr)}</td>
-        <td style="text-align: right; font-weight: 600; color: #0b4ea2;">${formatInrCurrency(billing)}</td>
-        <td style="text-align: right; font-weight: 600; color: #475569;">${formatInrCurrency(claimed)}</td>
-        <td style="text-align: right; font-weight: 600; color: #166534;">${formatInrCurrency(recv)}</td>
-        <td style="text-align: right; font-weight: 700; color: ${bal < 0 ? '#dc2626' : '#16a34a'};">${formatInrCurrency(bal)}</td>
-        <td style="text-align: center;">
-          <button type="button" class="btn-action-view" onclick="editApprovedFinancialRow(${p.id})" title="Edit Approved Financials" style="height: 26px; padding: 0 9px; font-size: 11px;">
-            Edit
-          </button>
-        </td>
-      </tr>
-    `;
-  }).join('');
-}
-
 function filterApprovedFinancialsTable() {
   renderFinAppSummaryTable();
 }
