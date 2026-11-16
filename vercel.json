@@ -1,6 +1,5 @@
 {
   "version": 2,
-  "regions": ["iad1", "cle1"],
   "builds": [
     {
       "src": "api/index.py",
