@@ -2425,9 +2425,9 @@ function renderFinSubSummaryTable() {
 
   tbody.innerHTML = list.map((p, idx) => {
     const pName = p.project_name || p.name || `Project #${p.id}`;
-    const dpr = p.dpr_cost || 0;
-    const pct = p.billing_pct !== null && p.billing_pct !== undefined ? p.billing_pct : 0;
-    const billing = p.billing_cost || Math.round((dpr * (pct / 100.0)) * 100) / 100;
+    const dpr = p.submitted_dpr_cost || p.dpr_cost || 0;
+    const pct = p.submitted_billing_pct !== null && p.submitted_billing_pct !== undefined ? p.submitted_billing_pct : (p.billing_pct || 0);
+    const billing = p.submitted_billing_cost || (dpr > 0 && pct > 0 ? Math.round((dpr * (pct / 100.0)) * 100) / 100 : 0);
     const st = p.current_status || p.status || 'Yet to Start';
     let badgeClass = 'status-badge-not-started';
     const stLower = st.toLowerCase();
@@ -2596,19 +2596,30 @@ function onFinAppProjectChange() {
     statusEl.innerHTML = `<span class="status-badge ${badgeClass}">${escapeHtml(st)}</span>`;
   }
 
-  // Automatically pulled from Submitted Values
-  const pulledDprEl = document.getElementById('finAppPulledDpr');
-  const pulledBillingEl = document.getElementById('finAppPulledBilling');
+  // Read-only reference from Submitted Planning Estimates
+  const refDprEl = document.getElementById('finAppRefDpr');
+  const refBillingEl = document.getElementById('finAppRefBilling');
+  const refPctEl = document.getElementById('finAppRefPct');
+
+  const subDpr = proj.submitted_dpr_cost || proj.dpr_cost || 0;
+  const subPct = proj.submitted_billing_pct !== null && proj.submitted_billing_pct !== undefined ? proj.submitted_billing_pct : (proj.billing_pct || 0);
+  const subBilling = proj.submitted_billing_cost || (subDpr > 0 && subPct > 0 ? Math.round((subDpr * (subPct / 100.0)) * 100) / 100 : 0);
+
+  if (refDprEl) refDprEl.innerText = formatInrCurrency(subDpr);
+  if (refBillingEl) refBillingEl.innerText = formatInrCurrency(subBilling);
+  if (refPctEl) refPctEl.innerText = `(${subPct}%)`;
+
+  // Approved Execution Inputs
+  const appDprInput = document.getElementById('finAppApprovedDprInput');
+  const appBillingInput = document.getElementById('finAppApprovedBillingInput');
   const claimedInput = document.getElementById('finAppBillClaimedInput');
   const recvInput = document.getElementById('finAppReceivedUlbInput');
 
-  const dpr = proj.dpr_cost || 0;
-  const pct = proj.billing_pct !== null && proj.billing_pct !== undefined ? proj.billing_pct : 0;
-  const billing = proj.billing_cost || Math.round((dpr * (pct / 100.0)) * 100) / 100;
+  const appDpr = proj.approved_dpr_cost || (proj.current_status && proj.current_status.toLowerCase().includes('complet') ? proj.dpr_cost : 0) || 0;
+  const appBilling = proj.approved_billing_cost || (proj.current_status && proj.current_status.toLowerCase().includes('complet') ? proj.billing_cost : 0) || 0;
 
-  if (pulledDprEl) pulledDprEl.innerText = formatInrCurrency(dpr);
-  if (pulledBillingEl) pulledBillingEl.innerText = formatInrCurrency(billing);
-
+  if (appDprInput) appDprInput.value = appDpr > 0 ? appDpr : '';
+  if (appBillingInput) appBillingInput.value = appBilling > 0 ? appBilling : '';
   if (claimedInput) claimedInput.value = proj.bill_claimed !== undefined && proj.bill_claimed !== null && proj.bill_claimed > 0 ? proj.bill_claimed : '';
   if (recvInput) recvInput.value = proj.received_from_ulb !== undefined && proj.received_from_ulb !== null && proj.received_from_ulb > 0 ? proj.received_from_ulb : '';
 
@@ -2636,6 +2647,8 @@ function calculateFinAppLivePreview() {
 
 function saveApprovedFinancials() {
   const projSelect = document.getElementById('finAppProjectSelect');
+  const appDprInput = document.getElementById('finAppApprovedDprInput');
+  const appBillingInput = document.getElementById('finAppApprovedBillingInput');
   const claimedInput = document.getElementById('finAppBillClaimedInput');
   const recvInput = document.getElementById('finAppReceivedUlbInput');
 
@@ -2645,10 +2658,12 @@ function saveApprovedFinancials() {
   }
 
   const projectId = parseInt(projSelect.value, 10);
+  const appDpr = appDprInput ? (parseFloat(appDprInput.value) || 0) : 0;
+  const appBilling = appBillingInput ? (parseFloat(appBillingInput.value) || 0) : 0;
   const claimed = claimedInput ? (parseFloat(claimedInput.value) || 0) : 0;
   const recv = recvInput ? (parseFloat(recvInput.value) || 0) : 0;
 
-  if (claimed < 0 || recv < 0) {
+  if (appDpr < 0 || appBilling < 0 || claimed < 0 || recv < 0) {
     showToast('Amounts cannot be negative', 'error');
     return;
   }
@@ -2659,7 +2674,12 @@ function saveApprovedFinancials() {
   fetch(`/api/projects/${projectId}/approved-financial`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ bill_claimed: claimed, received_from_ulb: recv })
+    body: JSON.stringify({
+      approved_dpr_cost: appDpr,
+      approved_billing_cost: appBilling,
+      bill_claimed: claimed,
+      received_from_ulb: recv
+    })
   })
     .then(res => {
       if (!res.ok) throw new Error('Failed to save approved financials');
@@ -2706,12 +2726,32 @@ function renderFinAppSummaryTable() {
 
   tbody.innerHTML = list.map((p, idx) => {
     const pName = p.project_name || p.name || `Project #${p.id}`;
-    const dpr = p.dpr_cost || 0;
-    const pct = p.billing_pct !== null && p.billing_pct !== undefined ? p.billing_pct : 0;
-    const billing = p.billing_cost || Math.round((dpr * (pct / 100.0)) * 100) / 100;
+    const dpr = p.approved_dpr_cost || (p.current_status && p.current_status.toLowerCase().includes('complet') ? p.dpr_cost : 0) || 0;
+    const billing = p.approved_billing_cost || (p.current_status && p.current_status.toLowerCase().includes('complet') ? p.billing_cost : 0) || 0;
     const claimed = p.bill_claimed || 0;
     const recv = p.received_from_ulb || 0;
     const bal = p.balance !== undefined && p.balance !== null ? p.balance : Math.round((claimed - recv) * 100) / 100;
+
+    return `
+      <tr>
+        <td style="text-align: center; color: #64748b; font-size: 12px;">${idx + 1}</td>
+        <td><strong>${escapeHtml(p.district || '')}</strong></td>
+        <td>${escapeHtml(p.ulb || '')}</td>
+        <td><strong style="color: #0b1f3a;">${escapeHtml(pName)}</strong></td>
+        <td style="text-align: right; font-weight: 600; color: #0f172a;">${formatInrCurrency(dpr)}</td>
+        <td style="text-align: right; font-weight: 600; color: #0b4ea2;">${formatInrCurrency(billing)}</td>
+        <td style="text-align: right; font-weight: 600; color: #475569;">${formatInrCurrency(claimed)}</td>
+        <td style="text-align: right; font-weight: 600; color: #166534;">${formatInrCurrency(recv)}</td>
+        <td style="text-align: right; font-weight: 700; color: ${bal < 0 ? '#dc2626' : '#16a34a'};">${formatInrCurrency(bal)}</td>
+        <td style="text-align: center;">
+          <button type="button" class="btn-action-view" onclick="editApprovedFinancialRow(${p.id})" title="Edit Approved Financials" style="height: 26px; padding: 0 9px; font-size: 11px;">
+            Edit
+          </button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
 
     return `
       <tr>

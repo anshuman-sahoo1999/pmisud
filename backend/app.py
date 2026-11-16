@@ -182,8 +182,10 @@ class SubmittedFinancialUpdate(BaseModel):
     billing_pct: float
 
 class ApprovedFinancialUpdate(BaseModel):
-    bill_claimed: float
-    received_from_ulb: float
+    approved_dpr_cost: Optional[float] = None
+    approved_billing_cost: Optional[float] = None
+    bill_claimed: float = 0.0
+    received_from_ulb: float = 0.0
     remarks: Optional[str] = None
 
 class NeonConfig(BaseModel):
@@ -1155,12 +1157,14 @@ def update_submitted_financial(id: int, item: SubmittedFinancialUpdate, db: Sess
         raise HTTPException(status_code=404, detail="Project not found")
 
     dpr = max(0.0, float(item.dpr_cost or 0.0))
-    pct = max(0.0, float(item.billing_pct if item.billing_pct is not None else 100.0))
+    pct = max(0.0, float(item.billing_pct if item.billing_pct is not None else 0.0))
     b_cost = round(dpr * (pct / 100.0), 2)
 
-    proj.dpr_cost = dpr
-    proj.billing_pct = pct
-    proj.billing_cost = b_cost
+    # Save exclusively to Submitted Planning / Estimate columns
+    # Submitted values must NOT overwrite approved execution values
+    proj.submitted_dpr_cost = dpr
+    proj.submitted_billing_pct = pct
+    proj.submitted_billing_cost = b_cost
 
     db.commit()
     db.refresh(proj)
@@ -1174,6 +1178,16 @@ def update_approved_financial(id: int, item: ApprovedFinancialUpdate, db: Sessio
 
     claimed = max(0.0, float(item.bill_claimed or 0.0))
     recv = max(0.0, float(item.received_from_ulb or 0.0))
+
+    if item.approved_dpr_cost is not None:
+        val_dpr = max(0.0, float(item.approved_dpr_cost or 0.0))
+        proj.approved_dpr_cost = val_dpr
+        proj.dpr_cost = val_dpr
+
+    if item.approved_billing_cost is not None:
+        val_bill = max(0.0, float(item.approved_billing_cost or 0.0))
+        proj.approved_billing_cost = val_bill
+        proj.billing_cost = val_bill
 
     proj.bill_claimed = claimed
     proj.received_from_ulb = recv
@@ -1289,20 +1303,32 @@ def dashboard_stats(
     # ----------------- FINANCIAL PROGRESS METRICS COMPUTATION -----------------
     fin_target_ids = [p.id for p in projects]
 
-    # LEFT SIDE KPIs: Submitted Values
-    estimated_dpr_cost = round(sum(float(p.dpr_cost or 0.0) for p in projects), 2)
+    # LEFT SIDE KPIs: Submitted Values (Planning & Estimates across all projects)
+    estimated_dpr_cost = round(sum(
+        float(p.submitted_dpr_cost if (p.submitted_dpr_cost and p.submitted_dpr_cost > 0) else (p.dpr_cost or 0.0))
+        for p in projects
+    ), 2)
     projected_emc_revenue = round(sum(
-        float(p.billing_cost if (p.billing_cost is not None and p.billing_cost > 0) else round(float(p.dpr_cost or 0.0) * (float(p.billing_pct if p.billing_pct is not None else 100.0) / 100.0), 2))
+        float(
+            p.submitted_billing_cost if (p.submitted_billing_cost and p.submitted_billing_cost > 0)
+            else round(float(p.submitted_dpr_cost or p.dpr_cost or 0.0) * (float(p.submitted_billing_pct or p.billing_pct or 0.0) / 100.0), 2)
+        )
         for p in projects
     ), 2)
 
-    # RIGHT SIDE KPIs: Approved Values
-    # Completed Project DPR Cost: sum of completed projects with DPR cost, or all projects if no completed projects have DPR cost
-    dpr_completed_sum = sum(float(p.dpr_cost or 0.0) for p in completed_projects)
-    if dpr_completed_sum > 0:
-        completed_dpr_cost = round(dpr_completed_sum, 2)
-    else:
-        completed_dpr_cost = round(sum(float(p.dpr_cost or 0.0) for p in projects), 2)
+    # RIGHT SIDE KPIs: Approved Values (Approved / Sanctioned Execution)
+    approved_target_projects = [
+        p for p in projects
+        if (p in completed_projects) or (p.approved_billing_cost and p.approved_billing_cost > 0) or (p.bill_claimed and p.bill_claimed > 0)
+    ]
+    if not approved_target_projects and completed_projects:
+        approved_target_projects = completed_projects
+
+    dpr_completed_sum = sum(
+        float(p.approved_dpr_cost if (p.approved_dpr_cost and p.approved_dpr_cost > 0) else (p.dpr_cost or 0.0))
+        for p in approved_target_projects
+    )
+    completed_dpr_cost = round(dpr_completed_sum, 2)
 
     # Parse Month-wise Filter for KPIs 2, 3, and 4
     selected_months = []
@@ -1329,11 +1355,9 @@ def dashboard_stats(
             bill_claimed = 0.0
             received_from_ulb = 0.0
     else:
-        # No month filter: Cumulative total across projects
-        for p in projects:
-            dpr = float(p.dpr_cost or 0.0)
-            pct = float(p.billing_pct if p.billing_pct is not None else 100.0)
-            b_cost = float(p.billing_cost if (p.billing_cost is not None and p.billing_cost > 0) else round(dpr * (pct / 100.0), 2))
+        # Cumulative total across approved projects only (submitted estimates do NOT bleed into billing)
+        for p in approved_target_projects:
+            b_cost = float(p.approved_billing_cost if (p.approved_billing_cost and p.approved_billing_cost > 0) else (p.billing_cost or 0.0))
             billing_cost += b_cost
             bill_claimed += float(p.bill_claimed or 0.0)
             received_from_ulb += float(p.received_from_ulb or 0.0)
@@ -1739,20 +1763,32 @@ def control_tower_data(
     # 3. Financial Progress Metrics Computation
     fin_target_ids = [p.id for p in projects]
 
-    # LEFT SIDE KPIs: Submitted Values
-    estimated_dpr_cost = round(sum(float(p.dpr_cost or 0.0) for p in projects), 2)
+    # LEFT SIDE KPIs: Submitted Values (Planning & Estimates across all projects)
+    estimated_dpr_cost = round(sum(
+        float(p.submitted_dpr_cost if (p.submitted_dpr_cost and p.submitted_dpr_cost > 0) else (p.dpr_cost or 0.0))
+        for p in projects
+    ), 2)
     projected_emc_revenue = round(sum(
-        float(p.billing_cost if (p.billing_cost is not None and p.billing_cost > 0) else round(float(p.dpr_cost or 0.0) * (float(p.billing_pct if p.billing_pct is not None else 100.0) / 100.0), 2))
+        float(
+            p.submitted_billing_cost if (p.submitted_billing_cost and p.submitted_billing_cost > 0)
+            else round(float(p.submitted_dpr_cost or p.dpr_cost or 0.0) * (float(p.submitted_billing_pct or p.billing_pct or 0.0) / 100.0), 2)
+        )
         for p in projects
     ), 2)
 
-    # RIGHT SIDE KPIs: Approved Values
-    # Completed Project DPR Cost: sum of completed projects with DPR cost, or all projects if no completed projects have DPR cost
-    dpr_completed_sum = sum(float(p.dpr_cost or 0.0) for p in completed_projects)
-    if dpr_completed_sum > 0:
-        completed_dpr_cost = round(dpr_completed_sum, 2)
-    else:
-        completed_dpr_cost = round(sum(float(p.dpr_cost or 0.0) for p in projects), 2)
+    # RIGHT SIDE KPIs: Approved Values (Approved / Sanctioned Execution)
+    approved_target_projects = [
+        p for p in projects
+        if (p in completed_projects) or (p.approved_billing_cost and p.approved_billing_cost > 0) or (p.bill_claimed and p.bill_claimed > 0)
+    ]
+    if not approved_target_projects and completed_projects:
+        approved_target_projects = completed_projects
+
+    dpr_completed_sum = sum(
+        float(p.approved_dpr_cost if (p.approved_dpr_cost and p.approved_dpr_cost > 0) else (p.dpr_cost or 0.0))
+        for p in approved_target_projects
+    )
+    completed_dpr_cost = round(dpr_completed_sum, 2)
 
     selected_months = []
     if months and months.strip() and months.strip().lower() != "all":
@@ -1772,13 +1808,13 @@ def control_tower_data(
             bill_claimed = round(sum(float(r.bill_claimed or 0.0) for r in m_records), 2)
             received_from_ulb = round(sum(float(r.received_from_ulb or 0.0) for r in m_records), 2)
     else:
-        for p in projects:
-            dpr = float(p.dpr_cost or 0.0)
-            pct = float(p.billing_pct if p.billing_pct is not None else 100.0)
-            b_cost = float(p.billing_cost if (p.billing_cost is not None and p.billing_cost > 0) else round(dpr * (pct / 100.0), 2))
+        # Cumulative total across approved projects only (submitted estimates do NOT bleed into billing)
+        for p in approved_target_projects:
+            b_cost = float(p.approved_billing_cost if (p.approved_billing_cost and p.approved_billing_cost > 0) else (p.billing_cost or 0.0))
             billing_cost += b_cost
             bill_claimed += float(p.bill_claimed or 0.0)
             received_from_ulb += float(p.received_from_ulb or 0.0)
+
         billing_cost = round(billing_cost, 2)
         bill_claimed = round(bill_claimed, 2)
         received_from_ulb = round(received_from_ulb, 2)

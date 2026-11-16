@@ -115,6 +115,15 @@ class Project(Base):
     bill_claimed = Column(Float, default=0.0)         # Bill Claimed: auto-marked by User
     received_from_ulb = Column(Float, default=0.0)    # Received from ULB: Actual Received manual entry
 
+    # Submitted Financial Estimates (Pre-sanction / Planning Estimates)
+    submitted_dpr_cost = Column(Float, default=0.0)
+    submitted_billing_pct = Column(Float, default=0.0)
+    submitted_billing_cost = Column(Float, default=0.0)
+
+    # Approved Financial Execution (Government Sanctioned / Completed)
+    approved_dpr_cost = Column(Float, default=0.0)
+    approved_billing_cost = Column(Float, default=0.0)
+
     # 7-Step & Sub-step Lifecycle Tracking with 3-state statuses (YET_TO_START, IN_PROGRESS, COMPLETED)
     completed_substeps = Column(Text, default="")        # JSON string e.g. {"A1": "COMPLETED", "A2": "IN_PROGRESS"}
     progress_pct = Column(Float, default=0.0)            # 0.0% to 100.0% calculated from completed sub-steps
@@ -195,6 +204,11 @@ class Project(Base):
             "dpr_cost": dpr,
             "billing_pct": b_pct,
             "billing_cost": b_cost,
+            "submitted_dpr_cost": float(self.submitted_dpr_cost or 0.0),
+            "submitted_billing_pct": float(self.submitted_billing_pct or 0.0),
+            "submitted_billing_cost": float(self.submitted_billing_cost or 0.0),
+            "approved_dpr_cost": float(self.approved_dpr_cost or 0.0),
+            "approved_billing_cost": float(self.approved_billing_cost or 0.0),
             "bill_claimed": claimed,
             "received_from_ulb": received,
             "balance": balance,
