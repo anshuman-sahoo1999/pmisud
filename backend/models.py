@@ -52,9 +52,9 @@ class ProjectType(Base):
     description = Column(String(255), nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
 
-    statuses = relationship("ProjectTypeStatus", back_populates="project_type", cascade="all, delete-orphan")
+    statuses = relationship("ProjectTypeStatus", back_populates="project_type", cascade="all, delete-orphan", lazy="selectin")
     projects = relationship("Project", back_populates="project_type")
-    lifecycle_substeps = relationship("ProjectTypeLifecycleSubstep", back_populates="project_type", cascade="all, delete-orphan")
+    lifecycle_substeps = relationship("ProjectTypeLifecycleSubstep", back_populates="project_type", cascade="all, delete-orphan", lazy="selectin")
 
     def to_dict(self):
         return {
@@ -131,8 +131,8 @@ class Project(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
-    project_type = relationship("ProjectType", back_populates="projects")
-    financial_records = relationship("ProjectFinancialRecord", back_populates="project", cascade="all, delete-orphan", order_by="ProjectFinancialRecord.month_year.asc()")
+    project_type = relationship("ProjectType", back_populates="projects", lazy="joined")
+    financial_records = relationship("ProjectFinancialRecord", back_populates="project", cascade="all, delete-orphan", order_by="ProjectFinancialRecord.month_year.asc()", lazy="selectin")
 
     def to_dict(self):
         # Determine status category and progress weightage from project type status mapping if available

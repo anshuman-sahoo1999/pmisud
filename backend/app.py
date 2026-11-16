@@ -1737,11 +1737,15 @@ def control_tower_data(
         }
         lifecycle_counts = lifecycle_legacy
 
-    # 2. Build Major Steps Structure with Sub-steps from DB (or empty if none created yet)
-    db_steps = db.query(LifecycleStep).order_by(LifecycleStep.display_order.asc(), LifecycleStep.id.asc()).all()
+    # 2. Build Major Steps Structure with Sub-steps from DB in-memory (eliminating 10 sequential DB round-trips)
+    db_steps = db_steps_for_counts
+    substeps_by_step = {}
+    for ss in db_substeps_for_counts:
+        substeps_by_step.setdefault(ss.step_id, []).append(ss)
+
     lifecycle_7steps = []
     for s in db_steps:
-        substeps = db.query(ProjectTypeLifecycleSubstep).filter_by(step_id=s.id).order_by(ProjectTypeLifecycleSubstep.display_order.asc()).all()
+        substeps = sorted(substeps_by_step.get(s.id, []), key=lambda x: (x.display_order or 0, x.id or 0))
         step_substeps = []
         for ss in substeps:
             step_substeps.append({
@@ -2005,7 +2009,7 @@ def control_tower_data(
 
     project_rows = [p.to_dict() for p in projects]
 
-    distinct_timelines = [r[0] for r in db.query(distinct(Project.timeline)).filter(Project.timeline.isnot(None), Project.timeline != '', Project.timeline != 'N/A').order_by(Project.timeline.asc()).all()]
+    distinct_timelines = sorted(list({p.timeline.strip() for p in projects if p.timeline and p.timeline.strip() and p.timeline.strip() != 'N/A'}))
 
     return {
         "kpis": kpis,

@@ -59,18 +59,19 @@ function showAppView() {
   if (loginScreen) loginScreen.style.setProperty('display', 'none', 'important');
   if (appScreen) appScreen.style.setProperty('display', 'flex', 'important');
 
-  // Initialize map and views
+  // Immediately render cached dashboard at 0ms (instant UI paint)
+  loadDashboardKPIs();
+
+  // Initialize map and secondary views
   setTimeout(() => {
     initOdishaMap();
     if (typeof loadProjectTypesForSelect === 'function') {
       loadProjectTypesForSelect('filterProjectType');
     }
-    loadDashboardKPIs();
-    loadDashboardTable();
     initCreateProjectForm();
     initUpdateProjectView();
     initMasterManagement();
-  }, 100);
+  }, 50);
 }
 
 function setupAuthEventListeners() {
