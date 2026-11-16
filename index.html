@@ -1126,11 +1126,11 @@
       background: #f8fafc;
       border: 1px solid #e2e8f0;
       border-radius: 8px;
-      padding: 12px 14px;
+      padding: 10px 14px;
       display: flex;
       flex-direction: column;
       justify-content: center;
-      min-height: 66px;
+      min-height: 80px;
       height: 100%;
       box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
       transition: all 0.15s ease;
@@ -1148,7 +1148,7 @@
       font-weight: 600;
       color: #64748b;
       line-height: 1.25;
-      margin-bottom: 5px;
+      margin-bottom: 4px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -1156,12 +1156,154 @@
     }
 
     .fin-kpi-val {
-      font-size: 16.5px;
+      font-size: 16px;
       font-weight: 800;
       color: #0f172a;
       line-height: 1.15;
       letter-spacing: -0.2px;
       white-space: nowrap;
+    }
+
+    .fin-kpi-words {
+      font-size: 10px;
+      font-weight: 500;
+      color: #64748b;
+      margin-top: 4px;
+      line-height: 1.35;
+      letter-spacing: -0.1px;
+      font-style: italic;
+      word-break: break-word;
+    }
+
+    [data-theme="dark"] .fin-kpi-words {
+      color: #94a3b8 !important;
+    }
+
+    .emc-nav-brand-wrap {
+      width: auto !important;
+      height: 38px !important;
+      max-width: 96px !important;
+      background: #ffffff !important;
+      border: 1px solid #e2e8f0 !important;
+      border-radius: 6px !important;
+      padding: 2px 6px !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04) !important;
+      margin-right: 4px;
+    }
+
+    .emc-nav-logo {
+      height: 100% !important;
+      width: auto !important;
+      max-height: 32px !important;
+      object-fit: contain !important;
+    }
+
+    .admin-sidebar-brand {
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid #f1f5f9;
+      background: #ffffff;
+    }
+
+    [data-theme="dark"] .admin-sidebar-brand {
+      background: #0f172a !important;
+      border-bottom-color: #1e293b !important;
+    }
+
+    .sidebar-emc-logo {
+      height: 28px;
+      width: auto;
+      max-width: 56px;
+      object-fit: contain;
+      background: #ffffff;
+      padding: 2px 4px;
+      border-radius: 4px;
+      border: 1px solid #e2e8f0;
+    }
+
+    .sidebar-brand-text-block {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sidebar-brand-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.2;
+      letter-spacing: 0.3px;
+    }
+
+    .sidebar-brand-sub {
+      font-size: 10px;
+      font-weight: 500;
+      color: #64748b;
+      letter-spacing: 0.2px;
+    }
+
+    .collapsed-sidebar .sidebar-brand-text-block {
+      display: none !important;
+    }
+
+    .collapsed-sidebar .admin-sidebar-brand {
+      justify-content: center;
+      padding: 10px 4px;
+    }
+
+    .app-global-footer {
+      margin-top: 24px;
+      padding: 14px 18px;
+      border-top: 1px solid #e2e8f0;
+      background: #ffffff;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
+    }
+
+    [data-theme="dark"] .app-global-footer {
+      background: #0f172a !important;
+      border-top-color: #1e293b !important;
+    }
+
+    .footer-left-content {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .footer-emc-logo {
+      height: 24px;
+      width: auto;
+      object-fit: contain;
+      background: #ffffff;
+      padding: 2px 4px;
+      border-radius: 4px;
+      border: 1px solid #e2e8f0;
+    }
+
+    .footer-credit-text {
+      font-size: 12px;
+      font-weight: 600;
+      color: #475569;
+    }
+
+    [data-theme="dark"] .footer-credit-text {
+      color: #94a3b8 !important;
+    }
+
+    .footer-right-content {
+      font-size: 11.5px;
+      color: #64748b;
+      font-weight: 500;
     }
 
     .fin-kpi-card-highlight {
@@ -2493,11 +2635,8 @@
   <div id="loginScreen" class="login-screen">
     <div class="login-card">
       <div class="login-header">
-        <div class="login-emblem-badge">
-          <!-- Government / Civic Building SVG Icon -->
-          <svg class="icon-svg icon-svg-lg" viewBox="0 0 24 24">
-            <path d="M3 21h18M3 10h18M5 10v11M9 10v11M15 10v11M19 10v11M12 2l10 5H2l10-5z" />
-          </svg>
+        <div class="login-emblem-badge" style="background: #ffffff; padding: 6px 12px; border: 1.5px solid #e2e8f0; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 2px 4px rgba(0,0,0,0.04);">
+          <img src="/static/images/emc_logo.jpg" alt="EMC Logo" style="height: 48px; width: auto; object-fit: contain;">
         </div>
         <h2>PMIS - Urban Design</h2>
         <p>Project Monitoring Information System</p>
@@ -2536,6 +2675,10 @@
         </button>
       </form>
 
+      <div class="login-footer-credit" style="margin-top: 20px; padding-top: 14px; border-top: 1px solid #e2e8f0; text-align: center; font-size: 11.5px; color: #64748b; font-weight: 500;">
+        Designed &amp; Developed by IT Department, Ecometrix Consultants Pvt. Ltd.
+      </div>
+
       
     </div>
   </div>
@@ -2558,18 +2701,9 @@
           </svg>
         </button>
 
-        <!-- Green Building Skyline Icon from screenshot -->
-        <div class="control-tower-icon-box">
-          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#10b981" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M3 21h18"/>
-            <path d="M5 21V7l8-4v18"/>
-            <path d="M19 21V11l-6-4"/>
-            <path d="M9 9h1"/>
-            <path d="M9 13h1"/>
-            <path d="M9 17h1"/>
-            <path d="M15 13h1"/>
-            <path d="M15 17h1"/>
-          </svg>
+        <!-- EMC Brand Logo instead of Building Icon -->
+        <div class="control-tower-icon-box emc-nav-brand-wrap">
+          <img src="/static/images/emc_logo.jpg" alt="EMC Ecometrix" class="emc-nav-logo">
         </div>
 
         <div class="control-tower-title-box">
@@ -2786,10 +2920,8 @@
     <div class="mobile-drawer-overlay" id="mobileDrawerOverlay" onclick="closeMobileDrawer()"></div>
     <div class="mobile-drawer" id="mobileNavDrawer">
       <div class="mobile-drawer-header">
-        <div class="mobile-drawer-title">
-          <svg class="icon-svg" viewBox="0 0 24 24">
-            <path d="M3 21h18M3 10h18M5 10v11M9 10v11M15 10v11M19 10v11M12 2l10 5H2l10-5z" />
-          </svg>
+        <div class="mobile-drawer-title" style="display: flex; align-items: center; gap: 8px;">
+          <img src="/static/images/emc_logo.jpg" alt="EMC Logo" style="height: 28px; width: auto; object-fit: contain; background: #ffffff; padding: 2px 4px; border-radius: 4px; border: 1px solid #e2e8f0;">
           <span>PMIS Navigation</span>
         </div>
         <button class="btn-drawer-close" onclick="closeMobileDrawer()" aria-label="Close menu">
@@ -2950,6 +3082,15 @@
 
       <!-- Desktop Sidebar for ADMIN Role -->
       <aside class="admin-sidebar" id="adminSideNav" style="display: none;">
+
+        <!-- Sidebar Brand Header with EMC Logo -->
+        <div class="admin-sidebar-brand">
+          <img src="/static/images/emc_logo.jpg" alt="EMC Logo" class="sidebar-emc-logo">
+          <div class="sidebar-brand-text-block">
+            <span class="sidebar-brand-title">Ecometrix</span>
+            <span class="sidebar-brand-sub">PMIS Control Tower</span>
+          </div>
+        </div>
 
         <!-- Sidebar Navigation List (Clean Admin Menu) -->
         <ul class="admin-sidebar-menu">
@@ -3141,10 +3282,12 @@
                   <div class="fin-kpi-card fin-kpi-submitted">
                     <div class="fin-kpi-label" title="Estimated DPR Cost (Excluding GST)">Estimated DPR Cost</div>
                     <div class="fin-kpi-val" id="finKpiEstimatedDprCost">₹ 0.00</div>
+                    <div class="fin-kpi-words" id="finKpiEstimatedDprCostWords">Rupees Zero Only</div>
                   </div>
                   <div class="fin-kpi-card fin-kpi-submitted">
                     <div class="fin-kpi-label" title="Projected EMC Revenue (DPR × EMC % wt)">Projected EMC Revenue</div>
                     <div class="fin-kpi-val val-projected" id="finKpiProjectedEmcRevenue">₹ 0.00</div>
+                    <div class="fin-kpi-words" id="finKpiProjectedEmcRevenueWords">Rupees Zero Only</div>
                   </div>
                 </div>
               </div>
@@ -3164,22 +3307,27 @@
                   <div class="fin-kpi-card">
                     <div class="fin-kpi-label" title="Completed Project's DPR Cost">Completed Project's DPR Cost</div>
                     <div class="fin-kpi-val" id="finKpiDprCost">₹ 0.00</div>
+                    <div class="fin-kpi-words" id="finKpiDprCostWords">Rupees Zero Only</div>
                   </div>
                   <div class="fin-kpi-card">
                     <div class="fin-kpi-label" title="Billing Cost">Billing Cost</div>
                     <div class="fin-kpi-val" id="finKpiBillingCost">₹ 0.00</div>
+                    <div class="fin-kpi-words" id="finKpiBillingCostWords">Rupees Zero Only</div>
                   </div>
                   <div class="fin-kpi-card">
                     <div class="fin-kpi-label" title="Bill Claimed">Bill Claimed</div>
                     <div class="fin-kpi-val" id="finKpiBillClaimed">₹ 0.00</div>
+                    <div class="fin-kpi-words" id="finKpiBillClaimedWords">Rupees Zero Only</div>
                   </div>
                   <div class="fin-kpi-card">
                     <div class="fin-kpi-label" title="Received from ULB">Received from ULB</div>
                     <div class="fin-kpi-val" id="finKpiReceivedUlb">₹ 0.00</div>
+                    <div class="fin-kpi-words" id="finKpiReceivedUlbWords">Rupees Zero Only</div>
                   </div>
                   <div class="fin-kpi-card fin-kpi-card-highlight">
                     <div class="fin-kpi-label" title="Balance Amount">Balance Amount</div>
                     <div class="fin-kpi-val val-balance" id="finKpiBalance">₹ 0.00</div>
+                    <div class="fin-kpi-words" id="finKpiBalanceWords">Rupees Zero Only</div>
                   </div>
                 </div>
               </div>
@@ -4295,6 +4443,17 @@
           </div>
         </div>
 
+        <!-- App Global Page Footer -->
+        <footer class="app-global-footer">
+          <div class="footer-left-content">
+            <img src="/static/images/emc_logo.jpg" alt="EMC Logo" class="footer-emc-logo">
+            <span class="footer-credit-text">Designed &amp; Developed by IT Department, Ecometrix Consultants Pvt. Ltd.</span>
+          </div>
+          <div class="footer-right-content">
+            <span>Urban Design Project Monitoring Information System (PMIS)</span>
+          </div>
+        </footer>
+
       </main>
 
     </div>
@@ -4871,7 +5030,7 @@
   <!-- Application Logic Modules -->
   <script src="/static/vendor/chart.umd.min.js"></script>
   <script src="/static/js/dashboard_charts.js?v=2.6.0"></script>
-  <script src="/static/js/app.js?v=2.9.7"></script>
+  <script src="/static/js/app.js?v=2.9.8"></script>
   <script src="/static/js/map.js?v=2.8.1"></script>
   <script src="/static/js/project_management.js?v=2.9.0"></script>
   <script src="/static/js/master_management.js?v=2.6.0"></script>

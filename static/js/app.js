@@ -560,6 +560,91 @@ function formatInrCurrency(val) {
   return isNegative ? `₹ -${formatted}` : `₹ ${formatted}`;
 }
 
+// ----------------- INDIAN RUPEES IN WORDS HELPER -----------------
+
+function numberToIndianRupeesWords(num) {
+  if (num === null || num === undefined || isNaN(num)) return '';
+  num = parseFloat(num);
+  if (num === 0) return 'Rupees Zero Only';
+
+  const isNegative = num < 0;
+  num = Math.abs(num);
+
+  const integerPart = Math.floor(num);
+  const decimalPart = Math.round((num - integerPart) * 100);
+
+  const ones = [
+    '', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine',
+    'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen',
+    'Seventeen', 'Eighteen', 'Nineteen'
+  ];
+
+  const tens = [
+    '', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'
+  ];
+
+  function convertLessThanOneThousand(n) {
+    let str = '';
+    if (n >= 100) {
+      str += ones[Math.floor(n / 100)] + ' Hundred ';
+      n %= 100;
+    }
+    if (n >= 20) {
+      str += tens[Math.floor(n / 10)] + (n % 10 !== 0 ? '-' + ones[n % 10] : '') + ' ';
+    } else if (n > 0) {
+      str += ones[n] + ' ';
+    }
+    return str.trim();
+  }
+
+  function convertIndian(n) {
+    if (n === 0) return '';
+    let result = '';
+
+    // Crores (>= 1,00,00,000)
+    const crores = Math.floor(n / 10000000);
+    n %= 10000000;
+    if (crores > 0) {
+      result += convertLessThanOneThousand(crores) + ' Crore ';
+    }
+
+    // Lakhs (>= 1,00,000)
+    const lakhs = Math.floor(n / 100000);
+    n %= 100000;
+    if (lakhs > 0) {
+      result += convertLessThanOneThousand(lakhs) + ' Lakh ';
+    }
+
+    // Thousands (>= 1,000)
+    const thousands = Math.floor(n / 1000);
+    n %= 1000;
+    if (thousands > 0) {
+      result += convertLessThanOneThousand(thousands) + ' Thousand ';
+    }
+
+    // Remaining (< 1,000)
+    if (n > 0) {
+      result += convertLessThanOneThousand(n) + ' ';
+    }
+
+    return result.trim();
+  }
+
+  let words = convertIndian(integerPart);
+  if (!words) words = 'Zero';
+
+  let output = (isNegative ? 'Minus ' : '') + 'Rupees ' + words;
+
+  if (decimalPart > 0) {
+    const paiseWords = convertLessThanOneThousand(decimalPart);
+    output += ' and ' + paiseWords + ' Paise';
+  }
+
+  output += ' Only';
+  return output;
+}
+window.numberToIndianRupeesWords = numberToIndianRupeesWords;
+
 // ----------------- STATUS PILL RENDERER -----------------
 
 function renderStatusPill(statusText) {
@@ -725,34 +810,56 @@ function renderControlTowerData(data) {
       const fin = data.financial_kpis || {};
 
       // Left Side: Submitted Values
+      const estDprVal = fin.estimated_dpr_cost !== undefined ? fin.estimated_dpr_cost : 0;
       const elEstDpr = document.getElementById('finKpiEstimatedDprCost');
-      if (elEstDpr) elEstDpr.innerText = formatInrCurrency(fin.estimated_dpr_cost !== undefined ? fin.estimated_dpr_cost : 0);
+      if (elEstDpr) elEstDpr.innerText = formatInrCurrency(estDprVal);
+      const elEstDprWords = document.getElementById('finKpiEstimatedDprCostWords');
+      if (elEstDprWords) elEstDprWords.innerText = numberToIndianRupeesWords(estDprVal);
 
+      const projEmcVal = fin.projected_emc_revenue !== undefined ? fin.projected_emc_revenue : 0;
       const elProjEmc = document.getElementById('finKpiProjectedEmcRevenue');
-      if (elProjEmc) elProjEmc.innerText = formatInrCurrency(fin.projected_emc_revenue !== undefined ? fin.projected_emc_revenue : 0);
+      if (elProjEmc) elProjEmc.innerText = formatInrCurrency(projEmcVal);
+      const elProjEmcWords = document.getElementById('finKpiProjectedEmcRevenueWords');
+      if (elProjEmcWords) elProjEmcWords.innerText = numberToIndianRupeesWords(projEmcVal);
 
       // Right Side: Approved Values
+      const dprCostVal = fin.completed_dpr_cost !== undefined ? fin.completed_dpr_cost : 0;
       const elFinDpr = document.getElementById('finKpiDprCost');
-      if (elFinDpr) elFinDpr.innerText = formatInrCurrency(fin.completed_dpr_cost !== undefined ? fin.completed_dpr_cost : 0);
+      if (elFinDpr) elFinDpr.innerText = formatInrCurrency(dprCostVal);
+      const elFinDprWords = document.getElementById('finKpiDprCostWords');
+      if (elFinDprWords) elFinDprWords.innerText = numberToIndianRupeesWords(dprCostVal);
 
+      const billingCostVal = fin.billing_cost !== undefined ? fin.billing_cost : 0;
       const elFinBilling = document.getElementById('finKpiBillingCost');
-      if (elFinBilling) elFinBilling.innerText = formatInrCurrency(fin.billing_cost !== undefined ? fin.billing_cost : 0);
+      if (elFinBilling) elFinBilling.innerText = formatInrCurrency(billingCostVal);
+      const elFinBillingWords = document.getElementById('finKpiBillingCostWords');
+      if (elFinBillingWords) elFinBillingWords.innerText = numberToIndianRupeesWords(billingCostVal);
 
+      const billClaimedVal = fin.bill_claimed !== undefined ? fin.bill_claimed : 0;
       const elFinClaimed = document.getElementById('finKpiBillClaimed');
-      if (elFinClaimed) elFinClaimed.innerText = formatInrCurrency(fin.bill_claimed !== undefined ? fin.bill_claimed : 0);
+      if (elFinClaimed) elFinClaimed.innerText = formatInrCurrency(billClaimedVal);
+      const elFinClaimedWords = document.getElementById('finKpiBillClaimedWords');
+      if (elFinClaimedWords) elFinClaimedWords.innerText = numberToIndianRupeesWords(billClaimedVal);
 
+      const recvUlbVal = fin.received_from_ulb !== undefined ? fin.received_from_ulb : 0;
       const elFinRecv = document.getElementById('finKpiReceivedUlb');
-      if (elFinRecv) elFinRecv.innerText = formatInrCurrency(fin.received_from_ulb !== undefined ? fin.received_from_ulb : 0);
+      if (elFinRecv) elFinRecv.innerText = formatInrCurrency(recvUlbVal);
+      const elFinRecvWords = document.getElementById('finKpiReceivedUlbWords');
+      if (elFinRecvWords) elFinRecvWords.innerText = numberToIndianRupeesWords(recvUlbVal);
 
+      const balVal = fin.balance !== undefined ? fin.balance : 0;
       const elFinBal = document.getElementById('finKpiBalance');
       if (elFinBal) {
-        const balVal = fin.balance !== undefined ? fin.balance : 0;
         elFinBal.innerText = formatInrCurrency(balVal);
         if (balVal < 0) {
           elFinBal.style.color = '#dc2626';
         } else {
           elFinBal.style.color = '#16a34a';
         }
+      }
+      const elFinBalWords = document.getElementById('finKpiBalanceWords');
+      if (elFinBalWords) {
+        elFinBalWords.innerText = numberToIndianRupeesWords(balVal);
       }
 
       // 3. Populate Major Steps Lifecycle Ribbon dynamically
