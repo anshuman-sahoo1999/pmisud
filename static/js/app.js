@@ -374,11 +374,22 @@ function populateUlbDropdown(districtName, selectId, includeAllOption = false) {
 let allMasterProjectsCache = [];
 
 function fetchMasterProjectsList() {
+  try {
+    const cached = localStorage.getItem('pmis_cached_master_projects');
+    if (cached) {
+      allMasterProjectsCache = JSON.parse(cached);
+      populateProjectDropdown();
+    }
+  } catch (e) {}
+
   return fetch('/api/projects')
     .then(res => res.json())
     .then(projects => {
       allMasterProjectsCache = Array.isArray(projects) ? projects : [];
       populateProjectDropdown();
+      try {
+        localStorage.setItem('pmis_cached_master_projects', JSON.stringify(allMasterProjectsCache));
+      } catch (e) {}
       return allMasterProjectsCache;
     })
     .catch(err => {
@@ -632,13 +643,40 @@ function onFinancialMonthChange() {
 
 function loadControlTowerDashboard() {
   const qs = getFilterQueryString();
+
+  // Instant SWR Cache: Render immediately from local cache on 0ms for instant display
+  if (!qs || qs === '?' || qs === '') {
+    try {
+      const cached = localStorage.getItem('pmis_cached_control_tower');
+      if (cached) {
+        renderControlTowerData(JSON.parse(cached));
+      }
+    } catch (e) {}
+  }
+
   fetch(`/api/dashboard/control-tower${qs}`)
     .then(res => {
       if (!res.ok) throw new Error('Failed to load control tower data');
       return res.json();
     })
     .then(data => {
-      window.lastDashboardData = data;
+      renderControlTowerData(data);
+      if (!qs || qs === '?' || qs === '') {
+        try {
+          localStorage.setItem('pmis_cached_control_tower', JSON.stringify(data));
+        } catch (e) {}
+      }
+    })
+    .catch(err => {
+      console.error('Error fetching control tower dashboard:', err);
+      loadDashboardKPIsFallback();
+      loadDashboardTableFallback();
+    });
+}
+
+function renderControlTowerData(data) {
+  if (!data) return;
+  window.lastDashboardData = data;
 
       // Available timelines populate handled safely
       if (typeof populateTimelineDropdown === 'function') {
@@ -833,12 +871,6 @@ function loadControlTowerDashboard() {
         const timeStr = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
         refreshEl.innerText = `${dateStr}, ${timeStr}`;
       }
-    })
-    .catch(err => {
-      console.error('Error fetching control tower dashboard:', err);
-      loadDashboardKPIsFallback();
-      loadDashboardTableFallback();
-    });
 }
 
 // ----------------- 18 SUB-STEPS MODAL HANDLERS -----------------

@@ -27,14 +27,17 @@ from backend.lifecycle_steps import (
 logger = logging.getLogger("pmis_app")
 logging.basicConfig(level=logging.INFO)
 
-# Create database tables and seed initial data safely
-try:
-    Base.metadata.create_all(bind=engine)
-    ensure_schema_compatibility(engine)
-    with SessionLocal() as initial_db:
-        seed_initial_data(initial_db, seed_projects=False)
-except Exception as e:
-    logger.error(f"Startup database initialization note: {e}")
+is_serverless = bool(os.getenv("VERCEL") or os.getenv("AWS_LAMBDA_FUNCTION_NAME"))
+
+# Create database tables and seed initial data safely (skip on serverless cold starts to eliminate 3-5s latency)
+if not is_serverless:
+    try:
+        Base.metadata.create_all(bind=engine)
+        ensure_schema_compatibility(engine)
+        with SessionLocal() as initial_db:
+            seed_initial_data(initial_db, seed_projects=False)
+    except Exception as e:
+        logger.error(f"Startup database initialization note: {e}")
 
 app = FastAPI(
     title="Project Monitoring Information System (Urban Design)",

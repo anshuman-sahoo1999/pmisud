@@ -46,9 +46,10 @@ def try_create_postgres_engine(db_url: str, timeout: int = 15):
             engine_kwargs["pool_recycle"] = 120
 
         pg_engine = create_engine(psycopg_url, **engine_kwargs)
-        with pg_engine.connect() as conn:
-            conn.execute(text("SELECT 1"))
-        logger.info("Successfully connected to PostgreSQL via psycopg2!")
+        if not is_serverless:
+            with pg_engine.connect() as conn:
+                conn.execute(text("SELECT 1"))
+        logger.info("Successfully initialized PostgreSQL via psycopg2!")
         return pg_engine, "Connected to NeonDB (PostgreSQL via psycopg2)"
     except Exception as e_psycopg:
         logger.warning(f"psycopg2 connection attempt note: {e_psycopg}")
@@ -75,9 +76,10 @@ def try_create_postgres_engine(db_url: str, timeout: int = 15):
             engine_kwargs["pool_recycle"] = 120
 
         pg_engine = create_engine(base_url, **engine_kwargs)
-        with pg_engine.connect() as conn:
-            conn.execute(text("SELECT 1"))
-        logger.info("Successfully connected to PostgreSQL via pg8000!")
+        if not is_serverless:
+            with pg_engine.connect() as conn:
+                conn.execute(text("SELECT 1"))
+        logger.info("Successfully initialized PostgreSQL via pg8000!")
         return pg_engine, "Connected to NeonDB (PostgreSQL via pg8000)"
     except Exception as e_pg8000:
         logger.error(f"pg8000 connection error: {e_pg8000}")

@@ -66,6 +66,17 @@ function addResetViewControl(mapInstance, isModal) {
 }
 
 function loadMapDataAndRender(targetMap, isModal = false) {
+  if (!isModal) {
+    try {
+      const cached = localStorage.getItem('pmis_cached_map_data');
+      if (cached) {
+        currentMapData = JSON.parse(cached);
+        renderGeojsonLayer(targetMap, currentMapData, isModal);
+        updateMapLegendCounts(currentMapData);
+      }
+    } catch (e) {}
+  }
+
   fetch('/api/dashboard/map-data')
     .then(res => res.json())
     .then(data => {
@@ -73,6 +84,9 @@ function loadMapDataAndRender(targetMap, isModal = false) {
       renderGeojsonLayer(targetMap, data, isModal);
       if (!isModal) {
         updateMapLegendCounts(data);
+        try {
+          localStorage.setItem('pmis_cached_map_data', JSON.stringify(data));
+        } catch (e) {}
       }
     })
     .catch(err => {
