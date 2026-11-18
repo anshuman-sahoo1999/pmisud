@@ -2938,15 +2938,15 @@ const KPI_MODAL_CONFIGS = {
           <td>${escapeHtml(p.ulb)}</td>
           <td><span class="type-pill">${escapeHtml(p.project_type_name || 'Urban Design')}</span></td>
           <td>${renderStatusPill(p.current_status)}</td>
-          <td>
-            <div style="display: flex; align-items: center; gap: 6px;">
+          <td style="min-width: 135px;">
+            <div style="display: flex; align-items: center; gap: 8px; min-width: 105px; max-width: 135px; margin: 0 auto;">
               <div style="flex: 1; height: 6px; background: #e2e8f0; border-radius: 3px; overflow: hidden; min-width: 45px;">
                 <div style="height: 100%; width: ${Math.min(100, Math.max(0, p.progress_pct || 0))}%; background: ${p.progress_pct >= 100 ? '#10b981' : '#0b4ea2'};"></div>
               </div>
-              <span style="font-size: 11px; font-weight: 700; color: #475569;">${p.progress_pct || 0}%</span>
+              <span style="font-size: 11px; font-weight: 700; color: #475569; white-space: nowrap;">${p.progress_pct || 0}%</span>
             </div>
           </td>
-          <td style="text-align: right; font-weight: 600; color: #0b4ea2;">${formatInrCurrency(dpr)}</td>
+          <td style="text-align: right; font-weight: 600; color: #0b4ea2; white-space: nowrap;">${formatInrCurrency(dpr)}</td>
         </tr>
       `;
     },
@@ -2990,15 +2990,15 @@ const KPI_MODAL_CONFIGS = {
           <td>${escapeHtml(p.district)}</td>
           <td>${escapeHtml(p.ulb)}</td>
           <td><span class="stage-badge badge-submitted">${escapeHtml(p.current_status)}</span></td>
-          <td>
-            <div style="display: flex; align-items: center; gap: 6px;">
+          <td style="min-width: 135px;">
+            <div style="display: flex; align-items: center; gap: 8px; min-width: 105px; max-width: 135px; margin: 0 auto;">
               <div style="flex: 1; height: 6px; background: #e2e8f0; border-radius: 3px; overflow: hidden; min-width: 45px;">
                 <div style="height: 100%; width: ${Math.min(100, Math.max(0, p.progress_pct || 0))}%; background: #2563eb;"></div>
               </div>
-              <span style="font-size: 11px; font-weight: 700; color: #2563eb;">${p.progress_pct || 0}%</span>
+              <span style="font-size: 11px; font-weight: 700; color: #2563eb; white-space: nowrap;">${p.progress_pct || 0}%</span>
             </div>
           </td>
-          <td style="text-align: right; font-weight: 600; color: #0b4ea2;">${formatInrCurrency(dpr)}</td>
+          <td style="text-align: right; font-weight: 600; color: #0b4ea2; white-space: nowrap;">${formatInrCurrency(dpr)}</td>
         </tr>
       `;
     },
@@ -3014,7 +3014,7 @@ const KPI_MODAL_CONFIGS = {
         footHtml: `
           <tr>
             <td colspan="6" style="text-align: right; font-weight: 700; padding: 10px 14px;">Total Active DPR Cost:</td>
-            <td style="text-align: right; font-weight: 800; color: #0b4ea2; padding: 10px 14px;">${formatInrCurrency(sumDpr)}</td>
+            <td style="text-align: right; font-weight: 800; color: #0b4ea2; padding: 10px 14px; white-space: nowrap;">${formatInrCurrency(sumDpr)}</td>
           </tr>
         `
       };
@@ -3040,8 +3040,8 @@ const KPI_MODAL_CONFIGS = {
           <td>${escapeHtml(p.district)}</td>
           <td>${escapeHtml(p.ulb)}</td>
           <td><span class="stage-badge" style="background:#dcfce7; color:#15803d; border:1px solid #bbf7d0; font-weight:700;">Completed (100%)</span></td>
-          <td style="text-align: center; font-weight: 700; color: #16a34a;">100%</td>
-          <td style="text-align: right; font-weight: 700; color: #16a34a;">${formatInrCurrency(dpr)}</td>
+          <td style="text-align: center; font-weight: 700; color: #16a34a; white-space: nowrap;">100%</td>
+          <td style="text-align: right; font-weight: 700; color: #16a34a; white-space: nowrap;">${formatInrCurrency(dpr)}</td>
         </tr>
       `;
     },
@@ -3094,12 +3094,12 @@ const KPI_MODAL_CONFIGS = {
             ${catBadge}
             <span>${escapeHtml(issueText)}</span>
           </td>
-          <td>
-            <div style="display: flex; align-items: center; gap: 6px;">
+          <td style="min-width: 135px;">
+            <div style="display: flex; align-items: center; gap: 8px; min-width: 105px; max-width: 135px; margin: 0 auto;">
               <div style="flex: 1; height: 6px; background: #e2e8f0; border-radius: 3px; overflow: hidden; min-width: 45px;">
                 <div style="height: 100%; width: ${Math.min(100, Math.max(0, p.progress_pct || 0))}%; background: #dc2626;"></div>
               </div>
-              <span style="font-size: 11px; font-weight: 700; color: #dc2626;">${p.progress_pct || 0}%</span>
+              <span style="font-size: 11px; font-weight: 700; color: #dc2626; white-space: nowrap;">${p.progress_pct || 0}%</span>
             </div>
           </td>
         </tr>
@@ -3503,9 +3503,9 @@ const KPI_MODAL_CONFIGS = {
           <td><strong style="color: #0b1f3a;">${escapeHtml(p.project_name)}</strong></td>
           <td>${escapeHtml(p.district)}</td>
           <td>${escapeHtml(p.ulb)}</td>
-          <td style="text-align: right; font-weight: 600; color: #64748b;">${formatInrCurrency(refVal)}</td>
-          <td style="text-align: right; font-weight: 600; color: #166534;">${formatInrCurrency(recv)}</td>
-          <td style="text-align: right; font-weight: 800; color: ${bal < 0 ? '#dc2626' : '#16a34a'};">${formatInrCurrency(bal)}</td>
+          <td style="text-align: right; font-weight: 600; color: #64748b; white-space: nowrap;">${formatInrCurrency(refVal)}</td>
+          <td style="text-align: right; font-weight: 600; color: #166534; white-space: nowrap;">${formatInrCurrency(recv)}</td>
+          <td style="text-align: right; font-weight: 800; color: ${bal < 0 ? '#dc2626' : '#16a34a'}; white-space: nowrap;">${formatInrCurrency(bal)}</td>
         </tr>
       `;
     },
@@ -3602,10 +3602,13 @@ function renderKpiInfoTable() {
         ${cfg.headers.map((h, i) => {
           let align = 'left';
           let width = '';
-          if (i === 0) { align = 'center'; width = 'width: 45px;'; }
-          else if (h.includes('(₹)') || h.includes('(%)')) { align = 'right'; }
-          else if (h.includes('Progress') || h.includes('Status')) { align = 'center'; }
-          return `<th style="text-align: ${align}; ${width} padding: 10px 12px; font-weight: 700; color: #1e293b; font-size: 11.5px; border-bottom: 2px solid #cbd5e1;">${escapeHtml(h)}</th>`;
+          if (i === 0) { align = 'center'; width = 'width: 48px; min-width: 48px;'; }
+          else if (h.includes('(₹)') || h.includes('(%)')) { align = 'right'; width = 'min-width: 130px;'; }
+          else if (h.includes('Progress')) { align = 'center'; width = 'width: 140px; min-width: 130px;'; }
+          else if (h.includes('Status')) { align = 'center'; width = 'min-width: 100px;'; }
+          else if (h.includes('Delay') || h.includes('Bottleneck') || h.includes('Issue')) { width = 'min-width: 260px;'; }
+          else if (h.includes('Project Name')) { width = 'min-width: 160px;'; }
+          return `<th style="text-align: ${align}; ${width}">${escapeHtml(h)}</th>`;
         }).join('')}
       </tr>
     `;
