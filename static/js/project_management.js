@@ -528,7 +528,7 @@ function handleCreateProjectSubmit(e) {
   const timeline = syncCreateTimeline() || (document.getElementById('createProjectTimeline') ? document.getElementById('createProjectTimeline').value.trim() : '') || 'N/A';
   const remarks = document.getElementById('createProjectRemarks').value.trim();
   const dprCost = parseFloat(document.getElementById('createProjectDprCost')?.value || 0);
-  const billingPct = parseFloat(document.getElementById('createProjectBillingPct')?.value || 80);
+  const billingPct = parseFloat(document.getElementById('createProjectBillingPct')?.value || 2.0);
   const billClaimed = parseFloat(document.getElementById('createProjectBillClaimed')?.value || 0);
   const receivedUlb = parseFloat(document.getElementById('createProjectReceivedUlb')?.value || 0);
   const progPct = parseFloat(document.getElementById('createProjectLiveProgress')?.getAttribute('data-pct') || 0);
@@ -725,6 +725,10 @@ function renderUpdateProjectsRows(projects) {
             <button class="btn-action-edit" onclick="openEditChoiceModal(${p.id})">
               <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
               Edit
+            </button>
+            <button type="button" class="btn-action-issue" onclick="openProjectDelayIssueModal(${p.id})" style="background:#fef2f2; color:#dc2626; border:1px solid #fecaca; border-radius:6px; padding:4px 9px; font-size:12px; font-weight:600; display:inline-flex; align-items:center; gap:4px; cursor:pointer;" title="Report Delay / Bottleneck Issue">
+              <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:13px; height:13px;"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+              Issue
             </button>
             <button class="btn-action-delete" onclick="handleDeleteProject(${p.id}, '${escapeHtml(p.project_name)}')">
               <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
@@ -991,7 +995,19 @@ function openFinancialEditModal(projectId) {
       document.getElementById('finProjectLocationDisplay').innerText = `${proj.district} • ${proj.ulb} (${proj.project_type_name})`;
 
       document.getElementById('finProjectDprCost').value = (proj.dpr_cost != null) ? proj.dpr_cost : 0;
-      document.getElementById('finProjectBillingPct').value = (proj.billing_pct != null) ? proj.billing_pct : 80;
+      let effPct = 2.0;
+      if (proj.submitted_billing_pct && Number(proj.submitted_billing_pct) > 0 && Number(proj.submitted_billing_pct) < 50) {
+        effPct = Number(proj.submitted_billing_pct);
+      } else if (proj.billing_pct != null && Number(proj.billing_pct) > 0 && Number(proj.billing_pct) < 50) {
+        effPct = Number(proj.billing_pct);
+      } else if ((proj.approved_billing_cost > 0 || proj.billing_cost > 0) && (proj.approved_dpr_cost > 0 || proj.dpr_cost > 0)) {
+        const c = proj.approved_billing_cost > 0 ? proj.approved_billing_cost : proj.billing_cost;
+        const d = proj.approved_dpr_cost > 0 ? proj.approved_dpr_cost : proj.dpr_cost;
+        effPct = Math.round((c / d) * 10000) / 100;
+      } else if (proj.billing_pct != null && proj.billing_pct > 0) {
+        effPct = proj.billing_pct;
+      }
+      document.getElementById('finProjectBillingPct').value = effPct;
 
       updateFinBaselinePreview();
       resetFinRecordForm();
@@ -1023,7 +1039,7 @@ function saveFinBaseline() {
   const dprCostVal = document.getElementById('finProjectDprCost')?.value;
   const billingPctVal = document.getElementById('finProjectBillingPct')?.value;
   const dprCost = (dprCostVal !== undefined && dprCostVal !== '' && !isNaN(parseFloat(dprCostVal))) ? parseFloat(dprCostVal) : 0;
-  const billingPct = (billingPctVal !== undefined && billingPctVal !== '' && !isNaN(parseFloat(billingPctVal))) ? parseFloat(billingPctVal) : 80;
+  const billingPct = (billingPctVal !== undefined && billingPctVal !== '' && !isNaN(parseFloat(billingPctVal))) ? parseFloat(billingPctVal) : 2.0;
 
   fetch(`/api/projects/${projectId}`, {
     method: 'PUT',
@@ -1288,7 +1304,21 @@ function loadFinancialRecords(projectId) {
           const dprInput = document.getElementById('finProjectDprCost');
           if (dprInput && p) dprInput.value = (p.dpr_cost != null) ? p.dpr_cost : 0;
           const pctInput = document.getElementById('finProjectBillingPct');
-          if (pctInput && p) pctInput.value = (p.billing_pct != null) ? p.billing_pct : 80;
+          if (pctInput && p) {
+            let effPct = 2.0;
+            if (p.submitted_billing_pct && Number(p.submitted_billing_pct) > 0 && Number(p.submitted_billing_pct) < 50) {
+              effPct = Number(p.submitted_billing_pct);
+            } else if (p.billing_pct != null && Number(p.billing_pct) > 0 && Number(p.billing_pct) < 50) {
+              effPct = Number(p.billing_pct);
+            } else if ((p.approved_billing_cost > 0 || p.billing_cost > 0) && (p.approved_dpr_cost > 0 || p.dpr_cost > 0)) {
+              const c = p.approved_billing_cost > 0 ? p.approved_billing_cost : p.billing_cost;
+              const d = p.approved_dpr_cost > 0 ? p.approved_dpr_cost : p.dpr_cost;
+              effPct = Math.round((c / d) * 10000) / 100;
+            } else if (p.billing_pct != null && p.billing_pct > 0) {
+              effPct = p.billing_pct;
+            }
+            pctInput.value = effPct;
+          }
           updateFinBaselinePreview();
         })
         .catch(() => {});

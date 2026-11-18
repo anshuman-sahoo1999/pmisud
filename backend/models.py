@@ -161,6 +161,16 @@ class Project(Base):
 
         dpr = float(self.dpr_cost or 0.0)
         b_pct = float(self.billing_pct if self.billing_pct is not None else 100.0)
+        # Avoid legacy milestone default of 80% overriding actual fee weightage
+        if b_pct == 80.0:
+            if self.submitted_billing_pct and 0 < float(self.submitted_billing_pct) < 50:
+                b_pct = round(float(self.submitted_billing_pct), 2)
+            elif (self.approved_billing_cost and self.approved_billing_cost > 0) and ((self.approved_dpr_cost and self.approved_dpr_cost > 0) or dpr > 0):
+                ref_dpr = float(self.approved_dpr_cost if (self.approved_dpr_cost and self.approved_dpr_cost > 0) else dpr)
+                b_pct = round((float(self.approved_billing_cost) / ref_dpr) * 100.0, 2)
+            elif (self.billing_cost and self.billing_cost > 0) and dpr > 0:
+                b_pct = round((float(self.billing_cost) / dpr) * 100.0, 2)
+
         # Calculated billing cost if not explicitly saved
         b_cost = float(self.billing_cost if (self.billing_cost is not None and self.billing_cost > 0) else round(dpr * (b_pct / 100.0), 2))
         claimed = float(self.bill_claimed or 0.0)

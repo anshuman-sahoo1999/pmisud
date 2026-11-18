@@ -3070,10 +3070,19 @@ const KPI_MODAL_CONFIGS = {
     icon: '<svg viewBox="0 0 24 24" width="20" height="20" fill="#dc2626"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><circle cx="12" cy="16" r="1" fill="#ffffff"/></svg>',
     filter: (p) => {
       const st = (p.current_status || '').toLowerCase();
-      return st.includes('delay') || st.includes('block') || st.includes('not start');
+      const rem = (p.remarks || '').toLowerCase();
+      return p.is_delayed || st.includes('delay') || st.includes('block') || st.includes('not start') || rem.includes('[issue') || rem.includes('delay');
     },
-    headers: ['SL', 'Project Name', 'District', 'ULB', 'Current Status', 'Delay Reason / Remarks', 'Progress'],
+    headers: ['SL', 'Project Name', 'District', 'ULB', 'Current Status', 'Delay Issue / Bottleneck', 'Progress'],
     renderRow: (p, idx) => {
+      const rawIssue = p.delay_issue || p.remarks || 'Bottleneck / clearance pending';
+      let catBadge = '';
+      let issueText = rawIssue;
+      const match = rawIssue.match(/\[Issue:\s*([^\]]+)\]\s*(.*)/i);
+      if (match) {
+        catBadge = `<span class="stage-badge" style="background:#fee2e2; color:#b91c1c; border:1px solid #fecaca; font-weight:700; font-size:11px; margin-bottom:4px; display:inline-block;">${escapeHtml(match[1])}</span><br/>`;
+        issueText = match[2];
+      }
       return `
         <tr>
           <td style="text-align: center; color: #64748b;">${idx + 1}</td>
@@ -3081,7 +3090,10 @@ const KPI_MODAL_CONFIGS = {
           <td>${escapeHtml(p.district)}</td>
           <td>${escapeHtml(p.ulb)}</td>
           <td><span class="stage-badge" style="background:#fee2e2; color:#b91c1c; border:1px solid #fecaca; font-weight:700;">${escapeHtml(p.current_status)}</span></td>
-          <td style="color: #dc2626; font-weight: 600;">${escapeHtml(p.remarks || 'Land / Clearance / Review Pending')}</td>
+          <td style="color: #991b1b; font-size: 12px; line-height: 1.4; max-width: 340px;">
+            ${catBadge}
+            <span>${escapeHtml(issueText)}</span>
+          </td>
           <td>
             <div style="display: flex; align-items: center; gap: 6px;">
               <div style="flex: 1; height: 6px; background: #e2e8f0; border-radius: 3px; overflow: hidden; min-width: 45px;">
@@ -3093,8 +3105,8 @@ const KPI_MODAL_CONFIGS = {
         </tr>
       `;
     },
-    exportHeaders: ['SL', 'Project Name', 'District', 'ULB', 'Current Status', 'Delay Reason / Remarks', 'Progress (%)'],
-    exportRow: (p, idx) => [idx + 1, p.project_name, p.district, p.ulb, p.current_status, p.remarks || 'Pending clearance', p.progress_pct || 0],
+    exportHeaders: ['SL', 'Project Name', 'District', 'ULB', 'Current Status', 'Delay Issue / Bottleneck', 'Progress (%)'],
+    exportRow: (p, idx) => [idx + 1, p.project_name, p.district, p.ulb, p.current_status, p.delay_issue || p.remarks || 'Pending clearance', p.progress_pct || 0],
     calcTotals: (items) => ({
       summaryHtml: `<span>Total Delayed / Blocked: <strong style="color:#dc2626; font-weight:800;">${items.length} Projects</strong></span>`,
       footHtml: ''
@@ -3211,7 +3223,11 @@ const KPI_MODAL_CONFIGS = {
     headers: ['SL', 'Project Name', 'District', 'ULB', 'Estimated DPR Cost (₹)', 'EMC Rate (%)', 'Projected EMC Revenue (₹)'],
     renderRow: (p, idx) => {
       const dpr = Number(p.submitted_dpr_cost > 0 ? p.submitted_dpr_cost : (p.dpr_cost || 0));
-      const rate = Number(p.submitted_billing_pct !== null && p.submitted_billing_pct !== undefined ? p.submitted_billing_pct : (p.billing_pct || 0));
+      let rate = Number(p.submitted_billing_pct !== null && p.submitted_billing_pct !== undefined && Number(p.submitted_billing_pct) > 0 ? p.submitted_billing_pct : (p.billing_pct || 0));
+      if (rate >= 50 && (p.submitted_billing_cost > 0 || p.billing_cost > 0) && dpr > 0) {
+        const refCost = Number(p.submitted_billing_cost > 0 ? p.submitted_billing_cost : p.billing_cost);
+        rate = (refCost / dpr) * 100.0;
+      }
       const rev = Number(p.submitted_billing_cost > 0 ? p.submitted_billing_cost : Math.round(dpr * (rate / 100.0) * 100) / 100);
       return `
         <tr>
@@ -3228,15 +3244,23 @@ const KPI_MODAL_CONFIGS = {
     exportHeaders: ['SL', 'Project Name', 'District', 'ULB', 'Estimated DPR Cost (INR)', 'EMC Rate (%)', 'Projected EMC Revenue (INR)'],
     exportRow: (p, idx) => {
       const dpr = Number(p.submitted_dpr_cost > 0 ? p.submitted_dpr_cost : (p.dpr_cost || 0));
-      const rate = Number(p.submitted_billing_pct !== null && p.submitted_billing_pct !== undefined ? p.submitted_billing_pct : (p.billing_pct || 0));
+      let rate = Number(p.submitted_billing_pct !== null && p.submitted_billing_pct !== undefined && Number(p.submitted_billing_pct) > 0 ? p.submitted_billing_pct : (p.billing_pct || 0));
+      if (rate >= 50 && (p.submitted_billing_cost > 0 || p.billing_cost > 0) && dpr > 0) {
+        const refCost = Number(p.submitted_billing_cost > 0 ? p.submitted_billing_cost : p.billing_cost);
+        rate = (refCost / dpr) * 100.0;
+      }
       const rev = Number(p.submitted_billing_cost > 0 ? p.submitted_billing_cost : Math.round(dpr * (rate / 100.0) * 100) / 100);
-      return [idx + 1, p.project_name, p.district, p.ulb, dpr, rate, rev];
+      return [idx + 1, p.project_name, p.district, p.ulb, dpr, rate.toFixed(2), rev];
     },
     calcTotals: (items) => {
       const sumDpr = items.reduce((acc, p) => acc + Number(p.submitted_dpr_cost > 0 ? p.submitted_dpr_cost : (p.dpr_cost || 0)), 0);
       const sumRev = items.reduce((acc, p) => {
         const dpr = Number(p.submitted_dpr_cost > 0 ? p.submitted_dpr_cost : (p.dpr_cost || 0));
-        const rate = Number(p.submitted_billing_pct !== null && p.submitted_billing_pct !== undefined ? p.submitted_billing_pct : (p.billing_pct || 0));
+        let rate = Number(p.submitted_billing_pct !== null && p.submitted_billing_pct !== undefined && Number(p.submitted_billing_pct) > 0 ? p.submitted_billing_pct : (p.billing_pct || 0));
+        if (rate >= 50 && (p.submitted_billing_cost > 0 || p.billing_cost > 0) && dpr > 0) {
+          const refCost = Number(p.submitted_billing_cost > 0 ? p.submitted_billing_cost : p.billing_cost);
+          rate = (refCost / dpr) * 100.0;
+        }
         return acc + Number(p.submitted_billing_cost > 0 ? p.submitted_billing_cost : Math.round(dpr * (rate / 100.0) * 100) / 100);
       }, 0);
       return {
@@ -3312,8 +3336,17 @@ const KPI_MODAL_CONFIGS = {
     headers: ['SL', 'Project Name', 'District', 'ULB', 'Approved DPR Cost (₹)', 'Billing Rate (%)', 'Approved Billing Cost (₹)'],
     renderRow: (p, idx) => {
       const dpr = Number(p.approved_dpr_cost > 0 ? p.approved_dpr_cost : (p.dpr_cost || 0));
-      const rate = Number(p.billing_pct || 0);
       const bCost = Number(p.approved_billing_cost > 0 ? p.approved_billing_cost : (p.billing_cost || 0));
+      let rate = 0;
+      if (dpr > 0 && bCost > 0) {
+        rate = (bCost / dpr) * 100.0;
+      } else if (p.submitted_billing_pct && Number(p.submitted_billing_pct) > 0 && Number(p.submitted_billing_pct) < 50) {
+        rate = Number(p.submitted_billing_pct);
+      } else if (p.billing_pct && Number(p.billing_pct) > 0 && Number(p.billing_pct) < 50) {
+        rate = Number(p.billing_pct);
+      } else if (p.billing_pct) {
+        rate = Number(p.billing_pct);
+      }
       return `
         <tr>
           <td style="text-align: center; color: #64748b;">${idx + 1}</td>
@@ -3329,9 +3362,18 @@ const KPI_MODAL_CONFIGS = {
     exportHeaders: ['SL', 'Project Name', 'District', 'ULB', 'Approved DPR Cost (INR)', 'Billing Rate (%)', 'Approved Billing Cost (INR)'],
     exportRow: (p, idx) => {
       const dpr = Number(p.approved_dpr_cost > 0 ? p.approved_dpr_cost : (p.dpr_cost || 0));
-      const rate = Number(p.billing_pct || 0);
       const bCost = Number(p.approved_billing_cost > 0 ? p.approved_billing_cost : (p.billing_cost || 0));
-      return [idx + 1, p.project_name, p.district, p.ulb, dpr, rate, bCost];
+      let rate = 0;
+      if (dpr > 0 && bCost > 0) {
+        rate = (bCost / dpr) * 100.0;
+      } else if (p.submitted_billing_pct && Number(p.submitted_billing_pct) > 0 && Number(p.submitted_billing_pct) < 50) {
+        rate = Number(p.submitted_billing_pct);
+      } else if (p.billing_pct && Number(p.billing_pct) > 0 && Number(p.billing_pct) < 50) {
+        rate = Number(p.billing_pct);
+      } else if (p.billing_pct) {
+        rate = Number(p.billing_pct);
+      }
+      return [idx + 1, p.project_name, p.district, p.ulb, dpr, rate.toFixed(2), bCost];
     },
     calcTotals: (items) => {
       const sumBCost = items.reduce((acc, p) => acc + Number(p.approved_billing_cost > 0 ? p.approved_billing_cost : (p.billing_cost || 0)), 0);
@@ -3601,6 +3643,10 @@ function renderKpiInfoTable() {
   if (noteEl) {
     noteEl.innerText = `Showing ${filteredKpiModalData.length} records`;
   }
+  const wordsEl = document.getElementById('kpiInfoFooterWords');
+  if (wordsEl) {
+    wordsEl.innerText = totals.wordsText || '';
+  }
 }
 
 function onKpiInfoSearchChange() {
@@ -3666,6 +3712,204 @@ function exportKpiInfoToExcel() {
 
   if (typeof showToast === 'function') {
     showToast(`Exported ${filteredKpiModalData.length} records to CSV`, 'success');
+  }
+}
+
+// ----------------- PROJECT DELAY / ISSUE REPORTING -----------------
+
+function openProjectDelayIssueModal(projectId) {
+  let proj = null;
+  if (typeof allProjectsCache !== 'undefined' && allProjectsCache && allProjectsCache.length > 0) {
+    proj = allProjectsCache.find(p => p.id === projectId);
+  }
+  if (!proj && window.lastDashboardData && window.lastDashboardData.projects) {
+    proj = window.lastDashboardData.projects.find(p => p.id === projectId);
+  }
+
+  if (!proj) {
+    fetch(`/api/projects/${projectId}`)
+      .then(res => res.json())
+      .then(data => populateDelayIssueModal(data))
+      .catch(err => {
+        console.error(err);
+        if (typeof showToast === 'function') {
+          showToast('Could not load project details: ' + err.message, 'error');
+        } else {
+          alert('Could not load project details: ' + err.message);
+        }
+      });
+    return;
+  }
+
+  populateDelayIssueModal(proj);
+}
+
+function openProjectDelayIssueModalByRow(rowIdx) {
+  let proj = null;
+  if (window.workplanCache && window.workplanCache.records) {
+    const rec = window.workplanCache.records.find(r => r.row_idx === rowIdx);
+    if (rec) {
+      if (typeof allProjectsCache !== 'undefined' && allProjectsCache && allProjectsCache.length > 0) {
+        proj = allProjectsCache.find(p => (p.project_name || '').trim().toLowerCase() === (rec.project_name || '').trim().toLowerCase() || p.id === rec.row_idx);
+      }
+      if (!proj) {
+        proj = {
+          id: rec.row_idx,
+          project_name: rec.project_name,
+          district: rec.district,
+          ulb: rec.ulb,
+          remarks: rec.remarks || '',
+          current_status: 'Delayed'
+        };
+      }
+    }
+  }
+
+  if (proj) {
+    populateDelayIssueModal(proj);
+  } else {
+    openProjectDelayIssueModal(rowIdx);
+  }
+}
+
+function populateDelayIssueModal(proj) {
+  const idEl = document.getElementById('delayIssueProjectId');
+  const rowIdxEl = document.getElementById('delayIssueRowIdx');
+  const titleEl = document.getElementById('delayIssueProjectTitle');
+  const badgeEl = document.getElementById('delayIssueMetaBadge');
+  const delayedCheck = document.getElementById('delayIssueIsDelayed');
+  const catEl = document.getElementById('delayIssueCategory');
+  const descEl = document.getElementById('delayIssueDescription');
+  const actionEl = document.getElementById('delayIssueActionPlan');
+  const targetDateEl = document.getElementById('delayIssueTargetDate');
+
+  if (idEl) idEl.value = proj.id || '';
+  if (rowIdxEl) rowIdxEl.value = proj.row_idx || '';
+  if (titleEl) titleEl.innerText = proj.project_name || 'Project';
+  if (badgeEl) badgeEl.innerText = `${proj.district || ''} • ${proj.ulb || ''}`;
+
+  if (delayedCheck) delayedCheck.checked = true;
+
+  // Pre-fill existing remarks if already formatted
+  const rem = proj.remarks || '';
+  const match = rem.match(/\[Issue:\s*([^\]]+)\]\s*([^|]*)(?:\|\s*Action:\s*([^|]*))?(?:\|\s*Target:\s*([^|]*))?/i);
+  if (match) {
+    if (catEl && match[1]) catEl.value = match[1].trim();
+    if (descEl && match[2]) descEl.value = match[2].trim();
+    if (actionEl && match[3]) actionEl.value = match[3].trim();
+    if (targetDateEl && match[4]) targetDateEl.value = match[4].trim();
+  } else {
+    if (descEl) descEl.value = rem;
+    if (actionEl) actionEl.value = '';
+    if (targetDateEl) targetDateEl.value = '';
+  }
+
+  if (typeof openModal === 'function') {
+    openModal('projectDelayIssueModal');
+  } else {
+    const el = document.getElementById('projectDelayIssueModal');
+    if (el) el.classList.add('active');
+  }
+}
+
+async function handleSaveProjectDelayIssue(event) {
+  if (event) event.preventDefault();
+
+  const id = document.getElementById('delayIssueProjectId')?.value;
+  if (!id) {
+    if (typeof showToast === 'function') showToast('Project ID is missing', 'error');
+    return;
+  }
+
+  const isDelayed = document.getElementById('delayIssueIsDelayed')?.checked;
+  const issueCategory = document.getElementById('delayIssueCategory')?.value || 'Operational Bottleneck';
+  const issueDescription = document.getElementById('delayIssueDescription')?.value?.trim() || '';
+  const actionPlan = document.getElementById('delayIssueActionPlan')?.value?.trim() || '';
+  const resolutionDate = document.getElementById('delayIssueTargetDate')?.value || '';
+
+  if (isDelayed && !issueDescription) {
+    if (typeof showToast === 'function') {
+      showToast('Please provide the exact issue description / bottleneck details', 'error');
+    } else {
+      alert('Please provide the exact issue description / bottleneck details');
+    }
+    return;
+  }
+
+  const btn = document.getElementById('btnSaveDelayIssue');
+  if (btn) {
+    btn.disabled = true;
+    btn.innerText = 'Saving...';
+  }
+
+  try {
+    const res = await fetch(`/api/projects/${id}/delay-issue`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        is_delayed: Boolean(isDelayed),
+        issue_category: issueCategory,
+        issue_description: issueDescription,
+        action_plan: actionPlan || null,
+        resolution_date: resolutionDate || null
+      })
+    });
+
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      throw new Error(errData.detail || 'Failed to save project delay issue');
+    }
+
+    const data = await res.json();
+    if (typeof closeModal === 'function') {
+      closeModal('projectDelayIssueModal');
+    } else {
+      const el = document.getElementById('projectDelayIssueModal');
+      if (el) el.classList.remove('active');
+    }
+
+    if (typeof showToast === 'function') {
+      showToast(isDelayed ? 'Project delay issue recorded successfully' : 'Project delay resolved successfully', 'success');
+    }
+
+    // Update in-memory project cache
+    if (typeof allProjectsCache !== 'undefined' && allProjectsCache && allProjectsCache.length > 0) {
+      const idx = allProjectsCache.findIndex(p => p.id === Number(id));
+      if (idx !== -1) {
+        allProjectsCache[idx].is_delayed = Boolean(isDelayed);
+        allProjectsCache[idx].remarks = data.project?.remarks || allProjectsCache[idx].remarks;
+        allProjectsCache[idx].current_status = data.project?.current_status || allProjectsCache[idx].current_status;
+        allProjectsCache[idx].delay_issue = data.project?.remarks || allProjectsCache[idx].remarks;
+      }
+    }
+
+    // Refresh Dashboard & Control Tower data
+    if (typeof loadDashboardData === 'function') {
+      loadDashboardData();
+    }
+    if (typeof fetchControlTowerData === 'function') {
+      fetchControlTowerData();
+    }
+
+    // Refresh open view tables
+    if (typeof renderUpdateProjectsRows === 'function' && typeof allProjectsCache !== 'undefined' && allProjectsCache) {
+      renderUpdateProjectsRows(allProjectsCache);
+    }
+    if (typeof applyWorkPlanUpdateFilters === 'function') {
+      applyWorkPlanUpdateFilters();
+    }
+  } catch (err) {
+    console.error(err);
+    if (typeof showToast === 'function') {
+      showToast('Error saving delay issue: ' + err.message, 'error');
+    } else {
+      alert('Error saving delay issue: ' + err.message);
+    }
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> Save Issue & Update Status`;
+    }
   }
 }
 

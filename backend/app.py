@@ -191,6 +191,13 @@ class ApprovedFinancialUpdate(BaseModel):
     received_from_ulb: float = 0.0
     remarks: Optional[str] = None
 
+class ProjectDelayIssueRequest(BaseModel):
+    is_delayed: bool = True
+    issue_category: str
+    issue_description: str
+    action_plan: Optional[str] = None
+    resolution_date: Optional[str] = None
+
 class NeonConfig(BaseModel):
     database_url: str
 
@@ -1201,6 +1208,67 @@ def update_approved_financial(id: int, item: ApprovedFinancialUpdate, db: Sessio
     db.refresh(proj)
     return proj.to_dict()
 
+@app.post("/api/projects/{id}/delay-issue")
+def report_project_delay_issue(id: int, item: ProjectDelayIssueRequest, db: Session = Depends(get_db)):
+    proj = db.query(Project).filter(Project.id == id).first()
+    if not proj:
+        # Check if id might be a row_idx from work timeline
+        try:
+            from backend.models import WorkTimelineRecord
+            wt = db.query(WorkTimelineRecord).filter(WorkTimelineRecord.row_idx == id).first()
+            if wt:
+                proj = db.query(Project).filter(Project.project_name.ilike(f"%{wt.project_name.strip()}%")).first()
+        except Exception:
+            pass
+    if not proj:
+        raise HTTPException(status_code=404, detail="Project not found")
+
+    cat = (item.issue_category or "Operational Bottleneck").strip()
+    desc = (item.issue_description or "").strip()
+    action = (item.action_plan or "").strip()
+    res_date = (item.resolution_date or "").strip()
+
+    issue_parts = [f"[Issue: {cat}] {desc}"]
+    if action:
+        issue_parts.append(f"Action: {action}")
+    if res_date:
+        issue_parts.append(f"Target: {res_date}")
+    
+    formatted_remarks = " | ".join(issue_parts)
+
+    if item.is_delayed:
+        proj.remarks = formatted_remarks
+        st_lower = (proj.current_status or "").lower()
+        if "complete" not in st_lower and "approved" not in st_lower:
+            proj.current_status = "Delayed"
+    else:
+        # Unmarked delay
+        proj.remarks = f"[Resolved: {cat}] {desc}" if desc else ""
+        if "delayed" in (proj.current_status or "").lower():
+            proj.current_status = "In Progress"
+
+    proj.updated_at = datetime.utcnow()
+
+    # Also update work timeline record if matching project exists
+    try:
+        from backend.models import WorkTimelineRecord
+        wt_rec = db.query(WorkTimelineRecord).filter(
+            or_(
+                WorkTimelineRecord.project_name.ilike(f"%{proj.project_name.strip()}%"),
+                WorkTimelineRecord.row_idx == id
+            )
+        ).first()
+        if wt_rec:
+            wt_rec.remarks = formatted_remarks
+            wt_rec.updated_at = datetime.utcnow()
+            wt_rec.updated_by = "User"
+    except Exception as e:
+        logger.warning(f"Could not sync delay issue with work timeline record: {e}")
+
+    db.commit()
+    db.refresh(proj)
+    return {"success": True, "message": "Project delay issue recorded successfully", "project": proj.to_dict()}
+
 # ----------------- DASHBOARD KPIS & STATS -----------------
 
 @app.get("/api/dashboard/stats")
@@ -1685,6 +1753,10 @@ def control_tower_data(
             elif (g3 == "COMPLETED" or g5 in ("COMPLETED", "IN_PROGRESS")) and g6 != "COMPLETED":
                 dpr_pending_count += 1
 
+        rem = (p.remarks or "").strip()
+        rem_lower = rem.lower()
+        is_delayed_proj = ("delay" in st_lower or "block" in st_lower or "not start" in st_lower or "[issue" in rem_lower)
+
         # Legacy lifecycle mapping
         if "concept" in st_lower or "design" in st_lower:
             lifecycle_legacy["concept_design"] += 1
@@ -1705,7 +1777,7 @@ def control_tower_data(
             lifecycle_legacy["approved"] += 1
             completed_count += 1
             completed_projects.append(p)
-        elif "delay" in st_lower or "block" in st_lower or "not start" in st_lower:
+        elif is_delayed_proj:
             delayed_count += 1
         else:
             active_count += 1
@@ -1998,14 +2070,16 @@ def control_tower_data(
         priority_exceptions = []
         for p in projects:
             st = (p.current_status or "").lower()
-            if "delay" in st or "block" in st or (p.remarks and "delay" in p.remarks.lower()):
+            rem = (p.remarks or "").strip()
+            rem_lower = rem.lower()
+            if "delay" in st or "block" in st or "[issue" in rem_lower or "delay" in rem_lower:
                 priority_exceptions.append({
                     "id": p.id,
                     "district": p.district,
                     "ulb": p.ulb,
                     "project": p.project_name,
                     "current_stage": p.current_status,
-                    "issue": p.remarks or "Progress delayed",
+                    "issue": rem or "Progress delayed",
                     "owner": "EE (UD)",
                     "due_date": "N/A",
                     "priority": "High"
@@ -2021,6 +2095,10 @@ def control_tower_data(
     project_rows = []
     for p in projects:
         pd = p.to_dict()
+        st_l = (p.current_status or "").lower()
+        rem_l = (p.remarks or "").lower()
+        pd["is_delayed"] = bool("delay" in st_l or "block" in st_l or "not start" in st_l or "[issue" in rem_l)
+        pd["delay_issue"] = p.remarks if pd["is_delayed"] else None
         subs_states = pd.get("substep_states") or {}
         g2 = subs_states.get("G2")
         g3 = subs_states.get("G3")
