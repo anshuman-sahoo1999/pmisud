@@ -165,7 +165,6 @@ function applyUserRoleUI() {
   const mainHeaderTitle = document.getElementById('mainHeaderTitle');
   const mainHeaderSubtitle = document.getElementById('mainHeaderSubtitle');
   const dbStatusPill = document.querySelector('.db-status-pill');
-  const roleSwitcherLabel = document.getElementById('roleSwitcherLabel');
 
   if (currentUser.role === 'admin') {
     if (userFullNameEl) userFullNameEl.innerText = 'Admin';
@@ -173,14 +172,12 @@ function applyUserRoleUI() {
     if (mainHeaderTitle) mainHeaderTitle.innerText = 'Urban Design PMIS – Admin Control Tower';
     if (mainHeaderSubtitle) mainHeaderSubtitle.innerText = 'Urban Design Project Monitoring Information System';
     if (dbStatusPill) dbStatusPill.style.display = 'inline-flex';
-    if (roleSwitcherLabel) roleSwitcherLabel.innerText = 'Switch to User View';
   } else {
     if (userFullNameEl) userFullNameEl.innerText = currentUser.full_name || 'Project User';
     if (userRoleTagEl) userRoleTagEl.innerText = 'Field Project User';
     if (mainHeaderTitle) mainHeaderTitle.innerText = 'Urban Design PMIS – Project Portal';
     if (mainHeaderSubtitle) mainHeaderSubtitle.innerText = 'Project Entry & Master Management Workspace';
     if (dbStatusPill) dbStatusPill.style.display = 'none'; // Hide DB configuration from regular user
-    if (roleSwitcherLabel) roleSwitcherLabel.innerText = 'Switch to Admin View';
   }
   if (userRoleAvatarEl) userRoleAvatarEl.innerText = (currentUser.full_name || 'U').charAt(0);
 
@@ -242,16 +239,7 @@ function applyUserRoleUI() {
 }
 
 function toggleUserRoleQuickly() {
-  if (!currentUser) currentUser = { username: 'admin', role: 'admin', full_name: 'Admin' };
-  if (currentUser.role === 'admin') {
-    currentUser = { username: 'user', role: 'user', full_name: 'Field Project User' };
-    showToast('Switched to Field Project User Portal', 'info');
-  } else {
-    currentUser = { username: 'admin', role: 'admin', full_name: 'Admin' };
-    showToast('Switched to State PMIS Admin Control Tower', 'info');
-  }
-  sessionStorage.setItem('pmis_user', JSON.stringify(currentUser));
-  applyUserRoleUI();
+  // Deprecated: State PMIS Admin and Field Project User are separate authenticated accounts
 }
 
 // ----------------- TAB NAVIGATION -----------------
@@ -2923,4 +2911,762 @@ function editApprovedFinancialRow(projectId) {
     formContainer.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 }
+
+// ======================================================================
+// KPI DETAILS DRILLDOWN MODAL ("i" INFO BUTTON ON ALL KPI CARDS)
+// ======================================================================
+
+let currentKpiModalType = null;
+let currentKpiModalData = [];
+let filteredKpiModalData = [];
+let currentKpiModalConfig = null;
+
+const KPI_MODAL_CONFIGS = {
+  total_projects: {
+    title: 'Total Projects',
+    subtitle: 'All registered urban design projects across districts and ULBs',
+    icon: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#0284c7" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>',
+    filter: () => true,
+    headers: ['SL', 'Project Name', 'District', 'ULB', 'Project Type', 'Current Status', 'Progress', 'Estimated DPR Cost (₹)'],
+    renderRow: (p, idx) => {
+      const dpr = Number(p.submitted_dpr_cost > 0 ? p.submitted_dpr_cost : (p.dpr_cost || 0));
+      return `
+        <tr>
+          <td style="text-align: center; color: #64748b;">${idx + 1}</td>
+          <td><strong style="color: #0b1f3a;">${escapeHtml(p.project_name)}</strong></td>
+          <td>${escapeHtml(p.district)}</td>
+          <td>${escapeHtml(p.ulb)}</td>
+          <td><span class="type-pill">${escapeHtml(p.project_type_name || 'Urban Design')}</span></td>
+          <td>${renderStatusPill(p.current_status)}</td>
+          <td>
+            <div style="display: flex; align-items: center; gap: 6px;">
+              <div style="flex: 1; height: 6px; background: #e2e8f0; border-radius: 3px; overflow: hidden; min-width: 45px;">
+                <div style="height: 100%; width: ${Math.min(100, Math.max(0, p.progress_pct || 0))}%; background: ${p.progress_pct >= 100 ? '#10b981' : '#0b4ea2'};"></div>
+              </div>
+              <span style="font-size: 11px; font-weight: 700; color: #475569;">${p.progress_pct || 0}%</span>
+            </div>
+          </td>
+          <td style="text-align: right; font-weight: 600; color: #0b4ea2;">${formatInrCurrency(dpr)}</td>
+        </tr>
+      `;
+    },
+    exportHeaders: ['SL', 'Project Name', 'District', 'ULB', 'Project Type', 'Current Status', 'Progress (%)', 'Estimated DPR Cost (INR)'],
+    exportRow: (p, idx) => {
+      const dpr = Number(p.submitted_dpr_cost > 0 ? p.submitted_dpr_cost : (p.dpr_cost || 0));
+      return [idx + 1, p.project_name, p.district, p.ulb, p.project_type_name || 'Urban Design', p.current_status, p.progress_pct || 0, dpr];
+    },
+    calcTotals: (items) => {
+      const sumDpr = items.reduce((acc, p) => acc + Number(p.submitted_dpr_cost > 0 ? p.submitted_dpr_cost : (p.dpr_cost || 0)), 0);
+      return {
+        summaryHtml: `<span>Total Estimated DPR: <strong style="color:#0b4ea2; font-weight:800;">${formatInrCurrency(sumDpr)}</strong></span> <span style="font-size:11px; color:#64748b; font-style:italic;">(${numberToIndianRupeesWords(sumDpr)})</span>`,
+        footHtml: `
+          <tr>
+            <td colspan="7" style="text-align: right; font-weight: 700; padding: 10px 14px;">Total Estimated DPR Cost:</td>
+            <td style="text-align: right; font-weight: 800; color: #0b4ea2; padding: 10px 14px;">${formatInrCurrency(sumDpr)}</td>
+          </tr>
+        `
+      };
+    }
+  },
+
+  active_projects: {
+    title: 'Active Projects',
+    subtitle: 'Projects currently active and in-progress across various lifecycle phases',
+    icon: '<svg viewBox="0 0 24 24" width="20" height="20" fill="#16a34a"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8" fill="#ffffff"/></svg>',
+    filter: (p) => {
+      const st = (p.current_status || '').toLowerCase();
+      const prog = Number(p.progress_pct || 0);
+      const isComp = st.includes('approved') || st.includes('complete') || prog >= 100;
+      const isDel = st.includes('delay') || st.includes('block') || st.includes('not start');
+      return !isComp && !isDel;
+    },
+    headers: ['SL', 'Project Name', 'District', 'ULB', 'Current Stage / Status', 'Progress', 'Estimated DPR Cost (₹)'],
+    renderRow: (p, idx) => {
+      const dpr = Number(p.submitted_dpr_cost > 0 ? p.submitted_dpr_cost : (p.dpr_cost || 0));
+      return `
+        <tr>
+          <td style="text-align: center; color: #64748b;">${idx + 1}</td>
+          <td><strong style="color: #0b1f3a;">${escapeHtml(p.project_name)}</strong></td>
+          <td>${escapeHtml(p.district)}</td>
+          <td>${escapeHtml(p.ulb)}</td>
+          <td><span class="stage-badge badge-submitted">${escapeHtml(p.current_status)}</span></td>
+          <td>
+            <div style="display: flex; align-items: center; gap: 6px;">
+              <div style="flex: 1; height: 6px; background: #e2e8f0; border-radius: 3px; overflow: hidden; min-width: 45px;">
+                <div style="height: 100%; width: ${Math.min(100, Math.max(0, p.progress_pct || 0))}%; background: #2563eb;"></div>
+              </div>
+              <span style="font-size: 11px; font-weight: 700; color: #2563eb;">${p.progress_pct || 0}%</span>
+            </div>
+          </td>
+          <td style="text-align: right; font-weight: 600; color: #0b4ea2;">${formatInrCurrency(dpr)}</td>
+        </tr>
+      `;
+    },
+    exportHeaders: ['SL', 'Project Name', 'District', 'ULB', 'Current Status', 'Progress (%)', 'Estimated DPR Cost (INR)'],
+    exportRow: (p, idx) => {
+      const dpr = Number(p.submitted_dpr_cost > 0 ? p.submitted_dpr_cost : (p.dpr_cost || 0));
+      return [idx + 1, p.project_name, p.district, p.ulb, p.current_status, p.progress_pct || 0, dpr];
+    },
+    calcTotals: (items) => {
+      const sumDpr = items.reduce((acc, p) => acc + Number(p.submitted_dpr_cost > 0 ? p.submitted_dpr_cost : (p.dpr_cost || 0)), 0);
+      return {
+        summaryHtml: `<span>Active Projects Value: <strong style="color:#0b4ea2; font-weight:800;">${formatInrCurrency(sumDpr)}</strong></span> <span style="font-size:11px; color:#64748b; font-style:italic;">(${numberToIndianRupeesWords(sumDpr)})</span>`,
+        footHtml: `
+          <tr>
+            <td colspan="6" style="text-align: right; font-weight: 700; padding: 10px 14px;">Total Active DPR Cost:</td>
+            <td style="text-align: right; font-weight: 800; color: #0b4ea2; padding: 10px 14px;">${formatInrCurrency(sumDpr)}</td>
+          </tr>
+        `
+      };
+    }
+  },
+
+  completed_projects: {
+    title: 'Completed Projects',
+    subtitle: 'Projects that have completed execution and achieved final approved handover',
+    icon: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#16a34a" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>',
+    filter: (p) => {
+      const st = (p.current_status || '').toLowerCase();
+      const prog = Number(p.progress_pct || 0);
+      return st.includes('approved') || st.includes('complete') || prog >= 100;
+    },
+    headers: ['SL', 'Project Name', 'District', 'ULB', 'Status', 'Progress', 'Approved DPR Cost (₹)'],
+    renderRow: (p, idx) => {
+      const dpr = Number(p.approved_dpr_cost > 0 ? p.approved_dpr_cost : (p.dpr_cost || 0));
+      return `
+        <tr>
+          <td style="text-align: center; color: #64748b;">${idx + 1}</td>
+          <td><strong style="color: #0b1f3a;">${escapeHtml(p.project_name)}</strong></td>
+          <td>${escapeHtml(p.district)}</td>
+          <td>${escapeHtml(p.ulb)}</td>
+          <td><span class="stage-badge" style="background:#dcfce7; color:#15803d; border:1px solid #bbf7d0; font-weight:700;">Completed (100%)</span></td>
+          <td style="text-align: center; font-weight: 700; color: #16a34a;">100%</td>
+          <td style="text-align: right; font-weight: 700; color: #16a34a;">${formatInrCurrency(dpr)}</td>
+        </tr>
+      `;
+    },
+    exportHeaders: ['SL', 'Project Name', 'District', 'ULB', 'Status', 'Progress (%)', 'Approved DPR Cost (INR)'],
+    exportRow: (p, idx) => {
+      const dpr = Number(p.approved_dpr_cost > 0 ? p.approved_dpr_cost : (p.dpr_cost || 0));
+      return [idx + 1, p.project_name, p.district, p.ulb, p.current_status, 100, dpr];
+    },
+    calcTotals: (items) => {
+      const sumDpr = items.reduce((acc, p) => acc + Number(p.approved_dpr_cost > 0 ? p.approved_dpr_cost : (p.dpr_cost || 0)), 0);
+      return {
+        summaryHtml: `<span>Completed Value: <strong style="color:#16a34a; font-weight:800;">${formatInrCurrency(sumDpr)}</strong></span> <span style="font-size:11px; color:#64748b; font-style:italic;">(${numberToIndianRupeesWords(sumDpr)})</span>`,
+        footHtml: `
+          <tr>
+            <td colspan="6" style="text-align: right; font-weight: 700; padding: 10px 14px;">Total Completed DPR Cost:</td>
+            <td style="text-align: right; font-weight: 800; color: #16a34a; padding: 10px 14px;">${formatInrCurrency(sumDpr)}</td>
+          </tr>
+        `
+      };
+    }
+  },
+
+  delayed_projects: {
+    title: 'Delayed / Blocked Projects',
+    subtitle: 'Projects flagged with bottlenecks, pending site/land handovers, or delayed clearances',
+    icon: '<svg viewBox="0 0 24 24" width="20" height="20" fill="#dc2626"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><circle cx="12" cy="16" r="1" fill="#ffffff"/></svg>',
+    filter: (p) => {
+      const st = (p.current_status || '').toLowerCase();
+      return st.includes('delay') || st.includes('block') || st.includes('not start');
+    },
+    headers: ['SL', 'Project Name', 'District', 'ULB', 'Current Status', 'Delay Reason / Remarks', 'Progress'],
+    renderRow: (p, idx) => {
+      return `
+        <tr>
+          <td style="text-align: center; color: #64748b;">${idx + 1}</td>
+          <td><strong style="color: #0b1f3a;">${escapeHtml(p.project_name)}</strong></td>
+          <td>${escapeHtml(p.district)}</td>
+          <td>${escapeHtml(p.ulb)}</td>
+          <td><span class="stage-badge" style="background:#fee2e2; color:#b91c1c; border:1px solid #fecaca; font-weight:700;">${escapeHtml(p.current_status)}</span></td>
+          <td style="color: #dc2626; font-weight: 600;">${escapeHtml(p.remarks || 'Land / Clearance / Review Pending')}</td>
+          <td>
+            <div style="display: flex; align-items: center; gap: 6px;">
+              <div style="flex: 1; height: 6px; background: #e2e8f0; border-radius: 3px; overflow: hidden; min-width: 45px;">
+                <div style="height: 100%; width: ${Math.min(100, Math.max(0, p.progress_pct || 0))}%; background: #dc2626;"></div>
+              </div>
+              <span style="font-size: 11px; font-weight: 700; color: #dc2626;">${p.progress_pct || 0}%</span>
+            </div>
+          </td>
+        </tr>
+      `;
+    },
+    exportHeaders: ['SL', 'Project Name', 'District', 'ULB', 'Current Status', 'Delay Reason / Remarks', 'Progress (%)'],
+    exportRow: (p, idx) => [idx + 1, p.project_name, p.district, p.ulb, p.current_status, p.remarks || 'Pending clearance', p.progress_pct || 0],
+    calcTotals: (items) => ({
+      summaryHtml: `<span>Total Delayed / Blocked: <strong style="color:#dc2626; font-weight:800;">${items.length} Projects</strong></span>`,
+      footHtml: ''
+    })
+  },
+
+  dpr_pending: {
+    title: 'DPR Approval Pending (EO / ILW Phase)',
+    subtitle: 'Projects where DPR is prepared and awaiting approval at Executive Officer (EO) or ILW level',
+    icon: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#2563eb" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>',
+    filter: (p) => {
+      if (p.dpr_pending_level) return true;
+      const s = p.substep_states || {};
+      const g2 = (s.G2 || '').toUpperCase();
+      const g3 = (s.G3 || '').toUpperCase();
+      const g5 = (s.G5 || '').toUpperCase();
+      const g6 = (s.G6 || '').toUpperCase();
+      if ((g2 === 'COMPLETED' || g2 === 'IN_PROGRESS') && g3 !== 'COMPLETED') return true;
+      if ((g3 === 'COMPLETED' || g5 === 'COMPLETED' || g5 === 'IN_PROGRESS') && g6 !== 'COMPLETED') return true;
+      return false;
+    },
+    headers: ['SL', 'Project Name', 'District', 'ULB', 'Pending Approval Level', 'Current Status', 'Estimated DPR Cost (₹)', 'Remarks'],
+    renderRow: (p, idx) => {
+      const dpr = Number(p.submitted_dpr_cost > 0 ? p.submitted_dpr_cost : (p.dpr_cost || 0));
+      let level = p.dpr_pending_level;
+      if (!level) {
+        const s = p.substep_states || {};
+        const g3 = (s.G3 || '').toUpperCase();
+        level = (g3 !== 'COMPLETED') ? 'Pending at Executive Officer (EO)' : 'Pending at ILW';
+      }
+      const isEo = level.toLowerCase().includes('eo') || level.toLowerCase().includes('executive');
+      const badgeStyle = isEo
+        ? 'background: #fef3c7; color: #92400e; border: 1px solid #fde68a;'
+        : 'background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd;';
+      return `
+        <tr>
+          <td style="text-align: center; color: #64748b;">${idx + 1}</td>
+          <td><strong style="color: #0b1f3a;">${escapeHtml(p.project_name)}</strong></td>
+          <td>${escapeHtml(p.district)}</td>
+          <td>${escapeHtml(p.ulb)}</td>
+          <td><span class="stage-badge" style="${badgeStyle} font-weight: 700;">${escapeHtml(level)}</span></td>
+          <td>${renderStatusPill(p.current_status)}</td>
+          <td style="text-align: right; font-weight: 600; color: #0b4ea2;">${formatInrCurrency(dpr)}</td>
+          <td style="color: #64748b; font-size: 11px;">${escapeHtml(p.remarks || '-')}</td>
+        </tr>
+      `;
+    },
+    exportHeaders: ['SL', 'Project Name', 'District', 'ULB', 'Pending Approval Level', 'Current Status', 'Estimated DPR Cost (INR)', 'Remarks'],
+    exportRow: (p, idx) => {
+      const dpr = Number(p.submitted_dpr_cost > 0 ? p.submitted_dpr_cost : (p.dpr_cost || 0));
+      let level = p.dpr_pending_level || 'Pending at EO / ILW';
+      return [idx + 1, p.project_name, p.district, p.ulb, level, p.current_status, dpr, p.remarks || ''];
+    },
+    calcTotals: (items) => {
+      const sumDpr = items.reduce((acc, p) => acc + Number(p.submitted_dpr_cost > 0 ? p.submitted_dpr_cost : (p.dpr_cost || 0)), 0);
+      return {
+        summaryHtml: `<span>DPR Pending Projects: <strong style="color:#0b4ea2; font-weight:800;">${items.length} Projects</strong></span> &bull; <span>Total Value: <strong style="color:#0b4ea2; font-weight:800;">${formatInrCurrency(sumDpr)}</strong></span> <span style="font-size:11px; color:#64748b; font-style:italic;">(${numberToIndianRupeesWords(sumDpr)})</span>`,
+        footHtml: `
+          <tr>
+            <td colspan="6" style="text-align: right; font-weight: 700; padding: 10px 14px;">Total Value Awaiting DPR Approval:</td>
+            <td style="text-align: right; font-weight: 800; color: #0b4ea2; padding: 10px 14px;">${formatInrCurrency(sumDpr)}</td>
+            <td></td>
+          </tr>
+        `
+      };
+    }
+  },
+
+  estimated_dpr_cost: {
+    title: 'Estimated DPR Cost (Submitted Values)',
+    subtitle: 'Project-wise estimated DPR values submitted for planning and budget approval',
+    icon: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#0b4ea2" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>',
+    filter: () => true,
+    headers: ['SL', 'Project Name', 'District', 'ULB', 'Estimated DPR Cost (₹)', 'Current Status', 'Progress'],
+    renderRow: (p, idx) => {
+      const dpr = Number(p.submitted_dpr_cost > 0 ? p.submitted_dpr_cost : (p.dpr_cost || 0));
+      return `
+        <tr>
+          <td style="text-align: center; color: #64748b;">${idx + 1}</td>
+          <td><strong style="color: #0b1f3a;">${escapeHtml(p.project_name)}</strong></td>
+          <td>${escapeHtml(p.district)}</td>
+          <td>${escapeHtml(p.ulb)}</td>
+          <td style="text-align: right; font-weight: 700; color: #0b4ea2;">${formatInrCurrency(dpr)}</td>
+          <td>${renderStatusPill(p.current_status)}</td>
+          <td style="text-align: center; font-weight: 700; color: #475569;">${p.progress_pct || 0}%</td>
+        </tr>
+      `;
+    },
+    exportHeaders: ['SL', 'Project Name', 'District', 'ULB', 'Estimated DPR Cost (INR)', 'Current Status', 'Progress (%)'],
+    exportRow: (p, idx) => {
+      const dpr = Number(p.submitted_dpr_cost > 0 ? p.submitted_dpr_cost : (p.dpr_cost || 0));
+      return [idx + 1, p.project_name, p.district, p.ulb, dpr, p.current_status, p.progress_pct || 0];
+    },
+    calcTotals: (items) => {
+      const sumDpr = items.reduce((acc, p) => acc + Number(p.submitted_dpr_cost > 0 ? p.submitted_dpr_cost : (p.dpr_cost || 0)), 0);
+      return {
+        summaryHtml: `<span>Total Estimated DPR: <strong style="color:#0b4ea2; font-weight:800;">${formatInrCurrency(sumDpr)}</strong></span> <span style="font-size:11px; color:#64748b; font-style:italic;">(${numberToIndianRupeesWords(sumDpr)})</span>`,
+        footHtml: `
+          <tr>
+            <td colspan="4" style="text-align: right; font-weight: 700; padding: 10px 14px;">Total Estimated DPR Cost:</td>
+            <td style="text-align: right; font-weight: 800; color: #0b4ea2; padding: 10px 14px;">${formatInrCurrency(sumDpr)}</td>
+            <td colspan="2"></td>
+          </tr>
+        `
+      };
+    }
+  },
+
+  projected_emc_revenue: {
+    title: 'Projected EMC Revenue (Submitted Values)',
+    subtitle: 'Project-wise Projected EMC Revenue (Estimated DPR Cost × EMC Revenue % Rate)',
+    icon: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#2563eb" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>',
+    filter: () => true,
+    headers: ['SL', 'Project Name', 'District', 'ULB', 'Estimated DPR Cost (₹)', 'EMC Rate (%)', 'Projected EMC Revenue (₹)'],
+    renderRow: (p, idx) => {
+      const dpr = Number(p.submitted_dpr_cost > 0 ? p.submitted_dpr_cost : (p.dpr_cost || 0));
+      const rate = Number(p.submitted_billing_pct !== null && p.submitted_billing_pct !== undefined ? p.submitted_billing_pct : (p.billing_pct || 0));
+      const rev = Number(p.submitted_billing_cost > 0 ? p.submitted_billing_cost : Math.round(dpr * (rate / 100.0) * 100) / 100);
+      return `
+        <tr>
+          <td style="text-align: center; color: #64748b;">${idx + 1}</td>
+          <td><strong style="color: #0b1f3a;">${escapeHtml(p.project_name)}</strong></td>
+          <td>${escapeHtml(p.district)}</td>
+          <td>${escapeHtml(p.ulb)}</td>
+          <td style="text-align: right; font-weight: 600; color: #0f172a;">${formatInrCurrency(dpr)}</td>
+          <td style="text-align: right; font-weight: 600; color: #64748b;">${rate.toFixed(2)}%</td>
+          <td style="text-align: right; font-weight: 800; color: #2563eb;">${formatInrCurrency(rev)}</td>
+        </tr>
+      `;
+    },
+    exportHeaders: ['SL', 'Project Name', 'District', 'ULB', 'Estimated DPR Cost (INR)', 'EMC Rate (%)', 'Projected EMC Revenue (INR)'],
+    exportRow: (p, idx) => {
+      const dpr = Number(p.submitted_dpr_cost > 0 ? p.submitted_dpr_cost : (p.dpr_cost || 0));
+      const rate = Number(p.submitted_billing_pct !== null && p.submitted_billing_pct !== undefined ? p.submitted_billing_pct : (p.billing_pct || 0));
+      const rev = Number(p.submitted_billing_cost > 0 ? p.submitted_billing_cost : Math.round(dpr * (rate / 100.0) * 100) / 100);
+      return [idx + 1, p.project_name, p.district, p.ulb, dpr, rate, rev];
+    },
+    calcTotals: (items) => {
+      const sumDpr = items.reduce((acc, p) => acc + Number(p.submitted_dpr_cost > 0 ? p.submitted_dpr_cost : (p.dpr_cost || 0)), 0);
+      const sumRev = items.reduce((acc, p) => {
+        const dpr = Number(p.submitted_dpr_cost > 0 ? p.submitted_dpr_cost : (p.dpr_cost || 0));
+        const rate = Number(p.submitted_billing_pct !== null && p.submitted_billing_pct !== undefined ? p.submitted_billing_pct : (p.billing_pct || 0));
+        return acc + Number(p.submitted_billing_cost > 0 ? p.submitted_billing_cost : Math.round(dpr * (rate / 100.0) * 100) / 100);
+      }, 0);
+      return {
+        summaryHtml: `<span>Total Projected EMC Revenue: <strong style="color:#2563eb; font-weight:800;">${formatInrCurrency(sumRev)}</strong></span> <span style="font-size:11px; color:#64748b; font-style:italic;">(${numberToIndianRupeesWords(sumRev)})</span>`,
+        footHtml: `
+          <tr>
+            <td colspan="4" style="text-align: right; font-weight: 700; padding: 10px 14px;">Total Summary:</td>
+            <td style="text-align: right; font-weight: 700; padding: 10px 14px;">${formatInrCurrency(sumDpr)}</td>
+            <td></td>
+            <td style="text-align: right; font-weight: 800; color: #2563eb; padding: 10px 14px;">${formatInrCurrency(sumRev)}</td>
+          </tr>
+        `
+      };
+    }
+  },
+
+  completed_dpr_cost: {
+    title: "Completed Project's DPR Cost (Approved Values)",
+    subtitle: 'Approved DPR cost for projects in approved / sanctioned execution stage',
+    icon: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#10b981" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="16 12 12 8 8 12"/><line x1="12" y1="16" x2="12" y2="8"/></svg>',
+    filter: (p) => {
+      const st = (p.current_status || '').toLowerCase();
+      const prog = Number(p.progress_pct || 0);
+      const isComp = st.includes('approved') || st.includes('complete') || prog >= 100;
+      return isComp || Number(p.approved_billing_cost) > 0 || Number(p.bill_claimed) > 0;
+    },
+    headers: ['SL', 'Project Name', 'District', 'ULB', 'Approved DPR Cost (₹)', 'Current Status', 'Progress'],
+    renderRow: (p, idx) => {
+      const dpr = Number(p.approved_dpr_cost > 0 ? p.approved_dpr_cost : (p.dpr_cost || 0));
+      return `
+        <tr>
+          <td style="text-align: center; color: #64748b;">${idx + 1}</td>
+          <td><strong style="color: #0b1f3a;">${escapeHtml(p.project_name)}</strong></td>
+          <td>${escapeHtml(p.district)}</td>
+          <td>${escapeHtml(p.ulb)}</td>
+          <td style="text-align: right; font-weight: 800; color: #0f172a;">${formatInrCurrency(dpr)}</td>
+          <td>${renderStatusPill(p.current_status)}</td>
+          <td style="text-align: center; font-weight: 700; color: #16a34a;">${p.progress_pct || 0}%</td>
+        </tr>
+      `;
+    },
+    exportHeaders: ['SL', 'Project Name', 'District', 'ULB', 'Approved DPR Cost (INR)', 'Current Status', 'Progress (%)'],
+    exportRow: (p, idx) => {
+      const dpr = Number(p.approved_dpr_cost > 0 ? p.approved_dpr_cost : (p.dpr_cost || 0));
+      return [idx + 1, p.project_name, p.district, p.ulb, dpr, p.current_status, p.progress_pct || 0];
+    },
+    calcTotals: (items) => {
+      const sumDpr = items.reduce((acc, p) => acc + Number(p.approved_dpr_cost > 0 ? p.approved_dpr_cost : (p.dpr_cost || 0)), 0);
+      return {
+        summaryHtml: `<span>Total Approved DPR: <strong style="color:#0f172a; font-weight:800;">${formatInrCurrency(sumDpr)}</strong></span> <span style="font-size:11px; color:#64748b; font-style:italic;">(${numberToIndianRupeesWords(sumDpr)})</span>`,
+        footHtml: `
+          <tr>
+            <td colspan="4" style="text-align: right; font-weight: 700; padding: 10px 14px;">Total Approved DPR Cost:</td>
+            <td style="text-align: right; font-weight: 800; color: #0f172a; padding: 10px 14px;">${formatInrCurrency(sumDpr)}</td>
+            <td colspan="2"></td>
+          </tr>
+        `
+      };
+    }
+  },
+
+  billing_cost: {
+    title: 'Billing Cost (Approved Values)',
+    subtitle: 'Project-wise approved billing entitlement value based on approved DPR and billing %',
+    icon: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#0b4ea2" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/></svg>',
+    filter: (p) => {
+      const st = (p.current_status || '').toLowerCase();
+      const prog = Number(p.progress_pct || 0);
+      const isComp = st.includes('approved') || st.includes('complete') || prog >= 100;
+      const isApp = isComp || Number(p.approved_billing_cost) > 0 || Number(p.bill_claimed) > 0;
+      return isApp && (Number(p.approved_billing_cost) > 0 || Number(p.billing_cost) > 0);
+    },
+    headers: ['SL', 'Project Name', 'District', 'ULB', 'Approved DPR Cost (₹)', 'Billing Rate (%)', 'Approved Billing Cost (₹)'],
+    renderRow: (p, idx) => {
+      const dpr = Number(p.approved_dpr_cost > 0 ? p.approved_dpr_cost : (p.dpr_cost || 0));
+      const rate = Number(p.billing_pct || 0);
+      const bCost = Number(p.approved_billing_cost > 0 ? p.approved_billing_cost : (p.billing_cost || 0));
+      return `
+        <tr>
+          <td style="text-align: center; color: #64748b;">${idx + 1}</td>
+          <td><strong style="color: #0b1f3a;">${escapeHtml(p.project_name)}</strong></td>
+          <td>${escapeHtml(p.district)}</td>
+          <td>${escapeHtml(p.ulb)}</td>
+          <td style="text-align: right; font-weight: 600; color: #0f172a;">${formatInrCurrency(dpr)}</td>
+          <td style="text-align: right; font-weight: 600; color: #64748b;">${rate.toFixed(2)}%</td>
+          <td style="text-align: right; font-weight: 800; color: #0b4ea2;">${formatInrCurrency(bCost)}</td>
+        </tr>
+      `;
+    },
+    exportHeaders: ['SL', 'Project Name', 'District', 'ULB', 'Approved DPR Cost (INR)', 'Billing Rate (%)', 'Approved Billing Cost (INR)'],
+    exportRow: (p, idx) => {
+      const dpr = Number(p.approved_dpr_cost > 0 ? p.approved_dpr_cost : (p.dpr_cost || 0));
+      const rate = Number(p.billing_pct || 0);
+      const bCost = Number(p.approved_billing_cost > 0 ? p.approved_billing_cost : (p.billing_cost || 0));
+      return [idx + 1, p.project_name, p.district, p.ulb, dpr, rate, bCost];
+    },
+    calcTotals: (items) => {
+      const sumBCost = items.reduce((acc, p) => acc + Number(p.approved_billing_cost > 0 ? p.approved_billing_cost : (p.billing_cost || 0)), 0);
+      return {
+        summaryHtml: `<span>Total Approved Billing Cost: <strong style="color:#0b4ea2; font-weight:800;">${formatInrCurrency(sumBCost)}</strong></span> <span style="font-size:11px; color:#64748b; font-style:italic;">(${numberToIndianRupeesWords(sumBCost)})</span>`,
+        footHtml: `
+          <tr>
+            <td colspan="6" style="text-align: right; font-weight: 700; padding: 10px 14px;">Total Approved Billing Cost:</td>
+            <td style="text-align: right; font-weight: 800; color: #0b4ea2; padding: 10px 14px;">${formatInrCurrency(sumBCost)}</td>
+          </tr>
+        `
+      };
+    }
+  },
+
+  bill_claimed: {
+    title: 'Bill Claimed (Approved Values)',
+    subtitle: 'Submitted invoices and claims raised against approved project billing value',
+    icon: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#0b4ea2" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>',
+    filter: (p) => Number(p.bill_claimed || 0) > 0,
+    headers: ['SL', 'Project Name', 'District', 'ULB', 'Approved Billing Cost (₹)', 'Bill Claimed (₹)', 'Claim Status'],
+    renderRow: (p, idx) => {
+      const bCost = Number(p.approved_billing_cost > 0 ? p.approved_billing_cost : (p.billing_cost || 0));
+      const claimed = Number(p.bill_claimed || 0);
+      const isFull = claimed >= bCost && bCost > 0;
+      return `
+        <tr>
+          <td style="text-align: center; color: #64748b;">${idx + 1}</td>
+          <td><strong style="color: #0b1f3a;">${escapeHtml(p.project_name)}</strong></td>
+          <td>${escapeHtml(p.district)}</td>
+          <td>${escapeHtml(p.ulb)}</td>
+          <td style="text-align: right; font-weight: 600; color: #64748b;">${formatInrCurrency(bCost)}</td>
+          <td style="text-align: right; font-weight: 800; color: #0b4ea2;">${formatInrCurrency(claimed)}</td>
+          <td><span class="stage-badge" style="background:#e0f2fe; color:#0369a1; border:1px solid #bae6fd; font-weight:700;">${isFull ? '100% Claimed' : 'Claimed'}</span></td>
+        </tr>
+      `;
+    },
+    exportHeaders: ['SL', 'Project Name', 'District', 'ULB', 'Approved Billing Cost (INR)', 'Bill Claimed (INR)', 'Claim Status'],
+    exportRow: (p, idx) => {
+      const bCost = Number(p.approved_billing_cost > 0 ? p.approved_billing_cost : (p.billing_cost || 0));
+      const claimed = Number(p.bill_claimed || 0);
+      return [idx + 1, p.project_name, p.district, p.ulb, bCost, claimed, claimed >= bCost ? '100% Claimed' : 'Claimed'];
+    },
+    calcTotals: (items) => {
+      const sumClaimed = items.reduce((acc, p) => acc + Number(p.bill_claimed || 0), 0);
+      return {
+        summaryHtml: `<span>Total Bill Claimed: <strong style="color:#0b4ea2; font-weight:800;">${formatInrCurrency(sumClaimed)}</strong></span> <span style="font-size:11px; color:#64748b; font-style:italic;">(${numberToIndianRupeesWords(sumClaimed)})</span>`,
+        footHtml: `
+          <tr>
+            <td colspan="5" style="text-align: right; font-weight: 700; padding: 10px 14px;">Total Bill Claimed:</td>
+            <td style="text-align: right; font-weight: 800; color: #0b4ea2; padding: 10px 14px;">${formatInrCurrency(sumClaimed)}</td>
+            <td></td>
+          </tr>
+        `
+      };
+    }
+  },
+
+  received_from_ulb: {
+    title: 'Received from ULB (Approved Values)',
+    subtitle: 'Payments, disbursements, and fund receipts realized from Urban Local Bodies',
+    icon: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#16a34a" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>',
+    filter: (p) => Number(p.received_from_ulb || 0) > 0,
+    headers: ['SL', 'Project Name', 'District', 'ULB', 'Bill Claimed (₹)', 'Received from ULB (₹)', 'Payment Status'],
+    renderRow: (p, idx) => {
+      const claimed = Number(p.bill_claimed || 0);
+      const recv = Number(p.received_from_ulb || 0);
+      return `
+        <tr>
+          <td style="text-align: center; color: #64748b;">${idx + 1}</td>
+          <td><strong style="color: #0b1f3a;">${escapeHtml(p.project_name)}</strong></td>
+          <td>${escapeHtml(p.district)}</td>
+          <td>${escapeHtml(p.ulb)}</td>
+          <td style="text-align: right; font-weight: 600; color: #64748b;">${formatInrCurrency(claimed)}</td>
+          <td style="text-align: right; font-weight: 800; color: #166534;">${formatInrCurrency(recv)}</td>
+          <td><span class="stage-badge" style="background:#dcfce7; color:#15803d; border:1px solid #bbf7d0; font-weight:700;">Payment Realized</span></td>
+        </tr>
+      `;
+    },
+    exportHeaders: ['SL', 'Project Name', 'District', 'ULB', 'Bill Claimed (INR)', 'Received from ULB (INR)', 'Payment Status'],
+    exportRow: (p, idx) => {
+      const claimed = Number(p.bill_claimed || 0);
+      const recv = Number(p.received_from_ulb || 0);
+      return [idx + 1, p.project_name, p.district, p.ulb, claimed, recv, 'Payment Realized'];
+    },
+    calcTotals: (items) => {
+      const sumRecv = items.reduce((acc, p) => acc + Number(p.received_from_ulb || 0), 0);
+      return {
+        summaryHtml: `<span>Total Received from ULB: <strong style="color:#166534; font-weight:800;">${formatInrCurrency(sumRecv)}</strong></span> <span style="font-size:11px; color:#64748b; font-style:italic;">(${numberToIndianRupeesWords(sumRecv)})</span>`,
+        footHtml: `
+          <tr>
+            <td colspan="5" style="text-align: right; font-weight: 700; padding: 10px 14px;">Total Received from ULB:</td>
+            <td style="text-align: right; font-weight: 800; color: #166534; padding: 10px 14px;">${formatInrCurrency(sumRecv)}</td>
+            <td></td>
+          </tr>
+        `
+      };
+    }
+  },
+
+  balance: {
+    title: 'Balance Amount (Approved Values)',
+    subtitle: 'Outstanding balance receivable from ULBs (Claimed Amount − Received from ULB)',
+    icon: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#16a34a" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>',
+    filter: (p) => {
+      const st = (p.current_status || '').toLowerCase();
+      const prog = Number(p.progress_pct || 0);
+      const isComp = st.includes('approved') || st.includes('complete') || prog >= 100;
+      const isApp = isComp || Number(p.approved_billing_cost) > 0 || Number(p.bill_claimed) > 0;
+      if (!isApp) return false;
+      const claimed = Number(p.bill_claimed || 0);
+      const bCost = Number(p.approved_billing_cost > 0 ? p.approved_billing_cost : (p.billing_cost || 0));
+      const recv = Number(p.received_from_ulb || 0);
+      const bal = claimed > 0 ? (claimed - recv) : (bCost - recv);
+      return Math.abs(bal) > 0.01 || claimed > 0 || bCost > 0;
+    },
+    headers: ['SL', 'Project Name', 'District', 'ULB', 'Bill Claimed / Cost (₹)', 'Received from ULB (₹)', 'Balance Outstanding (₹)'],
+    renderRow: (p, idx) => {
+      const claimed = Number(p.bill_claimed || 0);
+      const bCost = Number(p.approved_billing_cost > 0 ? p.approved_billing_cost : (p.billing_cost || 0));
+      const refVal = claimed > 0 ? claimed : bCost;
+      const recv = Number(p.received_from_ulb || 0);
+      const bal = Math.round((refVal - recv) * 100) / 100;
+      return `
+        <tr>
+          <td style="text-align: center; color: #64748b;">${idx + 1}</td>
+          <td><strong style="color: #0b1f3a;">${escapeHtml(p.project_name)}</strong></td>
+          <td>${escapeHtml(p.district)}</td>
+          <td>${escapeHtml(p.ulb)}</td>
+          <td style="text-align: right; font-weight: 600; color: #64748b;">${formatInrCurrency(refVal)}</td>
+          <td style="text-align: right; font-weight: 600; color: #166534;">${formatInrCurrency(recv)}</td>
+          <td style="text-align: right; font-weight: 800; color: ${bal < 0 ? '#dc2626' : '#16a34a'};">${formatInrCurrency(bal)}</td>
+        </tr>
+      `;
+    },
+    exportHeaders: ['SL', 'Project Name', 'District', 'ULB', 'Bill Claimed / Cost (INR)', 'Received from ULB (INR)', 'Balance Outstanding (INR)'],
+    exportRow: (p, idx) => {
+      const claimed = Number(p.bill_claimed || 0);
+      const bCost = Number(p.approved_billing_cost > 0 ? p.approved_billing_cost : (p.billing_cost || 0));
+      const refVal = claimed > 0 ? claimed : bCost;
+      const recv = Number(p.received_from_ulb || 0);
+      const bal = Math.round((refVal - recv) * 100) / 100;
+      return [idx + 1, p.project_name, p.district, p.ulb, refVal, recv, bal];
+    },
+    calcTotals: (items) => {
+      const sumBal = items.reduce((acc, p) => {
+        const claimed = Number(p.bill_claimed || 0);
+        const bCost = Number(p.approved_billing_cost > 0 ? p.approved_billing_cost : (p.billing_cost || 0));
+        const refVal = claimed > 0 ? claimed : bCost;
+        const recv = Number(p.received_from_ulb || 0);
+        return acc + (refVal - recv);
+      }, 0);
+      return {
+        summaryHtml: `<span>Total Outstanding Balance: <strong style="color:#16a34a; font-weight:800;">${formatInrCurrency(sumBal)}</strong></span> <span style="font-size:11px; color:#64748b; font-style:italic;">(${numberToIndianRupeesWords(sumBal)})</span>`,
+        footHtml: `
+          <tr>
+            <td colspan="6" style="text-align: right; font-weight: 700; padding: 10px 14px;">Total Balance Outstanding:</td>
+            <td style="text-align: right; font-weight: 800; color: #16a34a; padding: 10px 14px;">${formatInrCurrency(sumBal)}</td>
+          </tr>
+        `
+      };
+    }
+  }
+};
+
+function openKpiInfoModal(type, event) {
+  if (event && event.stopPropagation) {
+    event.stopPropagation();
+  }
+
+  const cfg = KPI_MODAL_CONFIGS[type];
+  if (!cfg) {
+    console.warn('Unknown KPI modal type:', type);
+    return;
+  }
+
+  currentKpiModalType = type;
+  currentKpiModalConfig = cfg;
+
+  // Header and title
+  const titleEl = document.getElementById('kpiInfoModalTitle');
+  if (titleEl) titleEl.innerText = cfg.title;
+  const subEl = document.getElementById('kpiInfoModalSubtitle');
+  if (subEl) subEl.innerText = cfg.subtitle;
+  const iconEl = document.getElementById('kpiInfoModalIcon');
+  if (iconEl) iconEl.innerHTML = cfg.icon;
+
+  // Retrieve projects dataset
+  let allProjs = [];
+  if (allProjectsCache && allProjectsCache.length > 0) {
+    allProjs = allProjectsCache;
+  } else if (window.lastDashboardData && window.lastDashboardData.projects && window.lastDashboardData.projects.length > 0) {
+    allProjs = window.lastDashboardData.projects;
+  }
+
+  // Filter items
+  currentKpiModalData = allProjs.filter(cfg.filter);
+  filteredKpiModalData = [...currentKpiModalData];
+
+  // Reset search box
+  const searchInput = document.getElementById('kpiInfoSearchInput');
+  if (searchInput) searchInput.value = '';
+
+  renderKpiInfoTable();
+  openModal('kpiInfoModal');
+}
+
+function renderKpiInfoTable() {
+  const cfg = currentKpiModalConfig;
+  if (!cfg) return;
+
+  // Badge count
+  const badgeEl = document.getElementById('kpiInfoModalBadge');
+  if (badgeEl) {
+    badgeEl.innerText = `${filteredKpiModalData.length} Projects`;
+    if (filteredKpiModalData.length !== currentKpiModalData.length) {
+      badgeEl.innerText = `${filteredKpiModalData.length} of ${currentKpiModalData.length} Projects`;
+    }
+  }
+
+  // Header row
+  const thead = document.getElementById('kpiInfoTableHead');
+  if (thead) {
+    thead.innerHTML = `
+      <tr>
+        ${cfg.headers.map((h, i) => {
+          let align = 'left';
+          let width = '';
+          if (i === 0) { align = 'center'; width = 'width: 45px;'; }
+          else if (h.includes('(₹)') || h.includes('(%)')) { align = 'right'; }
+          else if (h.includes('Progress') || h.includes('Status')) { align = 'center'; }
+          return `<th style="text-align: ${align}; ${width} padding: 10px 12px; font-weight: 700; color: #1e293b; font-size: 11.5px; border-bottom: 2px solid #cbd5e1;">${escapeHtml(h)}</th>`;
+        }).join('')}
+      </tr>
+    `;
+  }
+
+  // Table Body
+  const tbody = document.getElementById('kpiInfoTableBody');
+  if (tbody) {
+    if (filteredKpiModalData.length === 0) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="${cfg.headers.length}" style="text-align: center; padding: 40px 20px; color: #64748b;">
+            <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="#94a3b8" stroke-width="1.5" style="margin-bottom: 8px;">
+              <circle cx="12" cy="12" r="10"/><line x1="8" y1="12" x2="16" y2="12"/>
+            </svg>
+            <div style="font-weight: 600; font-size: 13px;">No matching records found</div>
+            <div style="font-size: 11.5px; color: #94a3b8; margin-top: 4px;">Try refining your search keyword</div>
+          </td>
+        </tr>
+      `;
+    } else {
+      tbody.innerHTML = filteredKpiModalData.map((p, idx) => cfg.renderRow(p, idx)).join('');
+    }
+  }
+
+  // Footer & Summary
+  const tfoot = document.getElementById('kpiInfoTableFoot');
+  const sumStrip = document.getElementById('kpiInfoSummaryStrip');
+  const totals = cfg.calcTotals ? cfg.calcTotals(filteredKpiModalData) : { summaryHtml: '', footHtml: '' };
+
+  if (tfoot) tfoot.innerHTML = totals.footHtml || '';
+  if (sumStrip) sumStrip.innerHTML = totals.summaryHtml || '';
+
+  const noteEl = document.getElementById('kpiInfoFooterNote');
+  if (noteEl) {
+    noteEl.innerText = `Showing ${filteredKpiModalData.length} records`;
+  }
+}
+
+function onKpiInfoSearchChange() {
+  const searchInput = document.getElementById('kpiInfoSearchInput');
+  const q = searchInput ? searchInput.value.trim().toLowerCase() : '';
+
+  if (!q) {
+    filteredKpiModalData = [...currentKpiModalData];
+  } else {
+    filteredKpiModalData = currentKpiModalData.filter(p => {
+      const name = (p.project_name || '').toLowerCase();
+      const dist = (p.district || '').toLowerCase();
+      const ulb = (p.ulb || '').toLowerCase();
+      const st = (p.current_status || '').toLowerCase();
+      const rem = (p.remarks || '').toLowerCase();
+      const level = (p.dpr_pending_level || '').toLowerCase();
+      return name.includes(q) || dist.includes(q) || ulb.includes(q) || st.includes(q) || rem.includes(q) || level.includes(q);
+    });
+  }
+
+  renderKpiInfoTable();
+}
+
+function exportKpiInfoToExcel() {
+  const cfg = currentKpiModalConfig;
+  if (!cfg || !filteredKpiModalData || filteredKpiModalData.length === 0) {
+    if (typeof showToast === 'function') {
+      showToast('No records to export', 'warning');
+    } else {
+      alert('No records to export');
+    }
+    return;
+  }
+
+  const exportHeaders = cfg.exportHeaders || cfg.headers;
+  const rows = [exportHeaders];
+
+  filteredKpiModalData.forEach((p, idx) => {
+    if (cfg.exportRow) {
+      rows.push(cfg.exportRow(p, idx));
+    } else {
+      rows.push([idx + 1, p.project_name, p.district, p.ulb, p.current_status, p.progress_pct || 0]);
+    }
+  });
+
+  const csvContent = '\uFEFF' + rows.map(r =>
+    r.map(cell => {
+      const val = cell === null || cell === undefined ? '' : String(cell);
+      return '"' + val.replace(/"/g, '""') + '"';
+    }).join(',')
+  ).join('\r\n');
+
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  const dStr = new Date().toISOString().slice(0, 10);
+  link.setAttribute('href', url);
+  link.setAttribute('download', `PMIS_${currentKpiModalType || 'KPI'}_Breakdown_${dStr}.csv`);
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+
+  if (typeof showToast === 'function') {
+    showToast(`Exported ${filteredKpiModalData.length} records to CSV`, 'success');
+  }
+}
+
 

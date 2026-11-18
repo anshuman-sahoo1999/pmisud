@@ -1673,6 +1673,18 @@ def control_tower_data(
                 if sstate == "COMPLETED" and sid in substep_completion_counts:
                     substep_completion_counts[sid] += 1
 
+        # Check if DPR is pending approval at EO or ILW level
+        if p.completed_substeps:
+            subs_map = parse_substeps_state(p.completed_substeps)
+            g2 = subs_map.get("G2")
+            g3 = subs_map.get("G3")
+            g5 = subs_map.get("G5")
+            g6 = subs_map.get("G6")
+            if g2 in ("COMPLETED", "IN_PROGRESS") and g3 != "COMPLETED":
+                dpr_pending_count += 1
+            elif (g3 == "COMPLETED" or g5 in ("COMPLETED", "IN_PROGRESS")) and g6 != "COMPLETED":
+                dpr_pending_count += 1
+
         # Legacy lifecycle mapping
         if "concept" in st_lower or "design" in st_lower:
             lifecycle_legacy["concept_design"] += 1
@@ -1688,7 +1700,6 @@ def control_tower_data(
             active_count += 1
         elif "approval" in st_lower and "pending" in st_lower:
             lifecycle_legacy["approval_pending"] += 1
-            dpr_pending_count += 1
             active_count += 1
         elif "approved" in st_lower or "complete" in st_lower or prog >= 100.0:
             lifecycle_legacy["approved"] += 1
@@ -2007,7 +2018,21 @@ def control_tower_data(
             "no_projects_districts": max(0, len(ODISHA_DISTRICTS_ULB_MAP) - active_d_count)
         }
 
-    project_rows = [p.to_dict() for p in projects]
+    project_rows = []
+    for p in projects:
+        pd = p.to_dict()
+        subs_states = pd.get("substep_states") or {}
+        g2 = subs_states.get("G2")
+        g3 = subs_states.get("G3")
+        g5 = subs_states.get("G5")
+        g6 = subs_states.get("G6")
+        if g2 in ("COMPLETED", "IN_PROGRESS") and g3 != "COMPLETED":
+            pd["dpr_pending_level"] = "Pending at Executive Officer (EO)"
+        elif (g3 == "COMPLETED" or g5 in ("COMPLETED", "IN_PROGRESS")) and g6 != "COMPLETED":
+            pd["dpr_pending_level"] = "Pending at ILW"
+        else:
+            pd["dpr_pending_level"] = None
+        project_rows.append(pd)
 
     distinct_timelines = sorted(list({p.timeline.strip() for p in projects if p.timeline and p.timeline.strip() and p.timeline.strip() != 'N/A'}))
 
