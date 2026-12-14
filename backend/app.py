@@ -68,7 +68,7 @@ def fin_projected_dpr(d: dict) -> float:
     return proj if proj > 0 else _f(d.get("dpr_cost"))
 
 def fin_projected_emc(d: dict) -> float:
-    """Projected EMC Price ONLY: never pulls from Submitted or Approved."""
+    """EMC Projected Revenue ONLY: never pulls from Submitted or Approved."""
     p_cost = _f(d.get("projected_billing_cost"))
     if p_cost > 0:
         return round(p_cost, 2)

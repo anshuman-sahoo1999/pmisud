@@ -2301,6 +2301,37 @@ function showToast(message, type = 'info') {
 
 let financialProjectsCache = [];
 let currentFinancialPhase = 'projected';
+let finEmcEntryMode = 'amount';
+
+const FIN_UNIT_MULTIPLIERS = { cr: 10000000, lakh: 100000, inr: 1 };
+
+function parseAmountWithUnit(rawValue, selectedUnit) {
+  const cleaned = String(rawValue == null ? '' : rawValue).replace(/[,₹\s]/g, '').replace(/^rs\.?/i, '');
+  if (!cleaned) return { valid: true, empty: true, rupees: 0, unit: selectedUnit || 'inr' };
+  const match = cleaned.match(/^([+-]?\d+(?:\.\d+)?)(cr|crore|crores|lakh|lakhs|lac|lacs|l|k|thousand)?$/i);
+  if (!match) return { valid: false, empty: false, rupees: 0, unit: selectedUnit || 'inr' };
+  const num = parseFloat(match[1]);
+  if (!Number.isFinite(num) || num < 0) return { valid: false, empty: false, rupees: 0, unit: selectedUnit || 'inr' };
+  const suffix = (match[2] || '').toLowerCase();
+  let unit = selectedUnit || 'inr';
+  let mult = FIN_UNIT_MULTIPLIERS[unit] || 1;
+  if (suffix.startsWith('cr')) { unit = 'cr'; mult = 10000000; }
+  else if (suffix.startsWith('l')) { unit = 'lakh'; mult = 100000; }
+  else if (suffix === 'k' || suffix === 'thousand') { unit = 'inr'; mult = 1000; }
+  return { valid: true, empty: false, rupees: Math.round(num * mult * 100) / 100, unit };
+}
+
+function splitRupeesToUnit(rupeesVal, defaultUnit) {
+  const val = Number(rupeesVal || 0);
+  if (!val || val <= 0) return { display: '', unit: defaultUnit || 'inr' };
+  if (val >= 10000000) {
+    return { display: String(Math.round((val / 10000000) * 1000000) / 1000000), unit: 'cr' };
+  }
+  if (val >= 100000) {
+    return { display: String(Math.round((val / 100000) * 1000000) / 1000000), unit: 'lakh' };
+  }
+  return { display: String(Math.round(val * 100) / 100), unit: 'inr' };
+}
 
 const FIN_PHASE_META = {
   projected: {
@@ -2308,11 +2339,12 @@ const FIN_PHASE_META = {
     badge: 'Projected Phase',
     pillClass: 'fin-phase-pill-projected',
     tableLabel: 'All Projects — Projected Phase',
-    dprCol: 'Projected DPR Cost (₹)',
-    revCol: 'Projected EMC Price (₹)',
-    dprLabel: 'Enter Projected DPR Cost (Excluding GST) in ₹ <span style="color:#ef4444;">*</span>',
-    pctLabel: 'Enter Projected EMC Price % <span style="color:#ef4444;">*</span>',
-    resultLabel: 'Projected EMC Price',
+    dprCol: 'Projected DPR Cost',
+    revCol: 'EMC Projected Revenue',
+    dprLabel: 'Enter Projected DPR Cost (Excluding GST) <span style="color:#ef4444;">*</span>',
+    revLabel: 'Enter EMC Projected Revenue <span style="color:#ef4444;">*</span>',
+    pctLabel: 'Enter EMC Projected Revenue % <span style="color:#ef4444;">*</span>',
+    resultLabel: 'EMC Projected Revenue',
     saveLabel: 'Save / Update Projected',
     endpoint: 'projected-financial'
   },
@@ -2321,9 +2353,10 @@ const FIN_PHASE_META = {
     badge: 'Submitted Phase',
     pillClass: 'fin-phase-pill-submitted',
     tableLabel: 'All Projects — Submitted Phase',
-    dprCol: 'Submitted DPR Cost (₹)',
-    revCol: 'Submitted EMC Revenue (₹)',
-    dprLabel: 'Enter Submitted DPR Cost (Excluding GST) in ₹ <span style="color:#ef4444;">*</span>',
+    dprCol: 'Submitted DPR Cost',
+    revCol: 'Submitted EMC Revenue',
+    dprLabel: 'Enter Submitted DPR Cost (Excluding GST) <span style="color:#ef4444;">*</span>',
+    revLabel: 'Enter Submitted EMC Revenue <span style="color:#ef4444;">*</span>',
     pctLabel: 'Enter Submitted EMC Revenue % <span style="color:#ef4444;">*</span>',
     resultLabel: 'Submitted EMC Revenue',
     saveLabel: 'Save / Update Submitted',
@@ -2334,9 +2367,10 @@ const FIN_PHASE_META = {
     badge: 'Approved Phase',
     pillClass: 'fin-phase-pill-approved',
     tableLabel: 'All Projects — Approved Phase',
-    dprCol: 'Approved DPR Cost (₹)',
-    revCol: 'Approved EMC Revenue (₹)',
-    dprLabel: 'Enter Approved DPR Cost (Excluding GST) in ₹ <span style="color:#ef4444;">*</span>',
+    dprCol: 'Approved DPR Cost',
+    revCol: 'Approved EMC Revenue',
+    dprLabel: 'Enter Approved DPR Cost (Excluding GST) <span style="color:#ef4444;">*</span>',
+    revLabel: 'Enter Approved EMC Revenue <span style="color:#ef4444;">*</span>',
     pctLabel: 'Enter Approved EMC Revenue % <span style="color:#ef4444;">*</span>',
     resultLabel: 'Approved EMC Revenue',
     saveLabel: 'Save / Update Approved',
@@ -2484,12 +2518,59 @@ function configureFinPhaseFormLabels(phase) {
 
   if (!isBilling) {
     const dprLbl = document.getElementById('finPhaseDprLabel');
-    const pctLbl = document.getElementById('finPhasePctLabel');
+    const revLbl = document.getElementById('finPhaseRevLabel');
     const resLbl = document.getElementById('finPhaseCalcResultLabel');
     if (dprLbl) dprLbl.innerHTML = meta.dprLabel;
-    if (pctLbl) pctLbl.innerHTML = meta.pctLabel;
+    if (revLbl) revLbl.innerHTML = finEmcEntryMode === 'pct' ? meta.pctLabel : meta.revLabel;
     if (resLbl) resLbl.innerText = meta.resultLabel;
   }
+}
+
+function setFinEmcEntryMode(mode, skipConvert) {
+  if (mode !== 'amount' && mode !== 'pct') mode = 'amount';
+  const prevMode = finEmcEntryMode;
+  finEmcEntryMode = mode;
+
+  const btnAmt = document.getElementById('finEmcModeBtn_amount');
+  const btnPct = document.getElementById('finEmcModeBtn_pct');
+  const amtWrap = document.getElementById('finPhaseRevAmountWrap');
+  const pctWrap = document.getElementById('finPhasePctWrap');
+  if (btnAmt) btnAmt.classList.toggle('active', mode === 'amount');
+  if (btnPct) btnPct.classList.toggle('active', mode === 'pct');
+  if (amtWrap) amtWrap.style.display = mode === 'amount' ? 'flex' : 'none';
+  if (pctWrap) pctWrap.style.display = mode === 'pct' ? 'block' : 'none';
+
+  if (!skipConvert && prevMode !== mode) {
+    const dprParsed = parseAmountWithUnit(
+      document.getElementById('finPhaseDprInput')?.value,
+      document.getElementById('finPhaseDprUnit')?.value
+    );
+    const dpr = dprParsed.valid ? dprParsed.rupees : 0;
+    if (mode === 'pct') {
+      const revParsed = parseAmountWithUnit(
+        document.getElementById('finPhaseRevInput')?.value,
+        document.getElementById('finPhaseRevUnit')?.value
+      );
+      const rev = revParsed.valid ? revParsed.rupees : 0;
+      const pctEl = document.getElementById('finPhasePctInput');
+      if (pctEl && dpr > 0 && rev > 0) {
+        pctEl.value = Math.round(((rev / dpr) * 100) * 10000) / 10000;
+      }
+    } else {
+      const pct = parseFloat(document.getElementById('finPhasePctInput')?.value || '') || 0;
+      if (dpr > 0 && pct > 0) {
+        const rev = Math.round((dpr * (pct / 100)) * 100) / 100;
+        const split = splitRupeesToUnit(rev, 'lakh');
+        const revEl = document.getElementById('finPhaseRevInput');
+        const unitEl = document.getElementById('finPhaseRevUnit');
+        if (revEl) revEl.value = split.display;
+        if (unitEl) unitEl.value = split.unit;
+      }
+    }
+  }
+
+  configureFinPhaseFormLabels(currentFinancialPhase);
+  calculateFinPhaseLivePreview();
 }
 
 function populateFinPhaseFilterOptions() {
@@ -2555,7 +2636,7 @@ function updateFinPhaseCardTotals() {
     const subEl = document.getElementById(`finCardSub_${phase}`);
     if (cntEl) cntEl.innerText = `${entered} / ${totalCount}`;
     if (amtEl) amtEl.innerText = formatInrCrLakh(sumDpr);
-    if (subEl) subEl.innerText = `${phase === 'projected' ? 'EMC Price' : 'EMC Revenue'}: ${formatInrCrLakh(sumRev)}`;
+    if (subEl) subEl.innerText = `${phase === 'projected' ? 'EMC Projected Revenue' : 'EMC Revenue'}: ${formatInrCrLakh(sumRev)}`;
   });
 
   let sumClaimed = 0;
@@ -2667,10 +2748,10 @@ function renderFinPhaseProjectsTable() {
           <td><strong>${escapeHtml(p.district || '')}</strong></td>
           <td>${escapeHtml(p.ulb || '')}</td>
           <td><strong style="color: #0b1f3a;">${escapeHtml(pName)}</strong></td>
-          <td style="text-align: right; color: #475569; font-weight: 600;">${formatInrCurrency(appV.rev)}</td>
-          <td style="text-align: right; font-weight: 700; color: #0b4ea2;">${formatInrCurrency(v.claimed)}</td>
-          <td style="text-align: right; font-weight: 700; color: #166534;">${formatInrCurrency(v.received)}</td>
-          <td style="text-align: right; font-weight: 800; color: ${balColor};">${formatInrCurrency(v.balance)}</td>
+          <td style="text-align: right; color: #475569; font-weight: 600;" title="${escapeHtml(formatInrCurrency(appV.rev))}">${formatInrCrLakh(appV.rev)}</td>
+          <td style="text-align: right; font-weight: 700; color: #0b4ea2;" title="${escapeHtml(formatInrCurrency(v.claimed))}">${formatInrCrLakh(v.claimed)}</td>
+          <td style="text-align: right; font-weight: 700; color: #166534;" title="${escapeHtml(formatInrCurrency(v.received))}">${formatInrCrLakh(v.received)}</td>
+          <td style="text-align: right; font-weight: 800; color: ${balColor};" title="${escapeHtml(formatInrCurrency(v.balance))}">${formatInrCrLakh(v.balance)}</td>
           <td style="text-align: center;">${entryPill}</td>
           <td style="text-align: center;">
             <button type="button" class="btn-action-view" onclick="openFinPhaseEdit(${p.id})" style="height: 26px; padding: 0 10px; font-size: 11px;">Edit</button>
@@ -2685,9 +2766,9 @@ function renderFinPhaseProjectsTable() {
         <td>${escapeHtml(p.ulb || '')}</td>
         <td><strong style="color: #0b1f3a;">${escapeHtml(pName)}</strong></td>
         <td style="font-size: 12px; color: #475569;">${escapeHtml(pType)}</td>
-        <td style="text-align: right; font-weight: 700; color: #0f172a;">${formatInrCurrency(v.dpr)}</td>
+        <td style="text-align: right; font-weight: 700; color: #0f172a;" title="${escapeHtml(formatInrCurrency(v.dpr))}">${formatInrCrLakh(v.dpr)}</td>
         <td style="text-align: center; font-weight: 600; color: #2563eb;">${Number(v.pct || 0).toFixed(2)}%</td>
-        <td style="text-align: right; font-weight: 700; color: #0b4ea2;">${formatInrCurrency(v.rev)}</td>
+        <td style="text-align: right; font-weight: 700; color: #0b4ea2;" title="${escapeHtml(formatInrCurrency(v.rev))}">${formatInrCrLakh(v.rev)}</td>
         <td style="text-align: center;">${entryPill}</td>
         <td style="text-align: center;">
           <button type="button" class="btn-action-view" onclick="openFinPhaseEdit(${p.id})" style="height: 26px; padding: 0 10px; font-size: 11px;">Edit</button>
@@ -2719,36 +2800,60 @@ function openFinPhaseEdit(projectId) {
     const av = getPhaseFinancialValues(proj, 'approved');
 
     const setTxt = (id, t) => { const el = document.getElementById(id); if (el) el.innerText = t; };
-    setTxt('finRefProjDpr', formatInrCurrency(pv.dpr));
-    setTxt('finRefProjEmc', `${pv.pct.toFixed(2)}% • ${formatInrCurrency(pv.rev)}`);
-    setTxt('finRefSubDpr', formatInrCurrency(sv.dpr));
-    setTxt('finRefSubEmc', `${sv.pct.toFixed(2)}% • ${formatInrCurrency(sv.rev)}`);
-    setTxt('finRefAppDpr', formatInrCurrency(av.dpr));
-    setTxt('finRefAppEmc', `${av.pct.toFixed(2)}% • ${formatInrCurrency(av.rev)}`);
+    setTxt('finRefProjDpr', formatInrCrLakh(pv.dpr));
+    setTxt('finRefProjEmc', `${pv.pct.toFixed(2)}% • ${formatInrCrLakh(pv.rev)}`);
+    setTxt('finRefSubDpr', formatInrCrLakh(sv.dpr));
+    setTxt('finRefSubEmc', `${sv.pct.toFixed(2)}% • ${formatInrCrLakh(sv.rev)}`);
+    setTxt('finRefAppDpr', formatInrCrLakh(av.dpr));
+    setTxt('finRefAppEmc', `${av.pct.toFixed(2)}% • ${formatInrCrLakh(av.rev)}`);
 
     const claimedEl = document.getElementById('finPhaseBillClaimedInput');
+    const claimedUnitEl = document.getElementById('finPhaseBillClaimedUnit');
     const recvEl = document.getElementById('finPhaseReceivedUlbInput');
+    const recvUnitEl = document.getElementById('finPhaseReceivedUlbUnit');
     const lockClaimRecv = Number(proj.monthly_records_count) > 0;
     const lockMsg = lockClaimRecv ? 'This project has month-wise records. Edit Claimed / Received in Project Management.' : '';
 
+    const claimedSplit = splitRupeesToUnit(proj.bill_claimed, 'lakh');
+    const recvSplit = splitRupeesToUnit(proj.received_from_ulb, 'lakh');
+
     if (claimedEl) {
-      claimedEl.value = Number(proj.bill_claimed) > 0 ? proj.bill_claimed : '';
+      claimedEl.value = claimedSplit.display;
       claimedEl.readOnly = lockClaimRecv;
       claimedEl.title = lockMsg;
       claimedEl.style.background = lockClaimRecv ? '#f1f5f9' : '';
     }
+    if (claimedUnitEl) {
+      claimedUnitEl.value = claimedSplit.unit;
+      claimedUnitEl.disabled = lockClaimRecv;
+    }
     if (recvEl) {
-      recvEl.value = Number(proj.received_from_ulb) > 0 ? proj.received_from_ulb : '';
+      recvEl.value = recvSplit.display;
       recvEl.readOnly = lockClaimRecv;
       recvEl.title = lockMsg;
       recvEl.style.background = lockClaimRecv ? '#f1f5f9' : '';
     }
+    if (recvUnitEl) {
+      recvUnitEl.value = recvSplit.unit;
+      recvUnitEl.disabled = lockClaimRecv;
+    }
   } else {
     const v = getPhaseFinancialValues(proj, currentFinancialPhase);
+    const dprSplit = splitRupeesToUnit(v.dpr, 'cr');
+    const revSplit = splitRupeesToUnit(v.rev, 'lakh');
+
     const dprEl = document.getElementById('finPhaseDprInput');
+    const dprUnitEl = document.getElementById('finPhaseDprUnit');
+    const revEl = document.getElementById('finPhaseRevInput');
+    const revUnitEl = document.getElementById('finPhaseRevUnit');
     const pctEl = document.getElementById('finPhasePctInput');
-    if (dprEl) dprEl.value = v.dpr > 0 ? v.dpr : '';
+
+    if (dprEl) dprEl.value = dprSplit.display;
+    if (dprUnitEl) dprUnitEl.value = dprSplit.unit;
+    if (revEl) revEl.value = revSplit.display;
+    if (revUnitEl) revUnitEl.value = revSplit.unit;
     if (pctEl) pctEl.value = v.pct > 0 ? v.pct : '';
+    setFinEmcEntryMode('amount', true);
   }
 
   if (card) {
@@ -2772,16 +2877,44 @@ function closeFinPhaseEditForm() {
   if (idEl) idEl.value = '';
 }
 
+function setFinConvertedHint(hintId, parsed) {
+  const el = document.getElementById(hintId);
+  if (!el) return;
+  if (!parsed.valid) {
+    el.style.color = '#dc2626';
+    el.innerText = 'Enter a valid non-negative value (e.g. 92.5 or 2.5L)';
+    return;
+  }
+  if (parsed.empty || parsed.rupees === 0) {
+    el.style.color = '#64748b';
+    el.innerText = 'Exact: ₹ 0.00';
+    return;
+  }
+  el.style.color = '#0369a1';
+  el.innerText = `Exact: ${formatInrCurrency(parsed.rupees)} (${numberToIndianRupeesWords(parsed.rupees)})`;
+}
+
 function calculateFinPhaseLivePreview() {
   if (currentFinancialPhase === 'billing') {
-    const claimed = parseFloat(document.getElementById('finPhaseBillClaimedInput')?.value || '') || 0;
-    const recv = parseFloat(document.getElementById('finPhaseReceivedUlbInput')?.value || '') || 0;
+    const claimedParsed = parseAmountWithUnit(
+      document.getElementById('finPhaseBillClaimedInput')?.value,
+      document.getElementById('finPhaseBillClaimedUnit')?.value
+    );
+    const recvParsed = parseAmountWithUnit(
+      document.getElementById('finPhaseReceivedUlbInput')?.value,
+      document.getElementById('finPhaseReceivedUlbUnit')?.value
+    );
+    setFinConvertedHint('finPhaseBillClaimedHint', claimedParsed);
+    setFinConvertedHint('finPhaseReceivedUlbHint', recvParsed);
+
+    const claimed = claimedParsed.valid ? claimedParsed.rupees : 0;
+    const recv = recvParsed.valid ? recvParsed.rupees : 0;
     const bal = Math.round((claimed - recv) * 100) / 100;
 
     const balEl = document.getElementById('finPhaseBalanceCalcResult');
     const wordsEl = document.getElementById('finPhaseBalanceWords');
     if (balEl) {
-      balEl.innerText = formatInrCurrency(bal);
+      balEl.innerText = `${formatInrCrLakh(bal)} (${formatInrCurrency(bal)})`;
       balEl.style.color = bal < 0 ? '#dc2626' : '#16a34a';
       balEl.style.background = bal < 0 ? '#fef2f2' : '#f0fdf4';
       balEl.style.borderColor = bal < 0 ? '#fecaca' : '#bbf7d0';
@@ -2797,16 +2930,55 @@ function calculateFinPhaseLivePreview() {
     return;
   }
 
-  const dpr = parseFloat(document.getElementById('finPhaseDprInput')?.value || '') || 0;
-  const pct = parseFloat(document.getElementById('finPhasePctInput')?.value || '') || 0;
-  const est = Math.round((dpr * (pct / 100)) * 100) / 100;
+  const meta = FIN_PHASE_META[currentFinancialPhase] || FIN_PHASE_META.projected;
+  const dprParsed = parseAmountWithUnit(
+    document.getElementById('finPhaseDprInput')?.value,
+    document.getElementById('finPhaseDprUnit')?.value
+  );
+  setFinConvertedHint('finPhaseDprHint', dprParsed);
+  const dpr = dprParsed.valid ? dprParsed.rupees : 0;
 
+  let rev = 0;
+  let pct = 0;
+  if (finEmcEntryMode === 'pct') {
+    pct = parseFloat(document.getElementById('finPhasePctInput')?.value || '') || 0;
+    rev = Math.round((dpr * (pct / 100)) * 100) / 100;
+    const hintEl = document.getElementById('finPhaseRevHint');
+    if (hintEl) {
+      if (pct < 0 || pct > 100) {
+        hintEl.style.color = '#dc2626';
+        hintEl.innerText = 'EMC % must be between 0 and 100';
+      } else {
+        hintEl.style.color = '#0369a1';
+        hintEl.innerText = `Calculated: ${formatInrCurrency(rev)} (${pct}%)`;
+      }
+    }
+  } else {
+    const revParsed = parseAmountWithUnit(
+      document.getElementById('finPhaseRevInput')?.value,
+      document.getElementById('finPhaseRevUnit')?.value
+    );
+    setFinConvertedHint('finPhaseRevHint', revParsed);
+    rev = revParsed.valid ? revParsed.rupees : 0;
+    pct = (dpr > 0 && rev > 0) ? Math.round(((rev / dpr) * 100) * 10000) / 10000 : 0;
+  }
+
+  const formulaEl = document.getElementById('finPhaseCalcFormulaText');
   const expEl = document.getElementById('finPhaseCalcExplanation');
   const resEl = document.getElementById('finPhaseCalcResult');
   const wordsEl = document.getElementById('finPhaseCalcWords');
-  if (expEl) expEl.innerText = `${formatInrCurrency(dpr)} × (${pct}% ÷ 100)`;
-  if (resEl) resEl.innerText = formatInrCurrency(est);
-  if (wordsEl) wordsEl.innerText = est > 0 ? numberToIndianRupeesWords(est) : '';
+  if (formulaEl) {
+    formulaEl.innerText = finEmcEntryMode === 'pct'
+      ? `${meta.resultLabel} = DPR Cost × (EMC % ÷ 100)`
+      : `Effective EMC % = (${meta.resultLabel} ÷ DPR Cost) × 100`;
+  }
+  if (expEl) {
+    expEl.innerText = finEmcEntryMode === 'pct'
+      ? `${formatInrCrLakh(dpr)} × (${pct}% ÷ 100)`
+      : `${formatInrCrLakh(rev)} ÷ ${formatInrCrLakh(dpr)} = ${pct.toFixed(2)}%`;
+  }
+  if (resEl) resEl.innerText = `${formatInrCrLakh(rev)} (${pct.toFixed(2)}%)`;
+  if (wordsEl) wordsEl.innerText = rev > 0 ? `${formatInrCurrency(rev)} • ${numberToIndianRupeesWords(rev)}` : '';
 }
 
 function saveFinPhaseEntry() {
@@ -2822,21 +2994,52 @@ function saveFinPhaseEntry() {
   let payload = {};
 
   if (phase === 'billing') {
-    const claimed = parseFloat(document.getElementById('finPhaseBillClaimedInput')?.value || '') || 0;
-    const recv = parseFloat(document.getElementById('finPhaseReceivedUlbInput')?.value || '') || 0;
-    if (claimed < 0 || recv < 0) {
-      showToast('Billing amounts cannot be negative', 'error');
+    const claimedParsed = parseAmountWithUnit(
+      document.getElementById('finPhaseBillClaimedInput')?.value,
+      document.getElementById('finPhaseBillClaimedUnit')?.value
+    );
+    const recvParsed = parseAmountWithUnit(
+      document.getElementById('finPhaseReceivedUlbInput')?.value,
+      document.getElementById('finPhaseReceivedUlbUnit')?.value
+    );
+    if (!claimedParsed.valid || !recvParsed.valid) {
+      showToast('Enter valid non-negative Cr / Lakhs / Rupee billing values', 'error');
       return;
     }
-    payload = { bill_claimed: claimed, received_from_ulb: recv };
+    payload = { bill_claimed: claimedParsed.rupees, received_from_ulb: recvParsed.rupees };
   } else {
-    const dpr = parseFloat(document.getElementById('finPhaseDprInput')?.value || '') || 0;
-    const pct = parseFloat(document.getElementById('finPhasePctInput')?.value || '') || 0;
-    if (dpr < 0 || pct < 0 || pct > 100) {
-      showToast('Enter valid non-negative DPR cost and EMC % (0–100)', 'error');
+    const dprParsed = parseAmountWithUnit(
+      document.getElementById('finPhaseDprInput')?.value,
+      document.getElementById('finPhaseDprUnit')?.value
+    );
+    if (!dprParsed.valid) {
+      showToast('Enter a valid non-negative DPR cost (e.g. 92.5 Cr)', 'error');
       return;
     }
-    const rev = Math.round((dpr * (pct / 100)) * 100) / 100;
+    const dpr = dprParsed.rupees;
+    let rev = 0;
+    let pct = 0;
+
+    if (finEmcEntryMode === 'pct') {
+      pct = parseFloat(document.getElementById('finPhasePctInput')?.value || '') || 0;
+      if (pct < 0 || pct > 100) {
+        showToast('Enter valid EMC % (0–100)', 'error');
+        return;
+      }
+      rev = Math.round((dpr * (pct / 100)) * 100) / 100;
+    } else {
+      const revParsed = parseAmountWithUnit(
+        document.getElementById('finPhaseRevInput')?.value,
+        document.getElementById('finPhaseRevUnit')?.value
+      );
+      if (!revParsed.valid) {
+        showToast(`Enter a valid non-negative ${meta.resultLabel} (e.g. 2.5 Lakhs)`, 'error');
+        return;
+      }
+      rev = revParsed.rupees;
+      pct = (dpr > 0 && rev > 0) ? Math.round(((rev / dpr) * 100) * 10000) / 10000 : 0;
+    }
+
     if (phase === 'approved') {
       payload = { approved_dpr_cost: dpr, approved_billing_pct: pct, approved_billing_cost: rev };
     } else {
@@ -3197,14 +3400,14 @@ const KPI_MODAL_CONFIGS = {
   },
 
   projected_emc_revenue: {
-    title: 'Projected EMC Price',
-    subtitle: 'Project-wise Projected EMC Price (Projected DPR Cost × Projected EMC %)',
+    title: 'EMC Projected Revenue',
+    subtitle: 'Project-wise EMC Projected Revenue (Projected DPR Cost × EMC Rate %)',
     icon: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#2563eb" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>',
     filter: (p) => {
       const v = getPhaseFinancialValues(p, 'projected');
       return v.dpr > 0 || v.rev > 0;
     },
-    headers: ['SL', 'Project Name', 'District', 'ULB', 'Projected DPR Cost (₹)', 'EMC Rate (%)', 'Projected EMC Price (₹)'],
+    headers: ['SL', 'Project Name', 'District', 'ULB', 'Projected DPR Cost (₹)', 'EMC Rate (%)', 'EMC Projected Revenue (₹)'],
     renderRow: (p, idx) => {
       const v = getPhaseFinancialValues(p, 'projected');
       return `
@@ -3219,7 +3422,7 @@ const KPI_MODAL_CONFIGS = {
         </tr>
       `;
     },
-    exportHeaders: ['SL', 'Project Name', 'District', 'ULB', 'Projected DPR Cost (INR)', 'EMC Rate (%)', 'Projected EMC Price (INR)'],
+    exportHeaders: ['SL', 'Project Name', 'District', 'ULB', 'Projected DPR Cost (INR)', 'EMC Rate (%)', 'EMC Projected Revenue (INR)'],
     exportRow: (p, idx) => {
       const v = getPhaseFinancialValues(p, 'projected');
       return [idx + 1, p.project_name, p.district, p.ulb, v.dpr, v.pct.toFixed(2), v.rev];
@@ -3228,7 +3431,7 @@ const KPI_MODAL_CONFIGS = {
       const sumDpr = items.reduce((acc, p) => acc + getPhaseFinancialValues(p, 'projected').dpr, 0);
       const sumRev = items.reduce((acc, p) => acc + getPhaseFinancialValues(p, 'projected').rev, 0);
       return {
-        summaryHtml: `<span>Total Projected EMC Price: <strong style="color:#2563eb; font-weight:800;">${formatInrCurrency(sumRev)}</strong></span> <span style="font-size:11px; color:#64748b; font-style:italic;">(${numberToIndianRupeesWords(sumRev)})</span>`,
+        summaryHtml: `<span>Total EMC Projected Revenue: <strong style="color:#2563eb; font-weight:800;">${formatInrCurrency(sumRev)}</strong></span> <span style="font-size:11px; color:#64748b; font-style:italic;">(${numberToIndianRupeesWords(sumRev)})</span>`,
         footHtml: `
           <tr>
             <td colspan="4" style="text-align: right; font-weight: 700; padding: 10px 14px;">Total Summary:</td>

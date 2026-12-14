@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="/static/vendor/leaflet.css?v=2.0" />
 
   <!-- Custom Application Stylesheet -->
-  <link rel="stylesheet" href="/static/css/style.css?v=3.3.0" />
+  <link rel="stylesheet" href="/static/css/style.css?v=3.4.0" />
 
   <!-- Embedded Control Tower Theme Styles (Instant, Zero-Cache-Delay) -->
   <style>
@@ -3614,10 +3614,10 @@
                     <div class="fin-kpi-val" id="finKpiProjectedDprCost">₹ 0.00</div>
                   </div>
                   <div class="fin-kpi-card">
-                    <button type="button" class="kpi-info-btn" onclick="openKpiInfoModal('projected_emc_revenue', event)" title="View Projected EMC Price Details">
+                    <button type="button" class="kpi-info-btn" onclick="openKpiInfoModal('projected_emc_revenue', event)" title="View EMC Projected Revenue Details">
                       <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
                     </button>
-                    <div class="fin-kpi-label" title="Projected EMC Price">Projected EMC Price</div>
+                    <div class="fin-kpi-label" title="EMC Projected Revenue">EMC Projected Revenue</div>
                     <div class="fin-kpi-val" id="finKpiProjectedEmcPrice">₹ 0.00</div>
                   </div>
                 </div>
@@ -4138,9 +4138,9 @@
                   <span class="fin-phase-pill fin-phase-pill-projected">1. Projected</span>
                   <span class="fin-phase-tab-count" id="finCardCount_projected">0 / 0</span>
                 </div>
-                <div class="fin-phase-tab-title">Projected Cost &amp; EMC Price</div>
+                <div class="fin-phase-tab-title">Projected DPR &amp; EMC Revenue</div>
                 <div class="fin-phase-tab-amount" id="finCardAmount_projected">₹ 0.00</div>
-                <div class="fin-phase-tab-sub" id="finCardSub_projected">EMC Price: ₹ 0.00</div>
+                <div class="fin-phase-tab-sub" id="finCardSub_projected">EMC Projected Revenue: ₹ 0.00</div>
               </button>
 
               <button type="button" class="fin-phase-tab-card" id="finPhaseTabCard_submitted" onclick="switchFinancialPhaseTab('submitted')">
@@ -4195,7 +4195,7 @@
                   <div class="fin-billing-ref-box">
                     <div class="fin-billing-ref-title" style="color: #3730a3;">1. Projected (Reference)</div>
                     <div class="fin-billing-ref-line"><span>DPR Cost:</span> <strong id="finRefProjDpr">₹ 0.00</strong></div>
-                    <div class="fin-billing-ref-line"><span>EMC % / Price:</span> <strong id="finRefProjEmc">0% • ₹ 0.00</strong></div>
+                    <div class="fin-billing-ref-line"><span>EMC % / Revenue:</span> <strong id="finRefProjEmc">0% • ₹ 0.00</strong></div>
                   </div>
                   <div class="fin-billing-ref-box">
                     <div class="fin-billing-ref-title" style="color: #0369a1;">2. Submitted (Reference)</div>
@@ -4209,54 +4209,94 @@
                   </div>
                 </div>
 
-                <!-- Form Section 1: Projected / Submitted / Approved (DPR Cost + EMC % -> Auto EMC Amount) -->
+                <!-- Form Section 1: Projected / Submitted / Approved (Cr / Lakhs / ₹ Direct Entry or %) -->
                 <div id="finPhaseCostFormSection">
-                  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px;">
+                  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px;">
                     <div class="fin-field-cell">
-                      <label for="finPhaseDprInput" id="finPhaseDprLabel">Enter DPR Cost (Excluding GST) in ₹ <span style="color:#ef4444;">*</span></label>
-                      <input type="number" id="finPhaseDprInput" placeholder="Enter DPR Cost in Rs." min="0" step="any" oninput="calculateFinPhaseLivePreview()" />
+                      <label for="finPhaseDprInput" id="finPhaseDprLabel">Enter Projected DPR Cost (Excluding GST) <span style="color:#ef4444;">*</span></label>
+                      <div class="fin-unit-group">
+                        <input type="text" inputmode="decimal" id="finPhaseDprInput" placeholder="e.g. 92.5 (Cr) or 25 (Lakhs)" oninput="calculateFinPhaseLivePreview()" />
+                        <select id="finPhaseDprUnit" class="fin-unit-select" onchange="calculateFinPhaseLivePreview()" aria-label="DPR Cost Unit">
+                          <option value="cr" selected>Cr</option>
+                          <option value="lakh">Lakhs</option>
+                          <option value="inr">₹</option>
+                        </select>
+                      </div>
+                      <div id="finPhaseDprHint" class="fin-converted-hint">Exact: ₹ 0.00</div>
                     </div>
+
                     <div class="fin-field-cell">
-                      <label for="finPhasePctInput" id="finPhasePctLabel">Enter EMC Revenue % <span style="color:#ef4444;">*</span></label>
-                      <input type="number" id="finPhasePctInput" placeholder="e.g. 2.00" min="0" max="100" step="any" oninput="calculateFinPhaseLivePreview()" />
+                      <div class="fin-label-row">
+                        <label for="finPhaseRevInput" id="finPhaseRevLabel" style="margin-bottom: 0;">Enter EMC Projected Revenue <span style="color:#ef4444;">*</span></label>
+                        <div class="fin-mode-toggle" role="group" aria-label="EMC Entry Mode">
+                          <button type="button" class="fin-mode-btn active" id="finEmcModeBtn_amount" onclick="setFinEmcEntryMode('amount')">Cr / Lakhs</button>
+                          <button type="button" class="fin-mode-btn" id="finEmcModeBtn_pct" onclick="setFinEmcEntryMode('pct')">By %</button>
+                        </div>
+                      </div>
+                      <div id="finPhaseRevAmountWrap" class="fin-unit-group" style="margin-top: 6px;">
+                        <input type="text" inputmode="decimal" id="finPhaseRevInput" placeholder="e.g. 2.5 (Lakhs) or 1.2 (Cr)" oninput="calculateFinPhaseLivePreview()" />
+                        <select id="finPhaseRevUnit" class="fin-unit-select" onchange="calculateFinPhaseLivePreview()" aria-label="EMC Revenue Unit">
+                          <option value="cr">Cr</option>
+                          <option value="lakh" selected>Lakhs</option>
+                          <option value="inr">₹</option>
+                        </select>
+                      </div>
+                      <div id="finPhasePctWrap" style="display: none; margin-top: 6px;">
+                        <input type="number" id="finPhasePctInput" placeholder="e.g. 2.00" min="0" max="100" step="any" oninput="calculateFinPhaseLivePreview()" style="width: 100%;" />
+                      </div>
+                      <div id="finPhaseRevHint" class="fin-converted-hint">Exact: ₹ 0.00</div>
                     </div>
                   </div>
 
                   <div class="fin-calc-banner" style="margin-top: 14px;">
                     <div>
-                      <div class="fin-calc-formula">Automated Live Calculation:</div>
+                      <div class="fin-calc-formula">Automated Live Summary:</div>
                       <div id="finPhaseCalcFormulaText" style="font-size: 13px; font-weight: 600; color: #1e293b; margin-top: 3px;">
-                        EMC Amount = DPR Cost &times; (EMC % &divide; 100)
+                        Effective EMC % = (EMC Projected Revenue &divide; DPR Cost) &times; 100
                       </div>
-                      <div id="finPhaseCalcExplanation" style="font-size: 11.5px; color: #475569; margin-top: 2px;">₹ 0.00 &times; (0% &divide; 100)</div>
+                      <div id="finPhaseCalcExplanation" style="font-size: 11.5px; color: #475569; margin-top: 2px;">₹ 0.00 &divide; ₹ 0.00 = 0.00%</div>
                     </div>
                     <div style="text-align: right;">
-                      <div id="finPhaseCalcResultLabel" style="font-size: 11.5px; font-weight: 700; color: #0284c7; text-transform: uppercase;">Projected EMC Price</div>
+                      <div id="finPhaseCalcResultLabel" style="font-size: 11.5px; font-weight: 700; color: #0284c7; text-transform: uppercase;">EMC Projected Revenue</div>
                       <div class="fin-calc-result" id="finPhaseCalcResult">₹ 0.00</div>
                       <div id="finPhaseCalcWords" style="font-size: 11px; color: #64748b; font-style: italic; margin-top: 2px;"></div>
                     </div>
                   </div>
                 </div>
 
-                <!-- Form Section 2: Billing Phase (Bill Claimed + Received from ULB -> Auto Balance Amount) -->
+                <!-- Form Section 2: Billing Phase (Bill Claimed + Received from ULB in Cr/Lakhs/₹ -> Auto Balance Amount) -->
                 <div id="finPhaseBillingFormSection" style="display: none;">
-                  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px;">
+                  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px;">
                     <div class="fin-field-cell">
-                      <label for="finPhaseBillClaimedInput">Bill Claimed (in ₹) <span style="color:#ef4444;">*</span></label>
-                      <input type="number" id="finPhaseBillClaimedInput" placeholder="Enter Bill Claimed in Rs." min="0" step="any" oninput="calculateFinPhaseLivePreview()" />
-                      <small style="color:#64748b; font-size:11px; margin-top:2px;">Total bill amount claimed from ULB</small>
+                      <label for="finPhaseBillClaimedInput">Bill Claimed <span style="color:#ef4444;">*</span></label>
+                      <div class="fin-unit-group">
+                        <input type="text" inputmode="decimal" id="finPhaseBillClaimedInput" placeholder="e.g. 2.5 (Lakhs) or 1.2 (Cr)" oninput="calculateFinPhaseLivePreview()" />
+                        <select id="finPhaseBillClaimedUnit" class="fin-unit-select" onchange="calculateFinPhaseLivePreview()" aria-label="Bill Claimed Unit">
+                          <option value="cr">Cr</option>
+                          <option value="lakh" selected>Lakhs</option>
+                          <option value="inr">₹</option>
+                        </select>
+                      </div>
+                      <div id="finPhaseBillClaimedHint" class="fin-converted-hint">Exact: ₹ 0.00</div>
                     </div>
 
                     <div class="fin-field-cell">
-                      <label for="finPhaseReceivedUlbInput">Received from ULB (in ₹) <span style="color:#ef4444;">*</span></label>
-                      <input type="number" id="finPhaseReceivedUlbInput" placeholder="Enter Received from ULB in Rs." min="0" step="any" oninput="calculateFinPhaseLivePreview()" />
-                      <small style="color:#64748b; font-size:11px; margin-top:2px;">Actual amount received from ULB</small>
+                      <label for="finPhaseReceivedUlbInput">Received from ULB <span style="color:#ef4444;">*</span></label>
+                      <div class="fin-unit-group">
+                        <input type="text" inputmode="decimal" id="finPhaseReceivedUlbInput" placeholder="e.g. 1.5 (Lakhs)" oninput="calculateFinPhaseLivePreview()" />
+                        <select id="finPhaseReceivedUlbUnit" class="fin-unit-select" onchange="calculateFinPhaseLivePreview()" aria-label="Received from ULB Unit">
+                          <option value="cr">Cr</option>
+                          <option value="lakh" selected>Lakhs</option>
+                          <option value="inr">₹</option>
+                        </select>
+                      </div>
+                      <div id="finPhaseReceivedUlbHint" class="fin-converted-hint">Exact: ₹ 0.00</div>
                     </div>
 
                     <div class="fin-field-cell">
-                      <label>Balance Amount (in ₹) [Auto-Generated]</label>
-                      <div id="finPhaseBalanceCalcResult" style="height: 38px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 6px; padding: 0 12px; font-size: 15px; font-weight: 800; color: #16a34a; display: flex; align-items: center;">₹ 0.00</div>
-                      <small id="finPhaseBalanceWords" style="color:#64748b; font-size:11px; margin-top:2px;">Formula: Bill Claimed &minus; Received from ULB</small>
+                      <label>Balance Amount [Auto-Generated]</label>
+                      <div id="finPhaseBalanceCalcResult" style="height: 38px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 6px; padding: 0 12px; font-size: 14px; font-weight: 800; color: #16a34a; display: flex; align-items: center;">₹ 0.00</div>
+                      <small id="finPhaseBalanceWords" style="color:#64748b; font-size:11px; margin-top:4px;">Formula: Bill Claimed &minus; Received from ULB</small>
                     </div>
                   </div>
                 </div>
@@ -5482,14 +5522,14 @@
 
   <!-- Application Logic Modules -->
   <script src="/static/vendor/chart.umd.min.js"></script>
-  <script src="/static/js/dashboard_charts.js?v=3.3.0"></script>
-  <script src="/static/js/app.js?v=3.3.0"></script>
-  <script src="/static/js/map.js?v=3.3.0"></script>
-  <script src="/static/js/project_management.js?v=3.3.0"></script>
-  <script src="/static/js/master_management.js?v=3.3.0"></script>
-  <script src="/static/js/export.js?v=3.3.0"></script>
-  <script src="/static/js/workplan.js?v=3.3.0"></script>
-  <script src="/static/js/documents.js?v=3.3.0"></script>
+  <script src="/static/js/dashboard_charts.js?v=3.4.0"></script>
+  <script src="/static/js/app.js?v=3.4.0"></script>
+  <script src="/static/js/map.js?v=3.4.0"></script>
+  <script src="/static/js/project_management.js?v=3.4.0"></script>
+  <script src="/static/js/master_management.js?v=3.4.0"></script>
+  <script src="/static/js/export.js?v=3.4.0"></script>
+  <script src="/static/js/workplan.js?v=3.4.0"></script>
+  <script src="/static/js/documents.js?v=3.4.0"></script>
 
   <!-- Modal: Upload Project Document -->
   <div class="modal-overlay" id="uploadProjectDocModal" style="z-index: 10060;">
