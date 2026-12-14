@@ -1,11 +1,12 @@
 import os
+import json
 import logging
 from datetime import datetime, timezone
 from typing import Optional, List
-from fastapi import FastAPI, Depends, HTTPException, Query, Request
+from fastapi import FastAPI, Depends, HTTPException, Query, Request, UploadFile, File, Form
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from sqlalchemy import or_, func, distinct
@@ -29,7 +30,7 @@ def format_rupees_indian(amount) -> str:
 
 
 from backend.database import Base, engine, SessionLocal, get_db, ACTIVE_DB_TYPE, DB_STATUS_MESSAGE, reconnect_db, ensure_schema_compatibility
-from backend.models import User, ProjectType, ProjectTypeStatus, Project, ProjectFinancialRecord, LifecycleStep, ProjectTypeLifecycleSubstep, WorkTimelineRecord, parse_substeps_state
+from backend.models import User, ProjectType, ProjectTypeStatus, Project, ProjectFinancialRecord, ProjectDocument, LifecycleStep, ProjectTypeLifecycleSubstep, WorkTimelineRecord, parse_substeps_state, parse_custom_weights_config
 from backend.odisha_data import ODISHA_DISTRICTS_ULB_MAP, normalize_district_name
 from backend.data_seeder import seed_initial_data
 from backend.workplan import get_workplan_data, update_workplan_record, seed_workplan_db
@@ -295,6 +296,7 @@ class ProjectCreate(BaseModel):
     bill_claimed: Optional[float] = 0.0      # In ₹ Lakhs
     received_from_ulb: Optional[float] = 0.0 # In ₹ Lakhs
     completed_substeps: Optional[str] = ""   # Comma-separated IDs e.g. "A1,A2,A3"
+    custom_weights_json: Optional[str] = ""  # Omitted steps/substeps & redistributed weights JSON
     progress_pct: Optional[float] = None     # Live physical progress %
     created_by: Optional[str] = "user"
 
@@ -312,6 +314,7 @@ class ProjectUpdate(BaseModel):
     bill_claimed: Optional[float] = None
     received_from_ulb: Optional[float] = None
     completed_substeps: Optional[str] = None
+    custom_weights_json: Optional[str] = None
     progress_pct: Optional[float] = None
 
 class FinancialRecordCreate(BaseModel):
@@ -1247,11 +1250,137 @@ def list_projects(
         result.append(p_dict)
     return result
 
-def calculate_type_substep_progress(db: Session, project_type_id: int, completed_substeps_str: str) -> float:
-    """Calculates progress percentage using the specific Project Type's sub-step weights.
-    Sub-steps marked 'COMPLETED' contribute their assigned weight.
-    Sub-steps marked 'IN_PROGRESS' or 'NOT_STARTED' contribute 0%.
-    If a major step has no sub-steps defined and is marked 'COMPLETED' directly, its weight is added.
+def compute_effective_project_weights(steps, substeps_by_step_id, omitted_steps=None, omitted_substeps=None):
+    """
+    Computes effective step and sub-step weights when steps or sub-steps are omitted for a project.
+    Rule: omitted weight is split EQUALLY across the remaining active sub-steps in the same step
+    (and if an entire step is omitted, its step weight splits equally across active steps & their active sub-steps)
+    so total active project weight remains 100.0%.
+    """
+    req_omit_steps = {str(s).strip().upper() for s in (omitted_steps or []) if str(s).strip()}
+    req_omit_subs = {str(s).strip().upper() for s in (omitted_substeps or []) if str(s).strip()}
+
+    eff_omitted_steps = set()
+    eff_omitted_subs = set()
+    active_steps = []
+    active_subs_by_step = {}
+
+    for s in steps:
+        s_code = (s.step_code or "").strip().upper()
+        subs = list(substeps_by_step_id.get(s.id, []))
+        act_subs = [ss for ss in subs if (ss.substep_code or "").strip().upper() not in req_omit_subs]
+        if s_code in req_omit_steps or (len(subs) > 0 and len(act_subs) == 0):
+            eff_omitted_steps.add(s_code)
+            for ss in subs:
+                eff_omitted_subs.add((ss.substep_code or "").strip().upper())
+        else:
+            active_steps.append(s)
+            active_subs_by_step[s.id] = act_subs
+            for ss in subs:
+                c = (ss.substep_code or "").strip().upper()
+                if c in req_omit_subs:
+                    eff_omitted_subs.add(c)
+
+    # Safeguard: at least 1 step must remain active
+    if not active_steps and steps:
+        eff_omitted_steps.clear()
+        eff_omitted_subs.clear()
+        for s in steps:
+            active_steps.append(s)
+            active_subs_by_step[s.id] = list(substeps_by_step_id.get(s.id, []))
+
+    total_master_cents = sum(round(float(s.weight or 0.0) * 100) for s in steps)
+    omitted_step_cents = sum(
+        round(float(s.weight or 0.0) * 100)
+        for s in steps
+        if (s.step_code or "").strip().upper() in eff_omitted_steps
+    )
+
+    effective_step_weights = {}
+    effective_weights = {}
+
+    if active_steps:
+        n_act = len(active_steps)
+        base_step_bonus = omitted_step_cents // n_act
+        rem_step_cents = omitted_step_cents % n_act
+        allocated_step_cents = 0
+
+        for idx, s in enumerate(steps):
+            s_code = (s.step_code or "").strip().upper()
+            subs = list(substeps_by_step_id.get(s.id, []))
+            if s_code in eff_omitted_steps:
+                effective_step_weights[s_code] = 0.0
+                effective_weights[f"STEP_{s_code}"] = 0.0
+                for ss in subs:
+                    effective_weights[(ss.substep_code or "").strip().upper()] = 0.0
+                continue
+
+            act_idx = active_steps.index(s)
+            s_cents = round(float(s.weight or 0.0) * 100) + base_step_bonus + (1 if act_idx < rem_step_cents else 0)
+            allocated_step_cents += s_cents
+            effective_step_weights[s_code] = round(s_cents / 100.0, 2)
+
+            act_subs = active_subs_by_step.get(s.id, [])
+            for ss in subs:
+                c = (ss.substep_code or "").strip().upper()
+                if c in eff_omitted_subs:
+                    effective_weights[c] = 0.0
+
+            if act_subs:
+                base_sub_sum = sum(round(float(ss.weight or 0.0) * 100) for ss in act_subs)
+                bonus_cents = s_cents - base_sub_sum
+                n_subs = len(act_subs)
+                base_each = bonus_cents // n_subs
+                rem_sub = bonus_cents % n_subs
+                for ss_idx, ss in enumerate(act_subs):
+                    c = (ss.substep_code or "").strip().upper()
+                    ss_cents = round(float(ss.weight or 0.0) * 100) + base_each + (1 if ss_idx < rem_sub else 0)
+                    effective_weights[c] = round(ss_cents / 100.0, 2)
+            else:
+                effective_weights[f"STEP_{s_code}"] = round(s_cents / 100.0, 2)
+
+    return {
+        "omitted_steps": sorted(eff_omitted_steps),
+        "omitted_substeps": sorted(eff_omitted_subs),
+        "effective_weights": effective_weights,
+        "effective_step_weights": effective_step_weights,
+    }
+
+
+def resolve_project_custom_weights_json(db: Session, project_type_id: int, raw_custom_json: str) -> tuple:
+    """Validates and normalizes custom_weights_json against the Project Type's master steps & sub-steps."""
+    if not raw_custom_json or not str(raw_custom_json).strip():
+        return "", None
+    cfg = parse_custom_weights_config(raw_custom_json)
+    if not cfg["omitted_steps"] and not cfg["omitted_substeps"]:
+        return "", None
+
+    major_steps = _type_steps(db, project_type_id)
+    substeps = db.query(ProjectTypeLifecycleSubstep).filter_by(project_type_id=project_type_id).order_by(
+        ProjectTypeLifecycleSubstep.display_order.asc(), ProjectTypeLifecycleSubstep.id.asc()
+    ).all()
+    if not major_steps:
+        return "", None
+
+    subs_by_step = {}
+    for ss in substeps:
+        subs_by_step.setdefault(ss.step_id, []).append(ss)
+
+    computed = compute_effective_project_weights(
+        major_steps,
+        subs_by_step,
+        cfg["omitted_steps"],
+        cfg["omitted_substeps"],
+    )
+    if not computed["omitted_steps"] and not computed["omitted_substeps"]:
+        return "", None
+    return json.dumps(computed), computed
+
+
+def calculate_type_substep_progress(db: Session, project_type_id: int, completed_substeps_str: str, custom_weights_json: str = "") -> float:
+    """Calculates progress percentage using the specific Project Type's sub-step weights,
+    respecting any per-project omitted steps/sub-steps and equal weight redistribution.
+    Sub-steps marked 'COMPLETED' contribute their effective weight.
     """
     if not completed_substeps_str or not completed_substeps_str.strip():
         return 0.0
@@ -1260,31 +1389,61 @@ def calculate_type_substep_progress(db: Session, project_type_id: int, completed
     if not states:
         return 0.0
 
-    substeps = db.query(ProjectTypeLifecycleSubstep).filter_by(project_type_id=project_type_id).all()
+    substeps = db.query(ProjectTypeLifecycleSubstep).filter_by(project_type_id=project_type_id).order_by(
+        ProjectTypeLifecycleSubstep.display_order.asc(), ProjectTypeLifecycleSubstep.id.asc()
+    ).all()
     major_steps = _type_steps(db, project_type_id)
+
+    custom_cfg = parse_custom_weights_config(custom_weights_json or "")
+    has_omissions = bool(custom_cfg["omitted_steps"] or custom_cfg["omitted_substeps"])
+    eff_weights = {}
+    eff_omitted_steps = set()
+    eff_omitted_subs = set()
+
+    if has_omissions and major_steps:
+        subs_by_step = {}
+        for ss in substeps:
+            subs_by_step.setdefault(ss.step_id, []).append(ss)
+        computed = compute_effective_project_weights(
+            major_steps, subs_by_step, custom_cfg["omitted_steps"], custom_cfg["omitted_substeps"]
+        )
+        eff_weights = computed["effective_weights"]
+        eff_omitted_steps = set(computed["omitted_steps"])
+        eff_omitted_subs = set(computed["omitted_substeps"])
 
     total_pct = 0.0
 
     if substeps:
+        substep_step_ids = {ss.step_id for ss in substeps}
         for ss in substeps:
             code = (ss.substep_code or "").strip().upper()
+            if code in eff_omitted_subs:
+                continue
             if states.get(code) == "COMPLETED":
-                total_pct += float(ss.weight or 0.0)
+                wt = eff_weights.get(code, float(ss.weight or 0.0)) if has_omissions else float(ss.weight or 0.0)
+                total_pct += wt
 
         # For major steps with 0 sub-steps defined under this project type
-        substep_step_ids = {ss.step_id for ss in substeps}
         for ms in major_steps:
+            ms_code = (ms.step_code or "").strip().upper()
+            if ms_code in eff_omitted_steps:
+                continue
             if ms.id not in substep_step_ids:
-                step_key = f"STEP_{ms.step_code.upper()}"
-                if states.get(step_key) == "COMPLETED" or states.get(ms.step_code.upper()) == "COMPLETED":
-                    total_pct += float(ms.weight or 0.0)
+                step_key = f"STEP_{ms_code}"
+                if states.get(step_key) == "COMPLETED" or states.get(ms_code) == "COMPLETED":
+                    wt = eff_weights.get(step_key, float(ms.weight or 0.0)) if has_omissions else float(ms.weight or 0.0)
+                    total_pct += wt
     else:
         for ms in major_steps:
-            step_key = f"STEP_{ms.step_code.upper()}"
-            if states.get(step_key) == "COMPLETED" or states.get(ms.step_code.upper()) == "COMPLETED":
-                total_pct += float(ms.weight or 0.0)
+            ms_code = (ms.step_code or "").strip().upper()
+            if ms_code in eff_omitted_steps:
+                continue
+            step_key = f"STEP_{ms_code}"
+            if states.get(step_key) == "COMPLETED" or states.get(ms_code) == "COMPLETED":
+                wt = eff_weights.get(step_key, float(ms.weight or 0.0)) if has_omissions else float(ms.weight or 0.0)
+                total_pct += wt
 
-        if total_pct == 0.0:
+        if total_pct == 0.0 and not has_omissions:
             return calculate_substep_progress(completed_substeps_str)
 
     return min(100.0, round(total_pct, 1))
@@ -1323,9 +1482,22 @@ def create_project(item: ProjectCreate, db: Session = Depends(get_db)):
     recv = float(item.received_from_ulb or 0.0)
 
     completed_subs = (item.completed_substeps or "").strip()
-    prog_pct = item.progress_pct
-    if prog_pct is None or prog_pct == 0.0:
-        prog_pct = calculate_type_substep_progress(db, item.project_type_id, completed_subs)
+    normalized_custom_json, computed_cfg = resolve_project_custom_weights_json(
+        db, item.project_type_id, item.custom_weights_json or ""
+    )
+    if computed_cfg and completed_subs:
+        # Strip omitted items from completed status tracking
+        parsed = parse_substeps_state(completed_subs)
+        omit_all = set(computed_cfg["omitted_substeps"]) | {f"STEP_{s}" for s in computed_cfg["omitted_steps"]}
+        cleaned = {k: v for k, v in parsed.items() if k not in omit_all}
+        completed_subs = json.dumps(cleaned) if cleaned else "{}"
+
+    if completed_subs or normalized_custom_json:
+        prog_pct = calculate_type_substep_progress(db, item.project_type_id, completed_subs, normalized_custom_json)
+    elif item.progress_pct is not None and item.progress_pct > 0:
+        prog_pct = float(item.progress_pct)
+    else:
+        prog_pct = 0.0
 
     # Derive status automatically from progress if not explicitly provided or default
     if item.current_status and item.current_status.strip() and "default" not in item.current_status.lower():
@@ -1353,6 +1525,7 @@ def create_project(item: ProjectCreate, db: Session = Depends(get_db)):
         bill_claimed=claimed,
         received_from_ulb=recv,
         completed_substeps=completed_subs,
+        custom_weights_json=normalized_custom_json,
         progress_pct=prog_pct,
         created_by=item.created_by or "user"
     )
@@ -1388,21 +1561,27 @@ def update_project(id: int, item: ProjectUpdate, db: Session = Depends(get_db)):
         proj.timeline = item.timeline.strip()
     if item.remarks is not None:
         proj.remarks = item.remarks.strip()
-    # Update Lifecycle Substeps & Progress
-    if item.completed_substeps is not None:
-        proj.completed_substeps = item.completed_substeps.strip()
-        if item.progress_pct is not None and item.progress_pct > 0:
-            proj.progress_pct = float(item.progress_pct)
-        else:
-            proj.progress_pct = calculate_type_substep_progress(db, proj.project_type_id, proj.completed_substeps)
+    # Update Lifecycle Substeps, Omissions & Progress
+    if item.custom_weights_json is not None:
+        norm_cw, _ = resolve_project_custom_weights_json(db, proj.project_type_id, item.custom_weights_json)
+        proj.custom_weights_json = norm_cw
+
+    if item.completed_substeps is not None or item.custom_weights_json is not None:
+        if item.completed_substeps is not None:
+            proj.completed_substeps = item.completed_substeps.strip()
+        cw_cfg = parse_custom_weights_config(proj.custom_weights_json or "")
+        if (cw_cfg["omitted_steps"] or cw_cfg["omitted_substeps"]) and proj.completed_substeps:
+            parsed = parse_substeps_state(proj.completed_substeps)
+            omit_all = set(cw_cfg["omitted_substeps"]) | {f"STEP_{s}" for s in cw_cfg["omitted_steps"]}
+            cleaned = {k: v for k, v in parsed.items() if k not in omit_all}
+            proj.completed_substeps = json.dumps(cleaned) if cleaned else "{}"
+        proj.progress_pct = calculate_type_substep_progress(
+            db, proj.project_type_id, proj.completed_substeps or "", proj.custom_weights_json or ""
+        )
     elif item.progress_pct is not None:
         proj.progress_pct = float(item.progress_pct)
 
-    # Automatically synchronize status based on real progress milestones.
-    # Only touch the status when it was sent explicitly or when progress itself changed:
-    # a partial update (e.g. only DPR cost / billing % / remarks) must keep the current status
-    # (otherwise "Delayed" or any manually set status would silently be reset).
-    progress_changed = item.completed_substeps is not None or item.progress_pct is not None
+    progress_changed = item.completed_substeps is not None or item.custom_weights_json is not None or item.progress_pct is not None
     if item.current_status and item.current_status.strip() and "default" not in item.current_status.lower():
         proj.current_status = item.current_status.strip()
     elif progress_changed or not (proj.current_status or "").strip():
@@ -1444,6 +1623,218 @@ def delete_project(id: int, db: Session = Depends(get_db)):
     db.delete(proj)
     db.commit()
     return {"success": True, "message": f"Project '{project_name}' deleted successfully"}
+
+
+# ----------------- PROJECT DOCUMENTS & WORK-ORDER REPOSITORY -----------------
+
+MAX_DOCUMENT_BYTES = 4 * 1024 * 1024  # 4 MB (fits safely inside Vercel serverless payload limit)
+ALLOWED_DOC_EXTENSIONS = {".pdf", ".jpg", ".jpeg", ".png", ".webp", ".doc", ".docx", ".xls", ".xlsx"}
+
+
+@app.post("/api/projects/{project_id}/documents")
+async def upload_project_document(
+    project_id: int,
+    file: UploadFile = File(...),
+    doc_type: str = Form("Work Order"),
+    title: Optional[str] = Form(None),
+    uploaded_by: Optional[str] = Form("user"),
+    db: Session = Depends(get_db),
+):
+    proj = db.query(Project).filter(Project.id == project_id).first()
+    if not proj:
+        raise HTTPException(status_code=404, detail="Project not found")
+
+    orig_name = os.path.basename((file.filename or "").strip())
+    if not orig_name:
+        raise HTTPException(status_code=400, detail="Please select a valid document file.")
+
+    _, ext = os.path.splitext(orig_name.lower())
+    if ext not in ALLOWED_DOC_EXTENSIONS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unsupported file format '{ext or 'unknown'}'. Allowed: PDF, JPG, PNG, WEBP, DOC, DOCX, XLS, XLSX."
+        )
+
+    raw_bytes = await file.read()
+    if not raw_bytes:
+        raise HTTPException(status_code=400, detail="Uploaded file is empty.")
+    if len(raw_bytes) > MAX_DOCUMENT_BYTES:
+        raise HTTPException(status_code=400, detail="File size exceeds the 4 MB limit.")
+
+    clean_type = (doc_type or "Work Order").strip()[:100] or "Work Order"
+    clean_title = (title or "").strip()[:255] or f"{clean_type} - {orig_name}"
+    content_type = (file.content_type or "application/octet-stream").strip()[:120]
+
+    doc = ProjectDocument(
+        project_id=project_id,
+        doc_type=clean_type,
+        title=clean_title,
+        file_name=orig_name[:255],
+        content_type=content_type,
+        file_size=len(raw_bytes),
+        file_data=raw_bytes,
+        uploaded_by=(uploaded_by or "user").strip()[:100] or "user",
+    )
+    try:
+        db.add(doc)
+        db.commit()
+        db.refresh(doc)
+        res = doc.to_dict()
+        res["project_name"] = proj.project_name
+        res["district"] = proj.district
+        res["ulb"] = proj.ulb
+        return res
+    except Exception as exc:
+        db.rollback()
+        logger.error(f"Error saving project document: {exc}")
+        raise HTTPException(status_code=500, detail="Failed to store document in database.")
+
+
+@app.get("/api/documents")
+def list_project_wise_documents(
+    project_id: Optional[int] = None,
+    district: Optional[str] = None,
+    ulb: Optional[str] = None,
+    project_type_id: Optional[int] = None,
+    doc_status: Optional[str] = None,
+    search: Optional[str] = None,
+    db: Session = Depends(get_db),
+):
+    """Returns project-wise document list (metadata only, without binary blobs)."""
+    proj_query = db.query(Project)
+    if project_id:
+        proj_query = proj_query.filter(Project.id == project_id)
+    if district and district.strip() and district.lower() != "all":
+        proj_query = proj_query.filter(
+            or_(
+                Project.district.ilike(district.strip()),
+                Project.district == normalize_district_name(district.strip())
+            )
+        )
+    if ulb and ulb.strip() and ulb.lower() != "all":
+        proj_query = proj_query.filter(Project.ulb.ilike(f"%{ulb.strip()}%"))
+    if project_type_id:
+        proj_query = proj_query.filter(Project.project_type_id == project_type_id)
+
+    projects = proj_query.order_by(Project.sl_no.asc(), Project.id.asc()).all()
+    project_ids = [p.id for p in projects]
+
+    docs_by_project = {}
+    if project_ids:
+        doc_rows = db.query(
+            ProjectDocument.id,
+            ProjectDocument.project_id,
+            ProjectDocument.doc_type,
+            ProjectDocument.title,
+            ProjectDocument.file_name,
+            ProjectDocument.content_type,
+            ProjectDocument.file_size,
+            ProjectDocument.uploaded_by,
+            ProjectDocument.created_at,
+        ).filter(ProjectDocument.project_id.in_(project_ids))\
+         .order_by(ProjectDocument.created_at.desc(), ProjectDocument.id.desc()).all()
+
+        for row in doc_rows:
+            doc_dict = {
+                "id": row.id,
+                "project_id": row.project_id,
+                "doc_type": row.doc_type or "Work Order",
+                "title": row.title or row.file_name,
+                "file_name": row.file_name,
+                "content_type": row.content_type or "application/octet-stream",
+                "file_size": int(row.file_size or 0),
+                "uploaded_by": row.uploaded_by or "user",
+                "created_at": row.created_at.strftime("%Y-%m-%d %H:%M") if row.created_at else None,
+                "download_url": f"/api/documents/{row.id}/download",
+                "view_url": f"/api/documents/{row.id}/download?inline=1",
+            }
+            docs_by_project.setdefault(row.project_id, []).append(doc_dict)
+
+    search_term = (search or "").strip().lower()
+    status_filter = (doc_status or "ALL").strip().upper()
+
+    rows_out = []
+    with_work_order_count = 0
+    pending_work_order_count = 0
+    total_documents = 0
+
+    for idx, p in enumerate(projects, start=1):
+        p_docs = docs_by_project.get(p.id, [])
+        has_work_order = any("work order" in (d.get("doc_type") or "").lower() for d in p_docs)
+
+        if search_term:
+            hay = f"{p.project_name} {p.district} {p.ulb} " + " ".join(
+                f"{d['doc_type']} {d['title']} {d['file_name']}" for d in p_docs
+            )
+            if search_term not in hay.lower():
+                continue
+
+        if status_filter == "WITH_DOCS" and len(p_docs) == 0:
+            continue
+        if status_filter == "WITH_WORK_ORDER" and not has_work_order:
+            continue
+        if status_filter == "MISSING_WORK_ORDER" and has_work_order:
+            continue
+
+        if has_work_order:
+            with_work_order_count += 1
+        else:
+            pending_work_order_count += 1
+        total_documents += len(p_docs)
+
+        rows_out.append({
+            "sl_no": len(rows_out) + 1,
+            "project_id": p.id,
+            "project_name": p.project_name,
+            "district": p.district,
+            "ulb": p.ulb,
+            "project_type_id": p.project_type_id,
+            "project_type_name": p.project_type.name if p.project_type else "Unknown",
+            "current_status": p.current_status,
+            "progress_pct": float(p.progress_pct or 0.0),
+            "has_work_order": has_work_order,
+            "documents_count": len(p_docs),
+            "documents": p_docs,
+        })
+
+    return {
+        "summary": {
+            "total_projects": len(rows_out),
+            "projects_with_work_order": with_work_order_count,
+            "pending_work_order": pending_work_order_count,
+            "total_documents": total_documents,
+        },
+        "projects": rows_out,
+    }
+
+
+@app.get("/api/documents/{doc_id}/download")
+def download_project_document(doc_id: int, inline: bool = Query(False), db: Session = Depends(get_db)):
+    doc = db.query(ProjectDocument).filter(ProjectDocument.id == doc_id).first()
+    if not doc:
+        raise HTTPException(status_code=404, detail="Document not found")
+
+    safe_name = (doc.file_name or "document").replace('"', "").replace("\n", "").replace("\r", "")
+    disposition = "inline" if inline else "attachment"
+    return Response(
+        content=bytes(doc.file_data),
+        media_type=doc.content_type or "application/octet-stream",
+        headers={
+            "Content-Disposition": f'{disposition}; filename="{safe_name}"',
+            "Cache-Control": "private, max-age=300",
+        },
+    )
+
+
+@app.delete("/api/documents/{doc_id}")
+def delete_project_document(doc_id: int, db: Session = Depends(get_db)):
+    doc = db.query(ProjectDocument).filter(ProjectDocument.id == doc_id).first()
+    if not doc:
+        raise HTTPException(status_code=404, detail="Document not found")
+    name = doc.file_name
+    db.delete(doc)
+    db.commit()
+    return {"success": True, "message": f"Document '{name}' deleted successfully"}
 
 # ----------------- FINANCIAL PROGRESS & MONTHLY RECORDS -----------------
 
@@ -2106,16 +2497,31 @@ def control_tower_data(
             gauge_breakdown["not_started"] += 1
 
         # 7-step categorization
-        # Determine current step from completed substeps (dynamic, DB-driven)
+        # Determine current step from completed substeps (dynamic, DB-driven), ignoring omitted steps/substeps
+        p_cfg = parse_custom_weights_config(p.custom_weights_json or "")
+        p_omit_steps = set(p_cfg["omitted_steps"])
+        p_omit_subs = set(p_cfg["omitted_substeps"])
+
         if p.completed_substeps and step_counts:
             parsed_states = parse_substeps_state(p.completed_substeps)
             completed_subs_set = {code for code, state in parsed_states.items() if state == "COMPLETED"}
-            # Find which step the project is currently in by checking which steps have incomplete substeps
+            # Find which step the project is currently in by checking which active steps have incomplete active substeps
             current_step_code = None
-            own_steps = steps_by_type_id.get(p.project_type_id, [])
+            own_steps = [
+                s_obj for s_obj in steps_by_type_id.get(p.project_type_id, [])
+                if (s_obj.step_code or "").upper() not in p_omit_steps
+            ]
             for s_obj in own_steps:
-                s_subs = substeps_by_step_id.get(s_obj.id, [])
+                s_subs = [
+                    ss for ss in substeps_by_step_id.get(s_obj.id, [])
+                    if (ss.substep_code or "").upper() not in p_omit_subs
+                ]
                 if not s_subs:
+                    s_code_u = (s_obj.step_code or "").upper()
+                    if s_subs == [] and len(substeps_by_step_id.get(s_obj.id, [])) == 0:
+                        if parsed_states.get(f"STEP_{s_code_u}") != "COMPLETED" and parsed_states.get(s_code_u) != "COMPLETED":
+                            current_step_code = s_obj.step_code
+                            break
                     continue
                 if not all(ss.substep_code.upper() in completed_subs_set for ss in s_subs):
                     current_step_code = s_obj.step_code
@@ -2129,19 +2535,19 @@ def control_tower_data(
         if p.completed_substeps:
             parsed_states = parse_substeps_state(p.completed_substeps)
             for sid, sstate in parsed_states.items():
-                if sstate == "COMPLETED" and sid in substep_completion_counts:
+                if sid not in p_omit_subs and sstate == "COMPLETED" and sid in substep_completion_counts:
                     substep_completion_counts[sid] += 1
 
-        # Check if DPR is pending approval at EO or ILW level
-        if p.completed_substeps:
+        # Check if DPR is pending approval at EO or ILW level (ignoring omitted G / G2..G6)
+        if p.completed_substeps and "G" not in p_omit_steps:
             subs_map = parse_substeps_state(p.completed_substeps)
-            g2 = subs_map.get("G2")
-            g3 = subs_map.get("G3")
-            g5 = subs_map.get("G5")
-            g6 = subs_map.get("G6")
-            if g2 in ("COMPLETED", "IN_PROGRESS") and g3 != "COMPLETED":
+            g2 = subs_map.get("G2") if "G2" not in p_omit_subs else None
+            g3 = subs_map.get("G3") if "G3" not in p_omit_subs else "COMPLETED"
+            g5 = subs_map.get("G5") if "G5" not in p_omit_subs else None
+            g6 = subs_map.get("G6") if "G6" not in p_omit_subs else "COMPLETED"
+            if g2 in ("COMPLETED", "IN_PROGRESS") and g3 != "COMPLETED" and "G3" not in p_omit_subs:
                 dpr_pending_count += 1
-            elif (g3 == "COMPLETED" or g5 in ("COMPLETED", "IN_PROGRESS")) and g6 != "COMPLETED":
+            elif ("G3" not in p_omit_subs and subs_map.get("G3") == "COMPLETED" or g5 in ("COMPLETED", "IN_PROGRESS")) and g6 != "COMPLETED" and "G6" not in p_omit_subs:
                 dpr_pending_count += 1
 
         rem = (p.remarks or "").strip()
@@ -2425,13 +2831,15 @@ def control_tower_data(
         pd["is_delayed"] = bool("delay" in st_l or "block" in st_l or "not start" in st_l or "[issue" in rem_l)
         pd["delay_issue"] = p.remarks if pd["is_delayed"] else None
         subs_states = pd.get("substep_states") or {}
-        g2 = subs_states.get("G2")
-        g3 = subs_states.get("G3")
-        g5 = subs_states.get("G5")
-        g6 = subs_states.get("G6")
-        if g2 in ("COMPLETED", "IN_PROGRESS") and g3 != "COMPLETED":
+        p_omit_steps = set(pd.get("omitted_steps") or [])
+        p_omit_subs = set(pd.get("omitted_substeps") or [])
+        g2 = subs_states.get("G2") if "G2" not in p_omit_subs else None
+        g3 = subs_states.get("G3") if "G3" not in p_omit_subs else "COMPLETED"
+        g5 = subs_states.get("G5") if "G5" not in p_omit_subs else None
+        g6 = subs_states.get("G6") if "G6" not in p_omit_subs else "COMPLETED"
+        if "G" not in p_omit_steps and g2 in ("COMPLETED", "IN_PROGRESS") and g3 != "COMPLETED" and "G3" not in p_omit_subs:
             pd["dpr_pending_level"] = "Pending at Executive Officer (EO)"
-        elif (g3 == "COMPLETED" or g5 in ("COMPLETED", "IN_PROGRESS")) and g6 != "COMPLETED":
+        elif "G" not in p_omit_steps and (("G3" not in p_omit_subs and subs_states.get("G3") == "COMPLETED") or g5 in ("COMPLETED", "IN_PROGRESS")) and g6 != "COMPLETED" and "G6" not in p_omit_subs:
             pd["dpr_pending_level"] = "Pending at ILW"
         else:
             pd["dpr_pending_level"] = None

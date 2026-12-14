@@ -304,6 +304,10 @@ function switchTab(tabId) {
     if (typeof initFinancialProgressUpdateView === 'function') {
       initFinancialProgressUpdateView();
     }
+  } else if (tabId === 'documents') {
+    if (typeof initDocumentsView === 'function') {
+      initDocumentsView();
+    }
   }
 }
 
@@ -1046,9 +1050,30 @@ function filterStageModalProjects() {
 
 // Helper: Calculate a project's sub-steps status for a given stage
 function getProjectStageSubstepStatus(proj, stepObj) {
-  const substeps = stepObj.substeps || [];
+  const stepCode = String(stepObj.step_code || stepObj.id || '').toUpperCase();
+  const omitSteps = new Set((proj.omitted_steps || []).map(x => String(x).toUpperCase()));
+  const omitSubs = new Set((proj.omitted_substeps || []).map(x => String(x).toUpperCase()));
+  const effWeights = proj.effective_weights || {};
+
+  if (omitSteps.has(stepCode)) {
+    return {
+      isOmitted: true,
+      isCompleted: false,
+      isInProgress: false,
+      isYetToStart: false,
+      completedCount: 0,
+      totalCount: 0,
+      earnedWeight: 0,
+      completedSubsteps: [],
+      pendingSubsteps: []
+    };
+  }
+
+  const allSubsteps = stepObj.substeps || [];
+  const substeps = allSubsteps.filter(ss => !omitSubs.has(String(ss.substep_code || ss.id || '').toUpperCase()));
   if (substeps.length === 0) {
     return {
+      isOmitted: allSubsteps.length > 0,
       isCompleted: false,
       isInProgress: false,
       isYetToStart: true,
@@ -1081,13 +1106,14 @@ function getProjectStageSubstepStatus(proj, stepObj) {
   substeps.forEach(ss => {
     const code = String(ss.substep_code || ss.id || '').toUpperCase();
     const st = (pStates[code] || 'YET_TO_START').toUpperCase();
+    const effWt = effWeights[code] !== undefined ? parseFloat(effWeights[code]) : parseFloat(ss.weight || 0);
     if (st === 'COMPLETED') {
-      completedSubs.push({ ...ss, code, state: 'COMPLETED' });
-      earned += parseFloat(ss.weight || 0);
+      completedSubs.push({ ...ss, code, weight: effWt, state: 'COMPLETED' });
+      earned += effWt;
     } else if (st === 'IN_PROGRESS') {
-      pendingSubs.push({ ...ss, code, state: 'IN_PROGRESS' });
+      pendingSubs.push({ ...ss, code, weight: effWt, state: 'IN_PROGRESS' });
     } else {
-      pendingSubs.push({ ...ss, code, state: 'YET_TO_START' });
+      pendingSubs.push({ ...ss, code, weight: effWt, state: 'YET_TO_START' });
     }
   });
 
@@ -1096,6 +1122,7 @@ function getProjectStageSubstepStatus(proj, stepObj) {
   const isYetToStart = !isCompleted && !isInProgress;
 
   return {
+    isOmitted: false,
     isCompleted,
     isInProgress,
     isYetToStart,
@@ -1107,17 +1134,23 @@ function getProjectStageSubstepStatus(proj, stepObj) {
   };
 }
 
-// Helper: Determine whether the project is ACTIVE, COMPLETED, or YET_TO_REACH for this step
+// Helper: Determine whether the project is ACTIVE, COMPLETED, OMITTED, or YET_TO_REACH for this step
 function classifyProjectForStage(proj, targetStep, stepsList) {
   const targetIdx = stepsList.findIndex(s => (s.step_code || s.id) === (targetStep.step_code || targetStep.id));
   const priorSteps = stepsList.slice(0, targetIdx);
   const targetStatus = getProjectStageSubstepStatus(proj, targetStep);
 
+  if (targetStatus.isOmitted) {
+    return { classification: 'OMITTED', status: targetStatus };
+  }
   if (targetStatus.isCompleted) {
     return { classification: 'COMPLETED', status: targetStatus };
   }
 
-  const completedAllPrior = priorSteps.every(ps => getProjectStageSubstepStatus(proj, ps).isCompleted);
+  const completedAllPrior = priorSteps.every(ps => {
+    const psSt = getProjectStageSubstepStatus(proj, ps);
+    return psSt.isOmitted || psSt.isCompleted;
+  });
   if (completedAllPrior) {
     return { classification: 'ACTIVE', status: targetStatus };
   }
@@ -1306,7 +1339,9 @@ function renderStageProjectsBody() {
       const classification = item.classification;
 
       let stageBadgeHtml = '';
-      if (classification === 'COMPLETED') {
+      if (classification === 'OMITTED') {
+        stageBadgeHtml = `<span class="badge-stage-not-started" style="background:#f1f5f9;color:#64748b;">⊘ Omitted (N/A)</span>`;
+      } else if (classification === 'COMPLETED') {
         stageBadgeHtml = `<span class="badge-stage-completed">✓ Stage Completed</span>`;
       } else if (classification === 'ACTIVE') {
         stageBadgeHtml = `<span class="badge-stage-active">⏳ Active (${status.completedCount}/${status.totalCount} Sub-steps Done)</span>`;
@@ -1314,15 +1349,24 @@ function renderStageProjectsBody() {
         stageBadgeHtml = `<span class="badge-stage-not-started">⚪ Yet to Reach</span>`;
       }
 
-      // Sub-steps table rows
+      // Sub-steps table rows (showing Omitted / redistributed weights cleanly)
+      const omitStepsSet = new Set((p.omitted_steps || []).map(x => String(x).toUpperCase()));
+      const omitSubsSet = new Set((p.omitted_substeps || []).map(x => String(x).toUpperCase()));
+      const pEffW = p.effective_weights || {};
+      const stepCodeU = String(targetStep.step_code || targetStep.id || '').toUpperCase();
+
       const rowsHtml = substepsList.map(ss => {
         const code = String(ss.substep_code || ss.id || '').toUpperCase();
+        const isOm = omitStepsSet.has(stepCodeU) || omitSubsSet.has(code);
+        const effWt = isOm ? 0 : (pEffW[code] !== undefined ? parseFloat(pEffW[code]) : parseFloat(ss.weight || 0));
         const pStates = p.substep_states || {};
         const st = (pStates[code] || 'YET_TO_START').toUpperCase();
 
         let badge = '';
-        if (st === 'COMPLETED') {
-          badge = `<span class="ss-badge-completed"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg> Completed (+${parseFloat(ss.weight).toFixed(1)}%)</span>`;
+        if (isOm) {
+          badge = `<span class="ss-badge-pending" style="background:#f1f5f9;color:#64748b;border-color:#cbd5e1;">⊘ Omitted (N/A)</span>`;
+        } else if (st === 'COMPLETED') {
+          badge = `<span class="ss-badge-completed"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg> Completed (+${effWt.toFixed(1)}%)</span>`;
         } else if (st === 'IN_PROGRESS') {
           badge = `<span class="ss-badge-in-progress"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg> Pending (In-Progress)</span>`;
         } else {
@@ -1330,10 +1374,10 @@ function renderStageProjectsBody() {
         }
 
         return `
-                <tr>
+                <tr style="${isOm ? 'opacity:0.6;' : ''}">
                   <td style="font-weight: 700; color: #0f172a;">${escapeHtml(code)}</td>
-                  <td>${escapeHtml(ss.name || ss.substep_name || '')}</td>
-                  <td style="text-align: right; font-weight: 600; color: #475569;">${parseFloat(ss.weight || 0).toFixed(1)}%</td>
+                  <td style="${isOm ? 'text-decoration:line-through; color:#94a3b8;' : ''}">${escapeHtml(ss.name || ss.substep_name || '')}</td>
+                  <td style="text-align: right; font-weight: 600; color: #475569;">${effWt.toFixed(2).replace(/\.00$/, '.0')}%</td>
                   <td style="text-align: center;">${badge}</td>
                 </tr>
               `;
@@ -1626,7 +1670,7 @@ function renderExpandedTableModalStructure() {
   const timelines = [...new Set(expandedProjectsCache.map(p => p.timeline).filter(t => t && t !== 'N/A'))].sort();
 
   const default9Steps = [
-    { step_no: 1, step_code: 'STEP_1', name: 'Work Order & Initial Site Assessment' },
+    { step_no: 1, step_code: 'STEP_1', name: 'Initial Site Assessment & Site Visit' },
     { step_no: 2, step_code: 'STEP_2', name: 'Survey, Investigation & Site Analysis' },
     { step_no: 3, step_code: 'STEP_3', name: 'Conceptual Planning & Budget Estimation' },
     { step_no: 4, step_code: 'STEP_4', name: 'Architectural Planning, Final Drawings & 3D Modelling' },
@@ -1786,7 +1830,7 @@ function filterExpandedTable() {
   const phaseVal = document.getElementById('expFilterPhase') ? document.getElementById('expFilterPhase').value : 'ALL';
 
   const default9Steps = [
-    { step_no: 1, step_code: 'STEP_1', name: 'Work Order & Initial Site Assessment' },
+    { step_no: 1, step_code: 'STEP_1', name: 'Initial Site Assessment & Site Visit' },
     { step_no: 2, step_code: 'STEP_2', name: 'Survey, Investigation & Site Analysis' },
     { step_no: 3, step_code: 'STEP_3', name: 'Conceptual Planning & Budget Estimation' },
     { step_no: 4, step_code: 'STEP_4', name: 'Architectural Planning, Final Drawings & 3D Modelling' },
@@ -3108,13 +3152,16 @@ const KPI_MODAL_CONFIGS = {
     icon: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#2563eb" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>',
     filter: (p) => {
       if (p.dpr_pending_level) return true;
+      const omitSteps = new Set((p.omitted_steps || []).map(x => String(x).toUpperCase()));
+      const omitSubs = new Set((p.omitted_substeps || []).map(x => String(x).toUpperCase()));
+      if (omitSteps.has('G')) return false;
       const s = p.substep_states || {};
-      const g2 = (s.G2 || '').toUpperCase();
-      const g3 = (s.G3 || '').toUpperCase();
-      const g5 = (s.G5 || '').toUpperCase();
-      const g6 = (s.G6 || '').toUpperCase();
-      if ((g2 === 'COMPLETED' || g2 === 'IN_PROGRESS') && g3 !== 'COMPLETED') return true;
-      if ((g3 === 'COMPLETED' || g5 === 'COMPLETED' || g5 === 'IN_PROGRESS') && g6 !== 'COMPLETED') return true;
+      const g2 = omitSubs.has('G2') ? '' : (s.G2 || '').toUpperCase();
+      const g3 = omitSubs.has('G3') ? 'COMPLETED' : (s.G3 || '').toUpperCase();
+      const g5 = omitSubs.has('G5') ? '' : (s.G5 || '').toUpperCase();
+      const g6 = omitSubs.has('G6') ? 'COMPLETED' : (s.G6 || '').toUpperCase();
+      if ((g2 === 'COMPLETED' || g2 === 'IN_PROGRESS') && g3 !== 'COMPLETED' && !omitSubs.has('G3')) return true;
+      if (((!omitSubs.has('G3') && g3 === 'COMPLETED') || g5 === 'COMPLETED' || g5 === 'IN_PROGRESS') && g6 !== 'COMPLETED' && !omitSubs.has('G6')) return true;
       return false;
     },
     headers: ['SL', 'Project Name', 'District', 'ULB', 'Pending Approval Level', 'Current Status', 'Estimated DPR Cost (₹)', 'Remarks'],

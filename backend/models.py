@@ -1,6 +1,6 @@
 from datetime import datetime
 import json
-from sqlalchemy import Column, Integer, String, Text, DateTime, Float, ForeignKey, Index
+from sqlalchemy import Column, Integer, String, Text, DateTime, Float, ForeignKey, Index, LargeBinary
 from sqlalchemy.orm import relationship
 from backend.database import Base
 
@@ -24,6 +24,42 @@ def parse_substeps_state(raw_str: str) -> dict:
             pass
     # Legacy comma-separated fallback
     return {c.strip().upper(): "COMPLETED" for c in s.split(",") if c and c.strip()}
+
+
+def parse_custom_weights_config(raw_str: str) -> dict:
+    """
+    Parses per-project step/sub-step omission & redistributed weight config JSON.
+    Returns dict with keys: omitted_steps (list), omitted_substeps (list),
+    effective_weights (dict code->float), effective_step_weights (dict step_code->float).
+    """
+    default = {
+        "omitted_steps": [],
+        "omitted_substeps": [],
+        "effective_weights": {},
+        "effective_step_weights": {},
+    }
+    if not raw_str or not str(raw_str).strip():
+        return default
+    try:
+        parsed = json.loads(str(raw_str).strip())
+        if isinstance(parsed, dict):
+            return {
+                "omitted_steps": [str(x).strip().upper() for x in (parsed.get("omitted_steps") or []) if str(x).strip()],
+                "omitted_substeps": [str(x).strip().upper() for x in (parsed.get("omitted_substeps") or []) if str(x).strip()],
+                "effective_weights": {
+                    str(k).strip().upper(): float(v)
+                    for k, v in (parsed.get("effective_weights") or {}).items()
+                    if str(k).strip()
+                },
+                "effective_step_weights": {
+                    str(k).strip().upper(): float(v)
+                    for k, v in (parsed.get("effective_step_weights") or {}).items()
+                    if str(k).strip()
+                },
+            }
+    except Exception:
+        pass
+    return default
 
 class User(Base):
     __tablename__ = "users"
@@ -127,6 +163,7 @@ class Project(Base):
 
     # 7-Step & Sub-step Lifecycle Tracking with 3-state statuses (YET_TO_START, IN_PROGRESS, COMPLETED)
     completed_substeps = Column(Text, default="")        # JSON string e.g. {"A1": "COMPLETED", "A2": "IN_PROGRESS"}
+    custom_weights_json = Column(Text, default="")       # JSON string storing omitted steps/substeps & redistributed weights
     progress_pct = Column(Float, default=0.0)            # 0.0% to 100.0% calculated from completed sub-steps
 
     created_at = Column(DateTime, default=datetime.utcnow)
@@ -134,6 +171,7 @@ class Project(Base):
 
     project_type = relationship("ProjectType", back_populates="projects", lazy="joined")
     financial_records = relationship("ProjectFinancialRecord", back_populates="project", cascade="all, delete-orphan", order_by="ProjectFinancialRecord.month_year.asc()", lazy="selectin")
+    documents = relationship("ProjectDocument", back_populates="project", cascade="all, delete-orphan")
 
     def to_dict(self):
         # Determine status category and progress weightage from project type status mapping if available
@@ -182,6 +220,7 @@ class Project(Base):
 
         raw_subs = self.completed_substeps or ""
         substep_states = parse_substeps_state(raw_subs)
+        custom_cfg = parse_custom_weights_config(self.custom_weights_json or "")
 
         # Check if last stage (Invoice & Billing / Step I / I1 & I2) is marked IN_PROGRESS or COMPLETED
         invoice_billing_active = False
@@ -211,6 +250,11 @@ class Project(Base):
             "progress_pct": float(self.progress_pct if self.progress_pct is not None else (weightage if weightage is not None else 0.0)),
             "completed_substeps": raw_subs,
             "substep_states": substep_states,
+            "custom_weights_json": self.custom_weights_json or "",
+            "omitted_steps": custom_cfg["omitted_steps"],
+            "omitted_substeps": custom_cfg["omitted_substeps"],
+            "effective_weights": custom_cfg["effective_weights"],
+            "effective_step_weights": custom_cfg["effective_step_weights"],
             "invoice_billing_active": invoice_billing_active,
             "timeline": self.timeline or "N/A",
             "remarks": self.remarks or "",
@@ -260,6 +304,38 @@ class ProjectFinancialRecord(Base):
             "received_from_ulb": float(self.received_from_ulb or 0.0),
             "balance": round(claimed - float(self.received_from_ulb or 0.0), 2) if claimed > 0 else round(b_cost - float(self.received_from_ulb or 0.0), 2),
             "remarks": self.remarks or ""
+        }
+
+
+class ProjectDocument(Base):
+    __tablename__ = "project_documents"
+
+    id = Column(Integer, primary_key=True, index=True)
+    project_id = Column(Integer, ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True)
+    doc_type = Column(String(100), nullable=False, default="Work Order")
+    title = Column(String(255), nullable=False)
+    file_name = Column(String(255), nullable=False)
+    content_type = Column(String(120), nullable=False, default="application/octet-stream")
+    file_size = Column(Integer, nullable=False, default=0)
+    file_data = Column(LargeBinary, nullable=False)
+    uploaded_by = Column(String(100), nullable=True, default="user")
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    project = relationship("Project", back_populates="documents")
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "project_id": self.project_id,
+            "doc_type": self.doc_type or "Work Order",
+            "title": self.title or self.file_name,
+            "file_name": self.file_name,
+            "content_type": self.content_type or "application/octet-stream",
+            "file_size": int(self.file_size or 0),
+            "uploaded_by": self.uploaded_by or "user",
+            "created_at": self.created_at.strftime("%Y-%m-%d %H:%M") if self.created_at else None,
+            "download_url": f"/api/documents/{self.id}/download",
+            "view_url": f"/api/documents/{self.id}/download?inline=1",
         }
 
 class LifecycleStep(Base):

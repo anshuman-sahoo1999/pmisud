@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="/static/vendor/leaflet.css?v=2.0" />
 
   <!-- Custom Application Stylesheet -->
-  <link rel="stylesheet" href="/static/css/style.css?v=3.1.0" />
+  <link rel="stylesheet" href="/static/css/style.css?v=3.2.0" />
 
   <!-- Embedded Control Tower Theme Styles (Instant, Zero-Cache-Delay) -->
   <style>
@@ -3206,6 +3206,19 @@
           </div>
         </li>
 
+        <!-- Tab 3B: Documents / Reports (For USER) -->
+        <li class="nav-item" id="navItemDocuments">
+          <a class="nav-link" data-tab-target="documents" onclick="switchTab('documents')">
+            <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <polyline points="14 2 14 8 20 8"/>
+              <line x1="16" y1="13" x2="8" y2="13"/>
+              <line x1="16" y1="17" x2="8" y2="17"/>
+            </svg>
+            Documents / Reports
+          </a>
+        </li>
+
         <!-- Tab 4: Logout -->
         <li class="nav-item">
           <a class="nav-link" onclick="logout()" style="color: #ef4444;">
@@ -3264,6 +3277,16 @@
             <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
           </svg>
           Work Timeline Update
+        </a>
+        <a class="mobile-nav-link" data-tab-target="documents" id="mobileDrawerDocumentsLink"
+          onclick="switchTab('documents'); closeMobileDrawer();">
+          <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <line x1="16" y1="13" x2="8" y2="13"/>
+            <line x1="16" y1="17" x2="8" y2="17"/>
+          </svg>
+          Documents / Reports
         </a>
         <a class="mobile-nav-link" id="mobileDrawerReportsLink"
           onclick="openExpandedTableModal(); closeMobileDrawer();">
@@ -3414,6 +3437,12 @@
             <a class="admin-sidebar-link" data-nav="workplan_update" onclick="switchTab('workplan_update')">
               <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
               <span>Work Timeline Update</span>
+            </a>
+          </li>
+          <li>
+            <a class="admin-sidebar-link" data-nav="documents" onclick="switchTab('documents')">
+              <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+              <span>Documents / Reports</span>
             </a>
           </li>
           <li>
@@ -4451,7 +4480,29 @@
                 </div>
               </div>
 
-              <!-- 7-Step & 18-Sub-step Interactive Lifecycle Checklist -->
+              <!-- Manual Work Order Document Upload (Required before Lifecycle Steps) -->
+              <div class="workorder-upload-card" id="createWorkOrderCard">
+                <div class="workorder-upload-header">
+                  <div class="workorder-upload-title">
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#0b4ea2" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M12 18v-6"/><polyline points="9 15 12 12 15 15"/></svg>
+                    <span>Work Order Document Upload <span class="required-star">*</span></span>
+                  </div>
+                  <span style="font-size: 11px; color: #475569;">Stored securely &amp; listed under Documents / Reports</span>
+                </div>
+                <div class="workorder-upload-controls">
+                  <label for="createProjectWorkOrderFile" class="btn-wo-upload">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                    Upload Work Order *
+                  </label>
+                  <input type="file" id="createProjectWorkOrderFile" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx" onchange="handleWorkOrderFileChange(this)" style="display: none;" />
+                  <div id="createWorkOrderPreview" style="font-size: 12px;">
+                    <span style="color:#64748b;">No Work Order file selected yet (PDF, JPG, PNG, DOC, DOCX — Max 4 MB).</span>
+                  </div>
+                  <button type="button" id="btnClearWorkOrder" class="btn-secondary" onclick="clearCreateWorkOrderFile()" style="display:none; padding: 4px 10px; font-size: 11.5px;">Remove</button>
+                </div>
+              </div>
+
+              <!-- Project Interactive Lifecycle Checklist (All Category Steps & Sub-steps with Omit + Equal Redistribution) -->
               <div class="lifecycle-form-checklist-card">
                 <div class="checklist-header-strip">
                   <div class="chk-header-title">
@@ -4468,10 +4519,11 @@
                   <div class="progress-bar-fill-bar" id="createProjectProgressBar" style="width: 0%;"></div>
                 </div>
                 <div style="font-size: 11px; color: #64748b; margin-top: 4px; margin-bottom: 12px;">
-                  Check off the sub-steps completed so far. Overall physical progress calculates dynamically from step weightages.
+                  Check off completed sub-steps, or click <strong>Omit</strong> on any non-applicable step/sub-step (its % weightage automatically splits equally across remaining active items).
                 </div>
 
                 <input type="hidden" id="createProjectCompletedSubsteps" value="" />
+                <input type="hidden" id="createProjectCustomWeights" value="" />
                 <div class="substeps-accordion-container" id="createProjectSubstepsContainer">
                   <!-- Populated dynamically via JS -->
                 </div>
@@ -4797,6 +4849,108 @@
             <!-- Grouped Steps & Sub-steps Accordion Container -->
             <div id="typeSubstepsGroupingContainer" style="padding: 16px 18px;">
               <!-- Dynamically populated grouped steps and sub-step tables -->
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================================================================
+             TAB PANE 9: DOCUMENTS / REPORTS REPOSITORY (Admin & User Panels)
+             ================================================================== -->
+        <div id="tabPane_documents" class="tab-pane">
+          <div class="content-card">
+            <div class="card-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+              <div class="card-title-group">
+                <span class="card-title">Project Documents &amp; Reports Repository</span>
+                <span style="font-size: 12px; color: #64748b; margin-left: 8px;">Project-wise Work Orders &amp; uploaded files</span>
+              </div>
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <button type="button" class="btn-secondary" onclick="openExpandedTableModal()" style="font-size: 12px; height: 32px; padding: 0 12px;">
+                  Master Project Register (Reports)
+                </button>
+                <button type="button" class="btn-primary" onclick="loadDocumentsView()" style="font-size: 12px; height: 32px; padding: 0 12px;">
+                  Refresh
+                </button>
+              </div>
+            </div>
+
+            <div style="padding: 16px 18px;">
+              <!-- Summary KPI Strip -->
+              <div class="docs-kpi-strip">
+                <div class="docs-kpi-card">
+                  <div class="docs-kpi-label">Total Projects Listed</div>
+                  <div class="docs-kpi-val" id="docKpiTotalProjects">0</div>
+                </div>
+                <div class="docs-kpi-card">
+                  <div class="docs-kpi-label">Work Orders Uploaded</div>
+                  <div class="docs-kpi-val" id="docKpiWithWorkOrder" style="color: #059669;">0</div>
+                </div>
+                <div class="docs-kpi-card">
+                  <div class="docs-kpi-label">Work Order Pending</div>
+                  <div class="docs-kpi-val" id="docKpiPendingWorkOrder" style="color: #b45309;">0</div>
+                </div>
+                <div class="docs-kpi-card">
+                  <div class="docs-kpi-label">Total Stored Files</div>
+                  <div class="docs-kpi-val" id="docKpiTotalDocs" style="color: #1d4ed8;">0</div>
+                </div>
+              </div>
+
+              <!-- Filter Bar -->
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; background: #f8fafc; padding: 12px; border: 1px solid #e2e8f0; border-radius: 8px; margin-bottom: 14px; align-items: end;">
+                <div>
+                  <label style="font-size: 11px; font-weight: 700; color: #475569; display:block; margin-bottom:3px;">District</label>
+                  <select id="docFilterDistrict" onchange="onDocDistrictChange()" style="width:100%; padding:7px 9px; border:1px solid #cbd5e1; border-radius:6px; font-size:12.5px;">
+                    <option value="ALL">All Districts</option>
+                  </select>
+                </div>
+                <div>
+                  <label style="font-size: 11px; font-weight: 700; color: #475569; display:block; margin-bottom:3px;">ULB</label>
+                  <select id="docFilterUlb" onchange="loadDocumentsView()" style="width:100%; padding:7px 9px; border:1px solid #cbd5e1; border-radius:6px; font-size:12.5px;">
+                    <option value="ALL">All ULBs</option>
+                  </select>
+                </div>
+                <div>
+                  <label style="font-size: 11px; font-weight: 700; color: #475569; display:block; margin-bottom:3px;">Project Type</label>
+                  <select id="docFilterType" onchange="loadDocumentsView()" style="width:100%; padding:7px 9px; border:1px solid #cbd5e1; border-radius:6px; font-size:12.5px;">
+                    <option value="ALL">All Project Types</option>
+                  </select>
+                </div>
+                <div>
+                  <label style="font-size: 11px; font-weight: 700; color: #475569; display:block; margin-bottom:3px;">Document Status</label>
+                  <select id="docFilterStatus" onchange="loadDocumentsView()" style="width:100%; padding:7px 9px; border:1px solid #cbd5e1; border-radius:6px; font-size:12.5px;">
+                    <option value="ALL">All Projects</option>
+                    <option value="WITH_WORK_ORDER">Work Order Uploaded</option>
+                    <option value="MISSING_WORK_ORDER">Work Order Pending</option>
+                    <option value="WITH_DOCS">Has Any Document</option>
+                  </select>
+                </div>
+                <div>
+                  <label style="font-size: 11px; font-weight: 700; color: #475569; display:block; margin-bottom:3px;">Search</label>
+                  <input type="text" id="docFilterSearch" oninput="loadDocumentsView()" placeholder="Project or file name..." style="width:100%; padding:7px 9px; border:1px solid #cbd5e1; border-radius:6px; font-size:12.5px; box-sizing:border-box;" />
+                </div>
+                <div>
+                  <button type="button" class="btn-secondary" onclick="resetDocumentsFilters()" style="width:100%; height:33px; font-size:12px;">Reset Filters</button>
+                </div>
+              </div>
+
+              <!-- Project-wise Documents Table -->
+              <div class="table-responsive-wrapper" style="max-height: 62vh; overflow: auto;">
+                <table class="pmis-table">
+                  <thead>
+                    <tr>
+                      <th style="width: 50px; text-align:center;">SL</th>
+                      <th style="min-width: 210px;">Project Name &amp; Work Order</th>
+                      <th style="min-width: 150px;">District / ULB</th>
+                      <th style="min-width: 130px;">Category</th>
+                      <th style="width: 70px; text-align:center;">Files</th>
+                      <th style="min-width: 340px;">Uploaded Documents</th>
+                      <th style="width: 100px; text-align:center;">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="documentsTableBody">
+                    <tr><td colspan="7" style="text-align:center; padding: 28px; color: #64748b;">Open Documents / Reports to view project documents.</td></tr>
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
         </div>
@@ -5142,6 +5296,7 @@
             </div>
 
             <input type="hidden" id="editProjectCompletedSubsteps" value="" />
+            <input type="hidden" id="editProjectCustomWeights" value="" />
             <div class="substeps-accordion-container" id="editProjectSubstepsContainer">
               <!-- Populated dynamically via JS -->
             </div>
@@ -5387,13 +5542,55 @@
 
   <!-- Application Logic Modules -->
   <script src="/static/vendor/chart.umd.min.js"></script>
-  <script src="/static/js/dashboard_charts.js?v=3.1.0"></script>
-  <script src="/static/js/app.js?v=3.1.0"></script>
-  <script src="/static/js/map.js?v=3.1.0"></script>
-  <script src="/static/js/project_management.js?v=3.1.0"></script>
-  <script src="/static/js/master_management.js?v=3.1.0"></script>
-  <script src="/static/js/export.js?v=3.1.0"></script>
-  <script src="/static/js/workplan.js?v=3.1.0"></script>
+  <script src="/static/js/dashboard_charts.js?v=3.2.0"></script>
+  <script src="/static/js/app.js?v=3.2.0"></script>
+  <script src="/static/js/map.js?v=3.2.0"></script>
+  <script src="/static/js/project_management.js?v=3.2.0"></script>
+  <script src="/static/js/master_management.js?v=3.2.0"></script>
+  <script src="/static/js/export.js?v=3.2.0"></script>
+  <script src="/static/js/workplan.js?v=3.2.0"></script>
+  <script src="/static/js/documents.js?v=3.2.0"></script>
+
+  <!-- Modal: Upload Project Document -->
+  <div class="modal-overlay" id="uploadProjectDocModal" style="z-index: 10060;">
+    <div class="modal-card" style="max-width: 520px; width: 92vw;">
+      <div class="modal-header">
+        <h3 class="modal-title">Upload Project Document</h3>
+        <button type="button" class="btn-modal-close" onclick="closeModal('uploadProjectDocModal')">&times;</button>
+      </div>
+      <form onsubmit="handleUploadProjectDocSubmit(event); return false;">
+        <div class="modal-body" style="padding: 18px;">
+          <input type="hidden" id="uploadDocProjectId" value="" />
+          <div style="margin-bottom: 12px; font-size: 13px; color: #334155;">
+            Project: <strong id="uploadDocProjectName" style="color: #0b1f3a;"></strong>
+          </div>
+          <div class="form-field-group" style="margin-bottom: 12px;">
+            <label for="uploadDocTypeSelect">Document Type</label>
+            <select id="uploadDocTypeSelect" style="width:100%; padding:8px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:13px;">
+              <option value="Work Order">Work Order</option>
+              <option value="DPR Report">DPR Report</option>
+              <option value="Approval / Clearance">Approval / Clearance</option>
+              <option value="Drawing / Design">Drawing / Design</option>
+              <option value="Invoice / Bill">Invoice / Bill</option>
+              <option value="Other Document">Other Document</option>
+            </select>
+          </div>
+          <div class="form-field-group" style="margin-bottom: 12px;">
+            <label for="uploadDocTitleInput">Document Title / Reference (Optional)</label>
+            <input type="text" id="uploadDocTitleInput" placeholder="e.g. Official Work Order No. 124" style="width:100%; padding:8px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:13px; box-sizing:border-box;" />
+          </div>
+          <div class="form-field-group">
+            <label for="uploadDocFileInput">Select File (PDF, JPG, PNG, DOC/DOCX, XLS/XLSX &bull; Max 4 MB) <span class="required-star">*</span></label>
+            <input type="file" id="uploadDocFileInput" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx" required style="width:100%; padding:8px; border:1px dashed #3b82f6; border-radius:6px; background:#f8fafc; font-size:12.5px; box-sizing:border-box;" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" onclick="closeModal('uploadProjectDocModal')">Cancel</button>
+          <button type="submit" class="btn-primary" id="btnSubmitUploadDoc">Upload Document</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
 
   <!-- Modal: Add Sub-step (Choose Project Type -> Choose Step -> Create Sub-step) -->

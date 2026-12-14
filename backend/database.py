@@ -238,6 +238,8 @@ def ensure_schema_compatibility(target_engine):
                         conn.execute(text("ALTER TABLE projects ALTER COLUMN completed_substeps TYPE TEXT"))
                     except Exception:
                         pass
+                if "custom_weights_json" not in cols:
+                    conn.execute(text("ALTER TABLE projects ADD COLUMN custom_weights_json TEXT DEFAULT ''"))
                 if "progress_pct" not in cols:
                     conn.execute(text("ALTER TABLE projects ADD COLUMN progress_pct FLOAT DEFAULT 0.0"))
                 if "submitted_dpr_cost" not in cols:
@@ -252,7 +254,7 @@ def ensure_schema_compatibility(target_engine):
                     conn.execute(text("ALTER TABLE projects ADD COLUMN approved_billing_cost FLOAT DEFAULT 0.0"))
                 conn.commit()
 
-        if "work_timeline_records" not in table_names:
+        if "work_timeline_records" not in table_names or "project_documents" not in table_names:
             Base.metadata.create_all(bind=target_engine)
     except Exception as e:
         logger.warning(f"Schema compatibility update note: {e}")
