@@ -960,7 +960,7 @@ function openStageProjectsModal(stepIdentifier) {
   const promises = [];
   if (!lifecycle7StepsCache || lifecycle7StepsCache.length === 0) {
     promises.push(
-      fetch('/api/control-tower/dashboard')
+      fetch('/api/dashboard/control-tower')
         .then(res => res.json())
         .then(d => {
           if (d.lifecycle_7steps) lifecycle7StepsCache = d.lifecycle_7steps;
@@ -1596,7 +1596,7 @@ function openExpandedTableModal() {
   openModal('expandedTableModal');
 
   const fetchSteps = (!lifecycle7StepsCache || lifecycle7StepsCache.length === 0)
-    ? fetch('/api/control-tower/dashboard').then(res => res.json()).then(d => {
+    ? fetch('/api/dashboard/control-tower').then(res => res.json()).then(d => {
       if (d && d.lifecycle_7steps) lifecycle7StepsCache = d.lifecycle_7steps;
     }).catch(err => console.error(err))
     : Promise.resolve();

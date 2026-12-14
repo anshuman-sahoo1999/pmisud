@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="/static/vendor/leaflet.css?v=2.0" />
 
   <!-- Custom Application Stylesheet -->
-  <link rel="stylesheet" href="/static/css/style.css?v=2.9.4" />
+  <link rel="stylesheet" href="/static/css/style.css?v=3.1.0" />
 
   <!-- Embedded Control Tower Theme Styles (Instant, Zero-Cache-Delay) -->
   <style>
@@ -419,7 +419,7 @@
     /* 2. Top 5 KPI Cards Strip */
     .kpi-strip-5cards {
       display: grid !important;
-      grid-template-columns: repeat(5, 1fr) !important;
+      grid-template-columns: repeat(4, 1fr) !important;
       gap: 10px !important;
       margin-bottom: 10px !important;
     }
@@ -432,6 +432,100 @@
       box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
       cursor: pointer;
       position: relative;
+    }
+
+    /* Total Projects modal: Active / Blocked header toggle buttons */
+    .kpi-status-toggle { display: inline-flex; align-items: center; gap: 8px; }
+    .kpi-status-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      height: 30px; padding: 0 12px; border-radius: 16px;
+      font-size: 12px; font-weight: 700; cursor: pointer;
+      background: #ffffff; border: 1.5px solid var(--sc); color: var(--sc);
+      transition: all 0.15s ease; outline: none;
+    }
+    .kpi-status-active { --sc: #16a34a; }
+    .kpi-status-blocked { --sc: #dc2626; }
+    .kpi-status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--sc); }
+    .kpi-status-count {
+      min-width: 20px; padding: 0 6px; border-radius: 10px; text-align: center;
+      font-size: 11px; line-height: 18px; background: rgba(0,0,0,0.06);
+    }
+    .kpi-status-btn:hover { background: rgba(0,0,0,0.03); }
+    .kpi-status-btn.is-on { background: var(--sc); color: #ffffff; }
+    .kpi-status-btn.is-on .kpi-status-dot { background: #ffffff; }
+    .kpi-status-btn.is-on .kpi-status-count { background: rgba(255,255,255,0.25); }
+    [data-theme="dark"] .kpi-status-btn { background: #1e293b; }
+    [data-theme="dark"] .kpi-status-btn.is-on { background: var(--sc); }
+
+    /* ===== Project Type Master page ===== */
+    .ptm-wrap { max-width: 880px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    .ptm-hero {
+      display: flex; align-items: center; gap: 14px;
+      background: linear-gradient(135deg, #0b4ea2 0%, #2563eb 100%);
+      color: #ffffff; border-radius: 12px; padding: 16px 20px;
+      box-shadow: 0 4px 14px rgba(11, 78, 162, 0.18);
+    }
+    .ptm-hero-icon {
+      width: 44px; height: 44px; border-radius: 10px; flex-shrink: 0;
+      background: rgba(255, 255, 255, 0.18); display: flex; align-items: center; justify-content: center;
+    }
+    .ptm-hero-text { flex: 1; min-width: 0; }
+    .ptm-hero-text h2 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -0.2px; color: #ffffff; }
+    .ptm-hero-text p { margin: 3px 0 0; font-size: 12.5px; opacity: 0.85; color: #ffffff; }
+    .ptm-count-pill {
+      background: rgba(255, 255, 255, 0.2); border: 1px solid rgba(255, 255, 255, 0.35);
+      padding: 5px 13px; border-radius: 20px; font-size: 12px; font-weight: 700; white-space: nowrap;
+    }
+    .ptm-create {
+      display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap;
+      background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px 18px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+    }
+    .ptm-create-field { flex: 1 1 260px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .ptm-create-field label { font-size: 12px; font-weight: 700; color: #334155; }
+    .ptm-create-field input {
+      height: 40px; width: 100%; box-sizing: border-box; padding: 0 12px; font-size: 13.5px;
+      border: 1px solid #cbd5e1; border-radius: 8px; background: #ffffff; color: #0f172a;
+    }
+    .ptm-create-field input:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15); }
+    .ptm-add-btn { height: 40px; padding: 0 20px; white-space: nowrap; border-radius: 8px; font-weight: 700; }
+    .ptm-table-card {
+      background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+    }
+    .ptm-table-head {
+      padding: 13px 18px; font-size: 14px; font-weight: 800; color: #0f172a;
+      border-bottom: 1px solid #e2e8f0; background: #f8fafc;
+    }
+    .ptm-table { width: 100%; border-collapse: collapse; }
+    .ptm-table th {
+      text-align: left; padding: 10px 18px; font-size: 11px; font-weight: 700; letter-spacing: 0.5px;
+      text-transform: uppercase; color: #64748b; background: #ffffff; border-bottom: 1px solid #e2e8f0;
+    }
+    .ptm-table td { padding: 12px 18px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+    .ptm-table tbody tr:last-child td { border-bottom: 0; }
+    .ptm-table tbody tr:hover { background: #f8fafc; }
+    .ptm-sl {
+      width: 28px; height: 28px; border-radius: 50%; background: #e0f2fe; color: #0369a1;
+      display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800;
+    }
+    .ptm-type-name { display: inline-flex; align-items: center; gap: 9px; font-weight: 700; font-size: 14px; color: #0b1f3a; }
+    .ptm-type-name svg { color: #2563eb; flex-shrink: 0; }
+    .ptm-actions { display: inline-flex; gap: 8px; }
+    .ptm-empty { text-align: center; padding: 40px 20px; color: #64748b; font-size: 13px; }
+    .ptm-empty svg { margin-bottom: 8px; }
+    .ptm-row-new { background: #ecfdf5 !important; }
+    [data-theme="dark"] .ptm-create, [data-theme="dark"] .ptm-table-card { background: #1e293b; border-color: #334155; }
+    [data-theme="dark"] .ptm-table-head { background: #172033; border-color: #334155; color: #f1f5f9; }
+    [data-theme="dark"] .ptm-table th { background: #1e293b; border-color: #334155; }
+    [data-theme="dark"] .ptm-table td { border-color: #334155; }
+    [data-theme="dark"] .ptm-table tbody tr:hover { background: #172033; }
+    [data-theme="dark"] .ptm-type-name { color: #f1f5f9; }
+    [data-theme="dark"] .ptm-create-field label { color: #cbd5e1; }
+    [data-theme="dark"] .ptm-create-field input { background: #0f172a; border-color: #334155; color: #f1f5f9; }
+    @media (max-width: 600px) {
+      .ptm-hero { flex-wrap: wrap; }
+      .ptm-add-btn { width: 100%; justify-content: center; }
     }
 
     .kpi-info-btn {
@@ -502,6 +596,7 @@
     .kpi-sq-blue { background: #eff6ff; border: 1px solid #bfdbfe; color: #0284c7; }
     .kpi-sq-green { background: #f0fdf4; border: 1px solid #bbf7d0; color: #16a34a; }
     .kpi-sq-red { background: #fef2f2; border: 1px solid #fecaca; color: #dc2626; }
+    .kpi-sq-amber { background: #fffbeb; border: 1px solid #fde68a; color: #d97706; }
 
     .kpi-text-block {
       grid-column: 2;
@@ -1162,6 +1257,64 @@
       .financial-app-kpi-grid .fin-kpi-card:nth-child(5) {
         grid-column: span 1;
       }
+    }
+
+
+    /* ===== Financial Progress: 4 KPI cards (Projected | Submitted | Approved | Billing) ===== */
+    .financial-four-container {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      width: 100%;
+    }
+    .financial-four-container .financial-divider { display: none; }
+    .financial-four-container .fin-group {
+      --c: #64748b;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-top: 3px solid var(--c);
+      border-radius: 10px;
+      padding: 12px 16px 4px;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+    }
+    .fin-group-projected { --c: #8b5cf6; }
+    .fin-group-submitted { --c: #3b82f6; }
+    .fin-group-approved  { --c: #10b981; }
+    .fin-group-billing   { --c: #f59e0b; }
+    .financial-four-container .fin-group-header { margin-bottom: 4px; }
+    .financial-four-container .fin-group-cards { display: flex; flex-direction: column; flex: 1; }
+    .financial-four-container .fin-kpi-card {
+      background: transparent;
+      border: 0;
+      border-left: 0;
+      border-bottom: 1px dashed #e2e8f0;
+      border-radius: 0;
+      box-shadow: none;
+      transform: none;
+      padding: 9px 22px 9px 0;
+      min-height: 0;
+      height: auto;
+      flex: 1;
+      justify-content: center;
+    }
+    .financial-four-container .fin-kpi-card:last-child { border-bottom: 0; }
+    .financial-four-container .fin-kpi-card:hover { background: transparent; transform: none; }
+    .financial-four-container .fin-kpi-card .kpi-info-btn { right: 0; top: 10px; }
+    .financial-four-container .fin-kpi-label { font-size: 11.5px; padding-right: 0; margin-bottom: 3px; }
+    .financial-four-container .fin-kpi-val { font-size: 19px; }
+    .badge-projected { background: #f5f3ff; color: #6d28d9; border: 1px solid #ddd6fe; }
+    .badge-billing { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
+    [data-theme="dark"] .financial-four-container .fin-group { background: #1e293b; border-color: #334155; border-top-color: var(--c); }
+    [data-theme="dark"] .financial-four-container .fin-kpi-card { border-bottom-color: #334155; }
+    [data-theme="dark"] .financial-four-container .fin-kpi-val { color: #f1f5f9; }
+    @media (max-width: 1100px) {
+      .financial-four-container { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 600px) {
+      .financial-four-container { grid-template-columns: 1fr; }
     }
 
     .fin-kpi-card {
@@ -2093,119 +2246,6 @@
       width: 92vw !important;
     }
 
-    /* Full-width KPI Details Drilldown Modal and smooth inner scrolling */
-    #kpiInfoModal .modal-card {
-      max-width: 1200px !important;
-      width: 95vw !important;
-      height: 86vh !important;
-      max-height: 88vh !important;
-      display: flex !important;
-      flex-direction: column !important;
-      overflow: hidden !important;
-      border-radius: 12px !important;
-    }
-
-    #kpiInfoModal .modal-body {
-      padding: 0 !important;
-      overflow: hidden !important;
-      display: flex !important;
-      flex-direction: column !important;
-      flex: 1 1 auto !important;
-      min-height: 0 !important;
-    }
-
-    .kpi-table-container {
-      flex: 1 1 auto !important;
-      min-height: 0 !important;
-      width: 100% !important;
-      overflow-x: auto !important;
-      overflow-y: auto !important;
-      -webkit-overflow-scrolling: touch !important;
-      overscroll-behavior: contain !important;
-      scrollbar-width: thin !important;
-      scrollbar-color: #cbd5e1 #f1f5f9 !important;
-      box-sizing: border-box !important;
-    }
-
-    .kpi-table-container::-webkit-scrollbar {
-      width: 8px !important;
-      height: 8px !important;
-    }
-
-    .kpi-table-container::-webkit-scrollbar-track {
-      background: #f1f5f9 !important;
-    }
-
-    .kpi-table-container::-webkit-scrollbar-thumb {
-      background: #cbd5e1 !important;
-      border-radius: 4px !important;
-    }
-
-    .kpi-table-container::-webkit-scrollbar-thumb:hover {
-      background: #94a3b8 !important;
-    }
-
-    #kpiInfoTable {
-      width: 100% !important;
-      border-collapse: collapse !important;
-      font-size: 12px !important;
-      table-layout: auto !important;
-      box-sizing: border-box !important;
-      margin: 0 !important;
-    }
-
-    #kpiInfoTable th {
-      position: sticky !important;
-      top: 0 !important;
-      background: #f1f5f9 !important;
-      z-index: 5 !important;
-      box-shadow: 0 1px 2px rgba(0,0,0,0.06) !important;
-      padding: 11px 14px !important;
-      font-size: 11.5px !important;
-      font-weight: 700 !important;
-      color: #334155 !important;
-      border-bottom: 2px solid #cbd5e1 !important;
-      white-space: nowrap !important;
-      box-sizing: border-box !important;
-    }
-
-    #kpiInfoTable td {
-      padding: 11px 14px !important;
-      vertical-align: middle !important;
-      border-bottom: 1px solid #f1f5f9 !important;
-      color: #1e293b !important;
-      box-sizing: border-box !important;
-    }
-
-    #kpiInfoTable tbody tr:hover td {
-      background: #f8fafc !important;
-    }
-
-    /* Left and Right padding gutters matching header & toolbar (24px) so no content is cut off */
-    #kpiInfoTable th:first-child,
-    #kpiInfoTable td:first-child {
-      padding-left: 24px !important;
-    }
-
-    #kpiInfoTable th:last-child,
-    #kpiInfoTable td:last-child,
-    #kpiInfoTable tfoot td:last-child {
-      padding-right: 28px !important;
-    }
-
-    #kpiInfoTable tfoot td {
-      background: #f8fafc !important;
-      font-weight: 700 !important;
-      border-top: 2px solid #cbd5e1 !important;
-      padding: 11px 14px !important;
-      box-sizing: border-box !important;
-    }
-
-    #projectDelayIssueModal .modal-card {
-      max-width: 580px !important;
-      width: 92vw !important;
-    }
-
     .modal-header {
       padding: 14px 20px !important;
       border-bottom: 1px solid #e2e8f0 !important;
@@ -2605,7 +2645,7 @@
        ------------------------------------------------------------- */
     @media (max-width: 1024px) {
       .kpi-strip-5cards {
-        grid-template-columns: repeat(3, 1fr) !important;
+        grid-template-columns: repeat(2, 1fr) !important;
       }
       .financial-kpi-grid {
         grid-template-columns: repeat(3, 1fr) !important;
@@ -3451,7 +3491,7 @@
             </div>
           </section>
 
-          <!-- 2. Top 5 KPI Cards Strip (Exact 1-Row Grid) -->
+          <!-- 2. Top KPI Cards Strip: Total | Submitted | Approved | Pending -->
           <section class="kpi-strip-5cards" id="kpiStripSection">
             <!-- Card 1: Total Projects -->
             <div class="control-kpi-card" onclick="resetDashboardFilters()" title="Click to view all projects">
@@ -3470,26 +3510,26 @@
               </div>
             </div>
 
-            <!-- Card 2: Active Projects -->
-            <div class="control-kpi-card" title="Active in-progress projects">
-              <button type="button" class="kpi-info-btn" onclick="openKpiInfoModal('active_projects', event)" title="View Active Projects List">
+            <!-- Card 2: Submitted (DPR submitted for approval) -->
+            <div class="control-kpi-card" title="Projects whose DPR is submitted">
+              <button type="button" class="kpi-info-btn" onclick="openKpiInfoModal('submitted_projects', event)" title="View Submitted List">
                 <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
               </button>
               <div class="control-kpi-inner">
-                <div class="kpi-icon-square kpi-sq-green">
-                  <svg viewBox="0 0 24 24" width="18" height="18" fill="#16a34a"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8" fill="#ffffff"/></svg>
+                <div class="kpi-icon-square kpi-sq-blue">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#2563eb" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 12 15 15"/></svg>
                 </div>
                 <div class="kpi-text-block">
-                  <div class="kpi-card-label">Active Projects</div>
-                  <div class="kpi-big-num" id="kpiActiveProjects">0</div>
+                  <div class="kpi-card-label">Submitted</div>
+                  <div class="kpi-big-num" id="kpiSubmittedProjects">0</div>
                 </div>
-                <div class="kpi-trend-box" id="kpiActiveTrend"></div>
+                <div class="kpi-trend-box" id="kpiSubmittedTrend"></div>
               </div>
             </div>
 
-            <!-- Card 3: Completed Projects -->
-            <div class="control-kpi-card" title="Completed projects">
-              <button type="button" class="kpi-info-btn" onclick="openKpiInfoModal('completed_projects', event)" title="View Completed Projects List">
+            <!-- Card 3: Approved -->
+            <div class="control-kpi-card" title="Projects whose DPR is approved">
+              <button type="button" class="kpi-info-btn" onclick="openKpiInfoModal('approved_projects', event)" title="View Approved List">
                 <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
               </button>
               <div class="control-kpi-inner">
@@ -3497,44 +3537,27 @@
                   <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#16a34a" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
                 </div>
                 <div class="kpi-text-block">
-                  <div class="kpi-card-label">Completed Projects</div>
-                  <div class="kpi-big-num" id="kpiCompletedProjects">0</div>
+                  <div class="kpi-card-label">Approved</div>
+                  <div class="kpi-big-num" id="kpiApprovedProjects">0</div>
                 </div>
-                <div class="kpi-trend-box" id="kpiCompletedTrend"></div>
+                <div class="kpi-trend-box" id="kpiApprovedTrend"></div>
               </div>
             </div>
 
-            <!-- Card 4: Delayed / Blocked -->
-            <div class="control-kpi-card" title="Delayed or blocked projects">
-              <button type="button" class="kpi-info-btn" onclick="openKpiInfoModal('delayed_projects', event)" title="View Delayed / Blocked Projects List">
-                <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12" stroke="#ffffff" stroke-width="2"/><circle cx="12" cy="16" r="1" fill="#ffffff"/></svg>
-              </button>
-              <div class="control-kpi-inner">
-                <div class="kpi-icon-square kpi-sq-red">
-                  <svg viewBox="0 0 24 24" width="18" height="18" fill="#dc2626"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12" stroke="#ffffff" stroke-width="2"/><circle cx="12" cy="16" r="1" fill="#ffffff"/></svg>
-                </div>
-                <div class="kpi-text-block">
-                  <div class="kpi-card-label">Delayed / Blocked</div>
-                  <div class="kpi-big-num" id="kpiDelayedProjects">0</div>
-                </div>
-                <div class="kpi-trend-box" id="kpiDelayedTrend"></div>
-              </div>
-            </div>
-
-            <!-- Card 5: DPR Approval Pending -->
-            <div class="control-kpi-card" title="DPR Approval Pending">
-              <button type="button" class="kpi-info-btn" onclick="openKpiInfoModal('dpr_pending', event)" title="View Projects Pending DPR Approval">
+            <!-- Card 4: Pending (submitted, approval pending) -->
+            <div class="control-kpi-card" title="Submitted projects waiting for approval">
+              <button type="button" class="kpi-info-btn" onclick="openKpiInfoModal('pending_projects', event)" title="View Pending List">
                 <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
               </button>
               <div class="control-kpi-inner">
-                <div class="kpi-icon-square kpi-sq-blue">
-                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#2563eb" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                <div class="kpi-icon-square kpi-sq-amber">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#d97706" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
                 </div>
                 <div class="kpi-text-block">
-                  <div class="kpi-card-label">DPR Approval Pending</div>
-                  <div class="kpi-big-num" id="kpiDprPending">0</div>
+                  <div class="kpi-card-label">Pending</div>
+                  <div class="kpi-big-num" id="kpiPendingProjects">0</div>
                 </div>
-                <div class="kpi-trend-box" id="kpiDprTrend"></div>
+                <div class="kpi-trend-box" id="kpiPendingTrend"></div>
               </div>
             </div>
           </section>
@@ -3548,70 +3571,84 @@
               </div>
             </div>
 
-            <div class="financial-dual-container">
-              <!-- LEFT SIDE: Submitted Values (2 KPIs) -->
-              <div class="financial-side-section financial-side-submitted">
-                <div class="financial-side-header">
-                  <span class="financial-side-badge badge-submitted">
-                    <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-                    Submitted Values
-                  </span>
+            <div class="financial-four-container">
+              <div class="fin-group fin-group-projected">
+                <div class="fin-group-header">
+                  <span class="financial-side-badge badge-projected"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>Projected</span>
                 </div>
-                <div class="financial-sub-kpi-grid">
-                  <div class="fin-kpi-card fin-kpi-submitted">
-                    <button type="button" class="kpi-info-btn" onclick="openKpiInfoModal('estimated_dpr_cost', event)" title="View Estimated DPR Cost Details">
+                <div class="fin-group-cards">
+                  <div class="fin-kpi-card">
+                    <button type="button" class="kpi-info-btn" onclick="openKpiInfoModal('estimated_dpr_cost', event)" title="View Projected DPR Cost Details">
                       <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
                     </button>
-                    <div class="fin-kpi-label" title="Estimated DPR Cost (Excluding GST)">Estimated DPR Cost</div>
-                    <div class="fin-kpi-val" id="finKpiEstimatedDprCost">₹ 0.00</div>
-                    <div class="fin-kpi-words" id="finKpiEstimatedDprCostWords">Rupees Zero Only</div>
+                    <div class="fin-kpi-label" title="Projected DPR Cost">Projected DPR Cost</div>
+                    <div class="fin-kpi-val" id="finKpiProjectedDprCost">₹ 0.00</div>
                   </div>
-                  <div class="fin-kpi-card fin-kpi-submitted">
-                    <button type="button" class="kpi-info-btn" onclick="openKpiInfoModal('projected_emc_revenue', event)" title="View Projected EMC Revenue Details">
+                  <div class="fin-kpi-card">
+                    <button type="button" class="kpi-info-btn" onclick="openKpiInfoModal('projected_emc_revenue', event)" title="View Projected EMC Price Details">
                       <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
                     </button>
-                    <div class="fin-kpi-label" title="Projected EMC Revenue (DPR × EMC % wt)">Projected EMC Revenue</div>
-                    <div class="fin-kpi-val val-projected" id="finKpiProjectedEmcRevenue">₹ 0.00</div>
-                    <div class="fin-kpi-words" id="finKpiProjectedEmcRevenueWords">Rupees Zero Only</div>
+                    <div class="fin-kpi-label" title="Projected EMC Price">Projected EMC Price</div>
+                    <div class="fin-kpi-val" id="finKpiProjectedEmcPrice">₹ 0.00</div>
                   </div>
                 </div>
               </div>
-
-              <!-- Center Vertical Divider -->
               <div class="financial-divider"></div>
-
-              <!-- RIGHT SIDE: Approved Values (5 KPIs) -->
-              <div class="financial-side-section financial-side-approved">
-                <div class="financial-side-header">
-                  <span class="financial-side-badge badge-approved">
-                    <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
-                    Approved Values
-                  </span>
+              <div class="fin-group fin-group-submitted">
+                <div class="fin-group-header">
+                  <span class="financial-side-badge badge-submitted"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>Submitted</span>
                 </div>
-                <div class="financial-app-kpi-grid">
+                <div class="fin-group-cards">
                   <div class="fin-kpi-card">
-                    <button type="button" class="kpi-info-btn" onclick="openKpiInfoModal('completed_dpr_cost', event)" title="View Completed Project's DPR Cost Details">
+                    <button type="button" class="kpi-info-btn" onclick="openKpiInfoModal('submitted_dpr_cost', event)" title="View Submitted DPR Cost Details">
                       <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
                     </button>
-                    <div class="fin-kpi-label" title="Completed Project's DPR Cost">Completed Project's DPR Cost</div>
-                    <div class="fin-kpi-val" id="finKpiDprCost">₹ 0.00</div>
-                    <div class="fin-kpi-words" id="finKpiDprCostWords">Rupees Zero Only</div>
+                    <div class="fin-kpi-label" title="Submitted DPR Cost">Submitted DPR Cost</div>
+                    <div class="fin-kpi-val" id="finKpiSubmittedDprCost">₹ 0.00</div>
                   </div>
                   <div class="fin-kpi-card">
-                    <button type="button" class="kpi-info-btn" onclick="openKpiInfoModal('billing_cost', event)" title="View Approved Billing Cost Details">
+                    <button type="button" class="kpi-info-btn" onclick="openKpiInfoModal('submitted_emc_revenue', event)" title="View Submitted EMC Revenue Details">
                       <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
                     </button>
-                    <div class="fin-kpi-label" title="Billing Cost">Billing Cost</div>
-                    <div class="fin-kpi-val" id="finKpiBillingCost">₹ 0.00</div>
-                    <div class="fin-kpi-words" id="finKpiBillingCostWords">Rupees Zero Only</div>
+                    <div class="fin-kpi-label" title="Submitted EMC Revenue">EMC Revenue</div>
+                    <div class="fin-kpi-val" id="finKpiSubmittedEmcRevenue">₹ 0.00</div>
                   </div>
+                </div>
+              </div>
+              <div class="financial-divider"></div>
+              <div class="fin-group fin-group-approved">
+                <div class="fin-group-header">
+                  <span class="financial-side-badge badge-approved"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>Approved</span>
+                </div>
+                <div class="fin-group-cards">
+                  <div class="fin-kpi-card">
+                    <button type="button" class="kpi-info-btn" onclick="openKpiInfoModal('completed_dpr_cost', event)" title="View Approved DPR Cost Details">
+                      <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                    </button>
+                    <div class="fin-kpi-label" title="Approved DPR Cost">Approved DPR Cost</div>
+                    <div class="fin-kpi-val" id="finKpiApprovedDprCost">₹ 0.00</div>
+                  </div>
+                  <div class="fin-kpi-card">
+                    <button type="button" class="kpi-info-btn" onclick="openKpiInfoModal('billing_cost', event)" title="View Approved EMC Revenue Details">
+                      <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                    </button>
+                    <div class="fin-kpi-label" title="Approved EMC Revenue">EMC Revenue</div>
+                    <div class="fin-kpi-val" id="finKpiApprovedEmcRevenue">₹ 0.00</div>
+                  </div>
+                </div>
+              </div>
+              <div class="financial-divider"></div>
+              <div class="fin-group fin-group-billing">
+                <div class="fin-group-header">
+                  <span class="financial-side-badge badge-billing"><svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>Billing</span>
+                </div>
+                <div class="fin-group-cards">
                   <div class="fin-kpi-card">
                     <button type="button" class="kpi-info-btn" onclick="openKpiInfoModal('bill_claimed', event)" title="View Bill Claimed Details">
                       <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
                     </button>
                     <div class="fin-kpi-label" title="Bill Claimed">Bill Claimed</div>
                     <div class="fin-kpi-val" id="finKpiBillClaimed">₹ 0.00</div>
-                    <div class="fin-kpi-words" id="finKpiBillClaimedWords">Rupees Zero Only</div>
                   </div>
                   <div class="fin-kpi-card">
                     <button type="button" class="kpi-info-btn" onclick="openKpiInfoModal('received_from_ulb', event)" title="View Received from ULB Details">
@@ -3619,15 +3656,13 @@
                     </button>
                     <div class="fin-kpi-label" title="Received from ULB">Received from ULB</div>
                     <div class="fin-kpi-val" id="finKpiReceivedUlb">₹ 0.00</div>
-                    <div class="fin-kpi-words" id="finKpiReceivedUlbWords">Rupees Zero Only</div>
                   </div>
                   <div class="fin-kpi-card fin-kpi-card-highlight">
                     <button type="button" class="kpi-info-btn" onclick="openKpiInfoModal('balance', event)" title="View Balance Amount Details">
                       <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
                     </button>
                     <div class="fin-kpi-label" title="Balance Amount">Balance Amount</div>
-                    <div class="fin-kpi-val val-balance" id="finKpiBalance">₹ 0.00</div>
-                    <div class="fin-kpi-words" id="finKpiBalanceWords">Rupees Zero Only</div>
+                    <div class="fin-kpi-val" id="finKpiBalance">₹ 0.00</div>
                   </div>
                 </div>
               </div>
@@ -4529,40 +4564,39 @@
              TAB PANE 4: MASTER MANAGEMENT > PROJECT TYPE (User Page)
              ================================================================== -->
         <div id="tabPane_master_types" class="tab-pane">
-          <div
-            style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; align-items: start;">
+          <div class="ptm-wrap">
 
-            <!-- Left: Add New Project Type Form -->
-            <div class="content-card">
-              <div class="card-header">
-                <span class="card-title">Add Project Type</span>
+            <!-- Page heading -->
+            <div class="ptm-hero">
+              <div class="ptm-hero-icon">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
               </div>
-              <form id="createProjectTypeForm" action="javascript:void(0);" onsubmit="handleCreateProjectType(event); return false;" style="padding: 18px;">
-                <div class="form-field-group" style="margin-bottom: 14px;">
-                  <label for="newProjectTypeName">Project Type Name <span class="required-star">*</span></label>
-                  <input type="text" id="newProjectTypeName" placeholder="e.g. Structural, Pond / Water Bodies"
-                    required />
-                </div>
-                <div class="form-field-group" style="margin-bottom: 18px;">
-                  <label for="newProjectTypeDesc">Description</label>
-                  <textarea id="newProjectTypeDesc" placeholder="Scope and classification details..."></textarea>
-                </div>
-                <button type="submit" class="btn-primary" style="width: 100%;">
-                  <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24">
-                    <circle cx="12" cy="12" r="10" />
-                    <line x1="12" y1="8" x2="12" y2="16" />
-                    <line x1="8" y1="12" x2="16" y2="12" />
-                  </svg>
-                  Add Project Type
-                </button>
-              </form>
+              <div class="ptm-hero-text">
+                <h2>Project Type Master</h2>
+                <p>Create new project types and manage the existing ones</p>
+              </div>
+              <span class="ptm-count-pill" id="projectTypesCountBadge">0 Types</span>
             </div>
 
-            <!-- Right: Existing Project Types List -->
-            <div class="content-card">
-              <div class="card-header">
-                <span class="card-title">Configured Project Types</span>
+            <!-- Create Project Type -->
+            <form id="createProjectTypeForm" class="ptm-create" action="javascript:void(0);" onsubmit="handleCreateProjectType(event); return false;">
+              <div class="ptm-create-field">
+                <label for="newProjectTypeName">Create Type Name <span class="required-star">*</span></label>
+                <input type="text" id="newProjectTypeName" placeholder="e.g. Structural, Pond / Water Bodies" required autocomplete="off" />
               </div>
+              <button type="submit" class="btn-primary ptm-add-btn">
+                <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="10" />
+                  <line x1="12" y1="8" x2="12" y2="16" />
+                  <line x1="8" y1="12" x2="16" y2="12" />
+                </svg>
+                Add Project Type
+              </button>
+            </form>
+
+            <!-- Configured Project Types table -->
+            <div class="ptm-table-card">
+              <div class="ptm-table-head">Configured Project Types</div>
               <div id="projectTypesListContainer" class="table-responsive-wrapper">
                 <!-- Dynamically loaded table -->
               </div>
@@ -4646,54 +4680,78 @@
 
 
         <!-- ==================================================================
-             TAB PANE 5: MASTER MANAGEMENT > STEP MASTER (User Page)
+             TAB PANE 5: MASTER MANAGEMENT > STEP MASTER (Type-Wise, User Page)
+             1) Choose Project Type  2) Enter number of steps  3) Name + Weight fields appear automatically
              ================================================================== -->
         <div id="tabPane_master_steps" class="tab-pane">
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; align-items: start;">
 
-            <!-- Left: Add New Major Step Form -->
+          <!-- Stage 1: Choose Project Type -->
+          <div class="content-card" style="margin-bottom: 20px;">
+            <div class="card-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+              <div style="display:flex; align-items:center; gap:8px;">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#0052cc" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                <span class="card-title">Step Master &mdash; Type-Wise Major Steps</span>
+              </div>
+            </div>
+            <div style="padding: 14px 18px; background: #fafcff; border-bottom: 1px solid var(--border-color); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+              <div style="display:flex; align-items:center; gap:10px; flex:1; min-width:280px;">
+                <label for="stepMasterProjectTypeSelect" style="font-weight: 700; font-size: 13px; color: var(--gov-navy); white-space:nowrap;">
+                  Choose Project Type:
+                </label>
+                <select id="stepMasterProjectTypeSelect" onchange="onStepMasterTypeChange(this.value)" style="flex:1; max-width: 360px; padding: 7px 12px; border: 1.5px solid var(--border-color); border-radius: 6px; font-size: 13px; font-weight: 600;">
+                  <option value="">Loading project types...</option>
+                </select>
+              </div>
+              <div style="font-size:12px; color: var(--text-muted);">
+                Every project type has its own steps &amp; step weights.
+              </div>
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 20px; align-items: start;">
+
+            <!-- Left: Stage 2 & 3 - Number of steps and auto-generated Step Name / Step Weight fields -->
             <div class="content-card">
               <div class="card-header">
-                <span class="card-title">Add / Configure Major Step</span>
+                <span class="card-title">Add / Configure Major Steps</span>
               </div>
               <form id="createLifecycleStepForm" action="javascript:void(0);" onsubmit="handleCreateLifecycleStep(event); return false;" style="padding: 18px;">
-                <div class="form-row-2">
-                  <div class="form-field-group" style="margin-bottom: 12px;">
-                    <label for="newStepCode">Step Code <span class="required-star">*</span></label>
-                    <input type="text" id="newStepCode" placeholder="e.g. H" maxlength="5" required />
-                  </div>
-                  <div class="form-field-group" style="margin-bottom: 12px;">
-                    <label for="newStepNo">Step Number <span class="required-star">*</span></label>
-                    <input type="number" id="newStepNo" min="1" max="20" placeholder="e.g. 1" required />
-                  </div>
-                </div>
+                <div id="stepFormTypeInfo" class="step-form-info"></div>
+
                 <div class="form-field-group" style="margin-bottom: 14px;">
-                  <label for="newStepName">Major Step Name <span class="required-star">*</span></label>
-                  <input type="text" id="newStepName" placeholder="e.g. Post-Handover Operation & Maintenance" required />
-                </div>
-                <div class="form-row-2">
-                  <div class="form-field-group" style="margin-bottom: 18px;">
-                    <label for="newStepWeight">Step Weight (%) <span class="required-star">*</span></label>
-                    <input type="number" step="0.01" min="0.01" max="100" id="newStepWeight" placeholder="e.g. 10.0" required />
-                  </div>
-                  <div class="form-field-group" style="margin-bottom: 18px;">
-                    <label for="newStepOrder">Display Order</label>
-                    <input type="number" id="newStepOrder" placeholder="e.g. 1" min="1" max="99" />
+                  <label for="newStepCount">How many steps for this project type? <span class="required-star">*</span></label>
+                  <div style="display:flex; align-items:center; gap:8px;">
+                    <button type="button" class="btn-secondary step-count-btn" onclick="changeStepCount(-1)" title="Remove one step field">&minus;</button>
+                    <input type="number" id="newStepCount" min="1" max="26" value="1" oninput="onStepCountInput()" style="max-width: 90px; text-align:center; font-weight:700;" />
+                    <button type="button" class="btn-secondary step-count-btn" onclick="changeStepCount(1)" title="Add one step field">+</button>
+                    <span style="font-size:11px; color: var(--text-muted);">Step name &amp; weight fields appear automatically (1 - 26).</span>
                   </div>
                 </div>
-                <button type="submit" class="btn-primary" style="width: 100%;">
-                  <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
-                  Save Major Step
-                </button>
+
+                <div class="step-row-grid step-row-head">
+                  <span>Step</span>
+                  <span>Step Name <span class="required-star">*</span></span>
+                  <span>Step Weight (%) <span class="required-star">*</span></span>
+                </div>
+                <div id="stepRowsContainer"></div>
+
+                <div id="stepFormTotals" class="step-form-totals"></div>
+
+                <div style="display:flex; gap:8px; margin-top: 14px; flex-wrap:wrap;">
+                  <button type="submit" id="saveStepsBtn" class="btn-primary" style="flex:0 0 auto; width:auto; padding: 6px 14px; font-size:12.5px;">
+                    <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+                    Save Major Step
+                  </button>
+                </div>
               </form>
             </div>
 
-            <!-- Right: Configured Major Steps List with Balance Indicator -->
+            <!-- Right: Configured Major Steps of the chosen Project Type with Balance Indicator -->
             <div class="content-card">
-              <div class="card-header" style="display:flex; justify-content:space-between; align-items:center;">
-                <span class="card-title">Major Steps Master (100% Total Project Weight)</span>
-                <span id="stepMasterTotalWeightBadge" style="font-size:12px; font-weight:700; padding:3px 10px; border-radius:12px; background:#ecfdf5; color:#065f46; border:1px solid #a7f3d0;">
-                  Total: 100.0%
+              <div class="card-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+                <span class="card-title" id="stepMasterListTitle">Major Steps Master (100% Total Weight)</span>
+                <span id="stepMasterTotalWeightBadge" style="font-size:12px; font-weight:700; padding:3px 10px; border-radius:12px; background:#fffbeb; color:#92400e; border:1px solid #fde68a;">
+                  Total: 0.0%
                 </span>
               </div>
               <div id="stepsMasterListContainer" class="table-responsive-wrapper" style="padding: 10px 14px;">
@@ -4715,7 +4773,7 @@
                 <span class="card-title">Type-Wise Sub-steps Master & Weightage Grouping</span>
               </div>
               <div style="display:flex; align-items:center; gap:8px;">
-                <button type="button" class="btn-action-edit" onclick="handleResetTypeSubstepsToDefault()" title="Reset sub-steps for this project type to standard 18 sub-steps template" style="padding: 5px 12px; font-size:12px;">
+                <button type="button" class="btn-action-edit" onclick="handleResetTypeSubstepsToDefault()" title="Reset this project type's steps & sub-steps to the standard 7-step / 18-sub-step template" style="padding: 5px 12px; font-size:12px;">
                   Reset to Standard Template
                 </button>
               </div>
@@ -5329,14 +5387,73 @@
 
   <!-- Application Logic Modules -->
   <script src="/static/vendor/chart.umd.min.js"></script>
-  <script src="/static/js/dashboard_charts.js?v=3.0.0"></script>
-  <script src="/static/js/app.js?v=3.0.0"></script>
-  <script src="/static/js/map.js?v=3.0.0"></script>
-  <script src="/static/js/project_management.js?v=3.0.0"></script>
-  <script src="/static/js/master_management.js?v=3.0.0"></script>
-  <script src="/static/js/export.js?v=3.0.0"></script>
-  <script src="/static/js/workplan.js?v=3.0.0"></script>
+  <script src="/static/js/dashboard_charts.js?v=3.1.0"></script>
+  <script src="/static/js/app.js?v=3.1.0"></script>
+  <script src="/static/js/map.js?v=3.1.0"></script>
+  <script src="/static/js/project_management.js?v=3.1.0"></script>
+  <script src="/static/js/master_management.js?v=3.1.0"></script>
+  <script src="/static/js/export.js?v=3.1.0"></script>
+  <script src="/static/js/workplan.js?v=3.1.0"></script>
 
+
+  <!-- Modal: Add Sub-step (Choose Project Type -> Choose Step -> Create Sub-step) -->
+  <div class="modal-overlay" id="createSubstepModal">
+    <div class="modal-card" style="max-width: 760px; width: 94vw; max-height: 90vh; display:flex; flex-direction:column;">
+      <div class="modal-header">
+        <h3 class="modal-title">Add Sub-step</h3>
+        <button type="button" class="btn-modal-close" onclick="closeModal('createSubstepModal')">&times;</button>
+      </div>
+      <form id="createSubstepForm" action="javascript:void(0);" onsubmit="handleCreateSubsteps(event); return false;" style="padding: 18px; overflow-y:auto;">
+        <div class="form-field-group" style="margin-bottom: 12px;">
+          <label for="createSubTypeSelect">Choose Project Type <span class="required-star">*</span></label>
+          <select id="createSubTypeSelect" onchange="onCreateSubTypeChange(this.value)" style="width:100%; padding:8px 10px; border:1.5px solid #cbd5e1; border-radius:6px; font-size:13px; font-weight:600;"></select>
+        </div>
+
+        <div id="createSubNoStepsMsg" style="display:none; padding: 14px; margin-bottom: 8px; border-radius: 8px; background:#fffbeb; border:1px solid #fde68a; color:#92400e; font-size:13px; font-weight:600; text-align:center;"></div>
+
+        <div id="createSubStepsArea" style="display:none;">
+        <div class="form-field-group" style="margin-bottom: 14px;">
+          <label for="substepMasterStepSelect">Choose Step <span class="required-star">*</span></label>
+          <select id="substepMasterStepSelect" onchange="onSubstepStepChange(this.value)" style="width:100%; padding:8px 10px; border:1.5px solid #cbd5e1; border-radius:6px; font-size:13px; font-weight:600;">
+            <option value="">Choose a project type first</option>
+          </select>
+          <div id="substepStepWeightSummary" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:8px;"></div>
+        </div>
+
+        <div style="font-weight:800; font-size:14px; color: var(--gov-navy); margin: 4px 0 10px; padding-top:12px; border-top:1px solid var(--border-color);">Create Sub-step</div>
+        <div id="substepFormInfo" class="step-form-info"></div>
+
+        <div class="form-field-group" style="margin-bottom: 14px;">
+          <label for="newSubstepCount">How many sub-steps for this step? <span class="required-star">*</span></label>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn-secondary step-count-btn" onclick="changeSubstepCount(-1)" title="Remove one sub-step field">&minus;</button>
+            <input type="number" id="newSubstepCount" min="1" max="30" value="1" oninput="onSubstepCountInput()" style="max-width: 90px; text-align:center; font-weight:700;" />
+            <button type="button" class="btn-secondary step-count-btn" onclick="changeSubstepCount(1)" title="Add one sub-step field">+</button>
+            <span style="font-size:11px; color: var(--text-muted);">Weight is shared equally &mdash; edit it for manual entry. Use <strong>+</strong> beside a field to add another.</span>
+          </div>
+        </div>
+
+        <div class="sub-row-grid sub-row-head">
+          <span>Code</span>
+          <span>Sub-step Name <span class="required-star">*</span></span>
+          <span></span>
+          <span></span>
+          <span>Sub-step Weight (%)</span>
+        </div>
+        <div id="substepRowsContainer"></div>
+        <div id="substepFormTotals" class="step-form-totals"></div>
+
+        <div style="display:flex; justify-content:space-between; gap:8px; margin-top: 16px; flex-wrap:wrap;">
+          <button type="button" class="btn-secondary" onclick="distributeSubstepWeightsEqually()" style="padding: 6px 14px; font-size:12.5px;">Split Weight Equally</button>
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="btn-secondary" onclick="closeModal('createSubstepModal')">Cancel</button>
+            <button type="submit" id="saveSubstepsBtn" class="btn-primary">Save Sub-steps</button>
+          </div>
+        </div>
+        </div>
+      </form>
+    </div>
+  </div>
 
   <!-- Modal: Add / Edit Type-Wise Sub-step -->
   <div class="modal-overlay" id="typeSubstepModal">
@@ -5389,13 +5506,9 @@
       </div>
       <form id="editProjectTypeForm" action="javascript:void(0);" onsubmit="handleSaveEditProjectType(event); return false;" style="padding: 18px;">
         <input type="hidden" id="editProjectTypeId" value="" />
-        <div class="form-field-group" style="margin-bottom: 14px;">
+        <div class="form-field-group" style="margin-bottom: 18px;">
           <label for="editProjectTypeName">Project Type Name <span class="required-star">*</span></label>
           <input type="text" id="editProjectTypeName" required />
-        </div>
-        <div class="form-field-group" style="margin-bottom: 18px;">
-          <label for="editProjectTypeDesc">Description</label>
-          <textarea id="editProjectTypeDesc" rows="3" style="width:100%; padding:8px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:13px;"></textarea>
         </div>
         <div style="display:flex; justify-content:flex-end; gap:8px;">
           <button type="button" class="btn-secondary" onclick="closeModal('editProjectTypeModal')">Cancel</button>
@@ -5597,9 +5710,20 @@
             <p id="kpiInfoModalSubtitle" style="margin: 2px 0 0 0; font-size: 12px; color: #64748b;">Detailed project list for selected KPI</p>
           </div>
         </div>
+        <div style="display: flex; align-items: center; gap: 10px; flex-shrink: 0;">
+          <!-- Status toggle buttons (shown only for Total Projects) -->
+          <div id="kpiHeaderStatusBtns" class="kpi-status-toggle" style="display: none;">
+            <button type="button" id="kpiBtnActive" class="kpi-status-btn kpi-status-active" onclick="setKpiHeaderStatus('active')">
+              <span class="kpi-status-dot"></span>Active <span class="kpi-status-count" id="kpiBtnActiveCount">0</span>
+            </button>
+            <button type="button" id="kpiBtnBlocked" class="kpi-status-btn kpi-status-blocked" onclick="setKpiHeaderStatus('blocked')">
+              <span class="kpi-status-dot"></span>Blocked <span class="kpi-status-count" id="kpiBtnBlockedCount">0</span>
+            </button>
+          </div>
         <button class="btn-modal-close" onclick="closeModal('kpiInfoModal')" aria-label="Close modal">
           <svg class="icon-svg" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
+        </div>
       </div>
 
       <!-- Controls & Filter Toolbar -->
