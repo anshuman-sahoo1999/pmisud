@@ -17,7 +17,7 @@
   <link rel="stylesheet" href="/static/vendor/leaflet.css?v=2.0" />
 
   <!-- Custom Application Stylesheet -->
-  <link rel="stylesheet" href="/static/css/style.css?v=3.4.0" />
+  <link rel="stylesheet" href="/static/css/style.css?v=3.4.1" />
 
   <!-- Embedded Control Tower Theme Styles (Instant, Zero-Cache-Delay) -->
   <style>
@@ -289,7 +289,7 @@
     .admin-layout-container {
       display: flex;
       flex: 1;
-      height: calc(100vh - 52px);
+      height: auto;
       min-height: 0;
       overflow: hidden;
       position: relative;
@@ -4113,18 +4113,18 @@
              ================================================================== -->
         <div id="tabPane_financial_update" class="tab-pane">
           <div class="content-card">
-            <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
-              <div class="card-title-group">
-                <span class="card-title" style="display: flex; align-items: center; gap: 8px;">
+            <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; padding: 12px 18px;">
+              <div class="card-title-group" style="display: flex; flex-direction: column; align-items: flex-start; gap: 3px; flex: 1; min-width: 240px;">
+                <span class="card-title" style="display: flex; align-items: center; gap: 8px; font-size: 14.5px;">
                   <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#0b4ea2" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v12M17 10H9.5a2.5 2.5 0 0 0 0 5H15a2.5 2.5 0 0 1 0 5H7"/></svg>
                   Financial Progress Update (4 Independent Phases)
                 </span>
-                <span class="card-subtitle" style="display: block; font-size: 12px; color: var(--text-muted); margin-top: 2px;">
+                <span class="card-subtitle" style="display: block; font-size: 12px; color: var(--text-muted); line-height: 1.35;">
                   Select a phase card below (Projected, Submitted, Approved, or Billing), filter or search any project, and click Edit to enter or update its values independently.
                 </span>
               </div>
-              <div style="display: flex; gap: 10px; align-items: center;">
-                <button type="button" class="btn-secondary" onclick="switchTab('dashboard')" style="height: 32px; font-size: 12px; padding: 0 12px; display: inline-flex; align-items: center; gap: 5px;">
+              <div style="display: flex; gap: 10px; align-items: center; flex-shrink: 0; margin-left: auto;">
+                <button type="button" class="btn-secondary" onclick="switchTab('dashboard')" style="height: 32px; font-size: 12px; padding: 0 12px; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;">
                   <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
                   <span>Back to Dashboard</span>
                 </button>
@@ -5522,14 +5522,14 @@
 
   <!-- Application Logic Modules -->
   <script src="/static/vendor/chart.umd.min.js"></script>
-  <script src="/static/js/dashboard_charts.js?v=3.4.0"></script>
-  <script src="/static/js/app.js?v=3.4.0"></script>
-  <script src="/static/js/map.js?v=3.4.0"></script>
-  <script src="/static/js/project_management.js?v=3.4.0"></script>
-  <script src="/static/js/master_management.js?v=3.4.0"></script>
-  <script src="/static/js/export.js?v=3.4.0"></script>
-  <script src="/static/js/workplan.js?v=3.4.0"></script>
-  <script src="/static/js/documents.js?v=3.4.0"></script>
+  <script src="/static/js/dashboard_charts.js?v=3.4.1"></script>
+  <script src="/static/js/app.js?v=3.4.1"></script>
+  <script src="/static/js/map.js?v=3.4.1"></script>
+  <script src="/static/js/project_management.js?v=3.4.1"></script>
+  <script src="/static/js/master_management.js?v=3.4.1"></script>
+  <script src="/static/js/export.js?v=3.4.1"></script>
+  <script src="/static/js/workplan.js?v=3.4.1"></script>
+  <script src="/static/js/documents.js?v=3.4.1"></script>
 
   <!-- Modal: Upload Project Document -->
   <div class="modal-overlay" id="uploadProjectDocModal" style="z-index: 10060;">

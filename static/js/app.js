@@ -251,6 +251,10 @@ function switchTab(tabId) {
   if (targetPane) {
     targetPane.classList.add('active');
   }
+  const mainWrapper = document.querySelector('.main-wrapper');
+  if (mainWrapper) {
+    mainWrapper.scrollTop = 0;
+  }
 
   // Update navbar links
   document.querySelectorAll('.nav-link, .dropdown-link, .admin-sidebar-link').forEach(el => {
@@ -2858,7 +2862,12 @@ function openFinPhaseEdit(projectId) {
 
   if (card) {
     card.style.display = 'block';
-    card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    const mainWrapper = document.querySelector('.main-wrapper');
+    if (mainWrapper) {
+      mainWrapper.scrollTo({ top: 0, behavior: 'smooth' });
+    } else {
+      card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   }
   calculateFinPhaseLivePreview();
 
