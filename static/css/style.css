@@ -4758,3 +4758,109 @@ html, body {
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+/* ----------------- 4-PHASE FINANCIAL ENTRY WORKSPACE ----------------- */
+.fin-phase-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(170px, 1fr));
+  gap: 12px;
+  padding: 16px 18px 8px;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+}
+.fin-phase-tab-card {
+  text-align: left;
+  background: #ffffff;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 12px 14px;
+  cursor: pointer;
+  transition: all 0.16s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.fin-phase-tab-card:hover {
+  border-color: #3b82f6;
+  box-shadow: 0 3px 10px rgba(37, 99, 235, 0.08);
+  transform: translateY(-1px);
+}
+.fin-phase-tab-card.active {
+  border-color: #0b4ea2;
+  background: linear-gradient(135deg, #eff6ff 0%, #ffffff 100%);
+  box-shadow: 0 4px 12px rgba(11, 78, 162, 0.14);
+}
+.fin-phase-tab-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.fin-phase-pill {
+  font-size: 10.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+.fin-phase-pill-projected { background: #eef2ff; color: #3730a3; }
+.fin-phase-pill-submitted { background: #e0f2fe; color: #0369a1; }
+.fin-phase-pill-approved  { background: #dcfce7; color: #166534; }
+.fin-phase-pill-billing   { background: #fef3c7; color: #92400e; }
+.fin-phase-tab-count {
+  font-size: 11px;
+  font-weight: 700;
+  color: #64748b;
+}
+.fin-phase-tab-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0b1f3a;
+}
+.fin-phase-tab-amount {
+  font-size: 15px;
+  font-weight: 800;
+  color: #0b4ea2;
+}
+.fin-phase-tab-sub {
+  font-size: 11px;
+  color: #64748b;
+}
+.fin-billing-ref-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.fin-billing-ref-box {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+.fin-billing-ref-title {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  margin-bottom: 6px;
+}
+.fin-billing-ref-line {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #475569;
+  margin-top: 3px;
+}
+.fin-billing-ref-line strong {
+  color: #0f172a;
+}
+@media (max-width: 900px) {
+  .fin-phase-cards-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .fin-billing-ref-grid {
+    grid-template-columns: 1fr;
+  }
+}

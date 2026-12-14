@@ -242,6 +242,12 @@ def ensure_schema_compatibility(target_engine):
                     conn.execute(text("ALTER TABLE projects ADD COLUMN custom_weights_json TEXT DEFAULT ''"))
                 if "progress_pct" not in cols:
                     conn.execute(text("ALTER TABLE projects ADD COLUMN progress_pct FLOAT DEFAULT 0.0"))
+                if "projected_dpr_cost" not in cols:
+                    conn.execute(text("ALTER TABLE projects ADD COLUMN projected_dpr_cost FLOAT DEFAULT 0.0"))
+                if "projected_billing_pct" not in cols:
+                    conn.execute(text("ALTER TABLE projects ADD COLUMN projected_billing_pct FLOAT DEFAULT 0.0"))
+                if "projected_billing_cost" not in cols:
+                    conn.execute(text("ALTER TABLE projects ADD COLUMN projected_billing_cost FLOAT DEFAULT 0.0"))
                 if "submitted_dpr_cost" not in cols:
                     conn.execute(text("ALTER TABLE projects ADD COLUMN submitted_dpr_cost FLOAT DEFAULT 0.0"))
                 if "submitted_billing_pct" not in cols:
@@ -250,6 +256,8 @@ def ensure_schema_compatibility(target_engine):
                     conn.execute(text("ALTER TABLE projects ADD COLUMN submitted_billing_cost FLOAT DEFAULT 0.0"))
                 if "approved_dpr_cost" not in cols:
                     conn.execute(text("ALTER TABLE projects ADD COLUMN approved_dpr_cost FLOAT DEFAULT 0.0"))
+                if "approved_billing_pct" not in cols:
+                    conn.execute(text("ALTER TABLE projects ADD COLUMN approved_billing_pct FLOAT DEFAULT 0.0"))
                 if "approved_billing_cost" not in cols:
                     conn.execute(text("ALTER TABLE projects ADD COLUMN approved_billing_cost FLOAT DEFAULT 0.0"))
                 conn.commit()

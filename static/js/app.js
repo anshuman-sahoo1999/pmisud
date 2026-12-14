@@ -804,16 +804,12 @@ function renderControlTowerData(data) {
   setFin('finKpiProjectedDprCost', fin.estimated_dpr_cost);
   setFin('finKpiProjectedEmcPrice', fin.projected_emc_revenue);
   // Submitted
-  // Submitted values are computed from the project list (strictly submitted entries only)
+  // Submitted values are computed from strictly submitted entries only
   const projRows = Array.isArray(data.projects) ? data.projects : [];
-  const subDprTotal = projRows.reduce((a, p) => a + Number(p.submitted_dpr_cost || 0), 0);
-  const subEmcTotal = projRows.reduce((a, p) => {
-    const dpr = Number(p.submitted_dpr_cost || 0);
-    const rev = Number(p.submitted_billing_cost || 0);
-    return a + (rev > 0 ? rev : dpr * (Number(p.submitted_billing_pct || 0) / 100));
-  }, 0);
-  setFin('finKpiSubmittedDprCost', subDprTotal);
-  setFin('finKpiSubmittedEmcRevenue', subEmcTotal);
+  const subDprFallback = projRows.reduce((a, p) => a + Number(p.submitted_dpr_cost || 0), 0);
+  const subEmcFallback = projRows.reduce((a, p) => a + getPhaseFinancialValues(p, 'submitted').rev, 0);
+  setFin('finKpiSubmittedDprCost', fin.submitted_dpr_cost !== undefined ? fin.submitted_dpr_cost : subDprFallback);
+  setFin('finKpiSubmittedEmcRevenue', fin.submitted_emc_revenue !== undefined ? fin.submitted_emc_revenue : subEmcFallback);
   // Approved
   setFin('finKpiApprovedDprCost', fin.completed_dpr_cost);
   setFin('finKpiApprovedEmcRevenue', fin.billing_cost);
@@ -2301,18 +2297,131 @@ function showToast(message, type = 'info') {
   }, 3500);
 }
 
-// ----------------- FINANCIAL PROGRESS UPDATE WORKSPACE -----------------
+// ----------------- 4-PHASE FINANCIAL PROGRESS UPDATE WORKSPACE -----------------
 
 let financialProjectsCache = [];
-let currentFinancialSubtab = 'submitted';
+let currentFinancialPhase = 'projected';
+
+const FIN_PHASE_META = {
+  projected: {
+    key: 'projected',
+    badge: 'Projected Phase',
+    pillClass: 'fin-phase-pill-projected',
+    tableLabel: 'All Projects — Projected Phase',
+    dprCol: 'Projected DPR Cost (₹)',
+    revCol: 'Projected EMC Price (₹)',
+    dprLabel: 'Enter Projected DPR Cost (Excluding GST) in ₹ <span style="color:#ef4444;">*</span>',
+    pctLabel: 'Enter Projected EMC Price % <span style="color:#ef4444;">*</span>',
+    resultLabel: 'Projected EMC Price',
+    saveLabel: 'Save / Update Projected',
+    endpoint: 'projected-financial'
+  },
+  submitted: {
+    key: 'submitted',
+    badge: 'Submitted Phase',
+    pillClass: 'fin-phase-pill-submitted',
+    tableLabel: 'All Projects — Submitted Phase',
+    dprCol: 'Submitted DPR Cost (₹)',
+    revCol: 'Submitted EMC Revenue (₹)',
+    dprLabel: 'Enter Submitted DPR Cost (Excluding GST) in ₹ <span style="color:#ef4444;">*</span>',
+    pctLabel: 'Enter Submitted EMC Revenue % <span style="color:#ef4444;">*</span>',
+    resultLabel: 'Submitted EMC Revenue',
+    saveLabel: 'Save / Update Submitted',
+    endpoint: 'submitted-financial'
+  },
+  approved: {
+    key: 'approved',
+    badge: 'Approved Phase',
+    pillClass: 'fin-phase-pill-approved',
+    tableLabel: 'All Projects — Approved Phase',
+    dprCol: 'Approved DPR Cost (₹)',
+    revCol: 'Approved EMC Revenue (₹)',
+    dprLabel: 'Enter Approved DPR Cost (Excluding GST) in ₹ <span style="color:#ef4444;">*</span>',
+    pctLabel: 'Enter Approved EMC Revenue % <span style="color:#ef4444;">*</span>',
+    resultLabel: 'Approved EMC Revenue',
+    saveLabel: 'Save / Update Approved',
+    endpoint: 'approved-financial'
+  },
+  billing: {
+    key: 'billing',
+    badge: 'Billing Phase',
+    pillClass: 'fin-phase-pill-billing',
+    tableLabel: 'All Projects — Billing Phase',
+    saveLabel: 'Save / Update Billing',
+    endpoint: 'billing-financial'
+  }
+};
+
+function finIsApprovedProject(p) {
+  if (!p) return false;
+  const st = (p.current_status || '').toLowerCase();
+  const prog = Number(p.progress_pct || 0);
+  const isComp = st.includes('approved') || st.includes('complete') || prog >= 100;
+  return isComp || Number(p.approved_dpr_cost) > 0 || Number(p.approved_billing_cost) > 0 || Number(p.bill_claimed) > 0;
+}
+
+function getPhaseFinancialValues(p, phase) {
+  if (!p) return { dpr: 0, pct: 0, rev: 0, claimed: 0, received: 0, balance: 0, entered: false };
+  if (phase === 'projected') {
+    const pDpr = Number(p.projected_dpr_cost || 0);
+    const pPctRaw = Number(p.projected_billing_pct || 0);
+    const pRevRaw = Number(p.projected_billing_cost || 0);
+    const legDpr = Number(p.dpr_cost || 0);
+    const dpr = pDpr > 0 ? pDpr : legDpr;
+    let rev = 0;
+    if (pRevRaw > 0) {
+      rev = pRevRaw;
+    } else if (pDpr > 0 && pPctRaw > 0) {
+      rev = Math.round(pDpr * (pPctRaw / 100) * 100) / 100;
+    } else if (legDpr > 0) {
+      rev = Number(p.billing_cost || 0) > 0
+        ? Number(p.billing_cost)
+        : Math.round(legDpr * (Number(p.billing_pct || 0) / 100) * 100) / 100;
+    }
+    const pct = pPctRaw > 0
+      ? pPctRaw
+      : (dpr > 0 && rev > 0 ? Math.round((rev / dpr) * 10000) / 100 : (legDpr > 0 ? Number(p.billing_pct || 0) : 0));
+    return { dpr, pct, rev, entered: dpr > 0 || rev > 0 };
+  }
+  if (phase === 'submitted') {
+    const dpr = Number(p.submitted_dpr_cost || 0);
+    const pctRaw = Number(p.submitted_billing_pct || 0);
+    const revRaw = Number(p.submitted_billing_cost || 0);
+    const rev = revRaw > 0 ? revRaw : (dpr > 0 && pctRaw > 0 ? Math.round(dpr * (pctRaw / 100) * 100) / 100 : 0);
+    const pct = pctRaw > 0 ? pctRaw : (dpr > 0 && rev > 0 ? Math.round((rev / dpr) * 10000) / 100 : 0);
+    return { dpr, pct, rev, entered: dpr > 0 || rev > 0 };
+  }
+  if (phase === 'approved') {
+    const aDpr = Number(p.approved_dpr_cost || 0);
+    const aPctRaw = Number(p.approved_billing_pct || 0);
+    const aRevRaw = Number(p.approved_billing_cost || 0);
+    const legDpr = Number(p.dpr_cost || 0);
+    const isApp = finIsApprovedProject(p);
+    const dpr = aDpr > 0 ? aDpr : (isApp ? legDpr : 0);
+    let rev = 0;
+    if (aRevRaw > 0) {
+      rev = aRevRaw;
+    } else if (aDpr > 0 && aPctRaw > 0) {
+      rev = Math.round(aDpr * (aPctRaw / 100) * 100) / 100;
+    } else if (isApp && legDpr > 0) {
+      rev = Number(p.billing_cost || 0);
+    }
+    const pct = aPctRaw > 0
+      ? aPctRaw
+      : (dpr > 0 && rev > 0 ? Math.round((rev / dpr) * 10000) / 100 : (isApp && legDpr > 0 ? Number(p.billing_pct || 0) : 0));
+    return { dpr, pct, rev, entered: aDpr > 0 || aRevRaw > 0 || (isApp && legDpr > 0) };
+  }
+  const claimed = Number(p.bill_claimed || 0);
+  const received = Number(p.received_from_ulb || 0);
+  const balance = Math.round((claimed - received) * 100) / 100;
+  return { claimed, received, balance, entered: claimed > 0 || received > 0 };
+}
 
 function initFinancialProgressUpdateView() {
   fetchProjectsForFinancials().then(() => {
-    populateFinSubDistricts();
-    populateFinAppDistricts();
-    renderFinSubSummaryTable();
-    renderFinAppSummaryTable();
-    switchFinancialSubtab(currentFinancialSubtab || 'submitted');
+    populateFinPhaseFilterOptions();
+    updateFinPhaseCardTotals();
+    switchFinancialPhaseTab(currentFinancialPhase || 'projected', true);
   });
 }
 
@@ -2332,261 +2441,242 @@ function fetchProjectsForFinancials() {
     });
 }
 
-function switchFinancialSubtab(tab) {
-  currentFinancialSubtab = tab;
-  const btnSub = document.getElementById('btnSubtabSubmitted');
-  const btnApp = document.getElementById('btnSubtabApproved');
-  const viewSub = document.getElementById('finSubtabViewSubmitted');
-  const viewApp = document.getElementById('finSubtabViewApproved');
+function switchFinancialPhaseTab(phase, preserveEdit) {
+  if (!FIN_PHASE_META[phase]) phase = 'projected';
+  currentFinancialPhase = phase;
+  const meta = FIN_PHASE_META[phase];
 
-  if (tab === 'submitted') {
-    if (btnSub) btnSub.classList.add('active');
-    if (btnApp) btnApp.classList.remove('active');
-    if (viewSub) viewSub.style.display = 'block';
-    if (viewApp) viewApp.style.display = 'none';
-  } else {
-    if (btnApp) btnApp.classList.add('active');
-    if (btnSub) btnSub.classList.remove('active');
-    if (viewSub) viewSub.style.display = 'none';
-    if (viewApp) viewApp.style.display = 'block';
+  ['projected', 'submitted', 'approved', 'billing'].forEach(k => {
+    const card = document.getElementById(`finPhaseTabCard_${k}`);
+    if (card) card.classList.toggle('active', k === phase);
+  });
+
+  if (!preserveEdit) {
+    closeFinPhaseEditForm();
+  }
+
+  const titleEl = document.getElementById('finPhaseTableTitle');
+  if (titleEl) titleEl.innerText = meta.tableLabel;
+
+  configureFinPhaseFormLabels(phase);
+  renderFinPhaseProjectsTable();
+}
+
+function configureFinPhaseFormLabels(phase) {
+  const meta = FIN_PHASE_META[phase] || FIN_PHASE_META.projected;
+  const badgeEl = document.getElementById('finEditPhaseBadge');
+  if (badgeEl) {
+    badgeEl.className = `fin-phase-pill ${meta.pillClass}`;
+    badgeEl.innerText = meta.badge;
+  }
+
+  const saveLbl = document.getElementById('btnSaveFinPhaseLabel');
+  if (saveLbl) saveLbl.innerText = meta.saveLabel;
+
+  const isBilling = phase === 'billing';
+  const refStrip = document.getElementById('finPhaseRefStrip');
+  const costSec = document.getElementById('finPhaseCostFormSection');
+  const billingSec = document.getElementById('finPhaseBillingFormSection');
+
+  if (refStrip) refStrip.style.display = isBilling ? 'grid' : 'none';
+  if (costSec) costSec.style.display = isBilling ? 'none' : 'block';
+  if (billingSec) billingSec.style.display = isBilling ? 'block' : 'none';
+
+  if (!isBilling) {
+    const dprLbl = document.getElementById('finPhaseDprLabel');
+    const pctLbl = document.getElementById('finPhasePctLabel');
+    const resLbl = document.getElementById('finPhaseCalcResultLabel');
+    if (dprLbl) dprLbl.innerHTML = meta.dprLabel;
+    if (pctLbl) pctLbl.innerHTML = meta.pctLabel;
+    if (resLbl) resLbl.innerText = meta.resultLabel;
   }
 }
 
-// --- SUB-TAB 1: SUBMITTED PROGRESS UPDATE ---
-
-function populateFinSubDistricts() {
-  const distSelect = document.getElementById('finSubDistSelect');
-  if (!distSelect) return;
-  const currVal = distSelect.value;
-  const districts = [...new Set(financialProjectsCache.map(p => p.district).filter(Boolean))].sort();
-  distSelect.innerHTML = '<option value="">Select District</option>' +
-    districts.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
-  if (currVal && districts.includes(currVal)) {
-    distSelect.value = currVal;
+function populateFinPhaseFilterOptions() {
+  const distEl = document.getElementById('finPhaseFilterDistrict');
+  const typeEl = document.getElementById('finPhaseFilterType');
+  if (distEl) {
+    const prev = distEl.value;
+    const dists = [...new Set(financialProjectsCache.map(p => (p.district || '').trim()).filter(Boolean))].sort();
+    distEl.innerHTML = '<option value="">All Districts</option>' +
+      dists.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
+    if (prev && dists.includes(prev)) distEl.value = prev;
   }
+  if (typeEl) {
+    const prev = typeEl.value;
+    const types = [...new Set(financialProjectsCache.map(p => (p.project_type_name || p.project_type || '').trim()).filter(Boolean))].sort();
+    typeEl.innerHTML = '<option value="">All Categories</option>' +
+      types.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
+    if (prev && types.includes(prev)) typeEl.value = prev;
+  }
+  onFinPhaseDistrictChange(true);
 }
 
-function onFinSubDistrictChange() {
-  const distSelect = document.getElementById('finSubDistSelect');
-  const ulbSelect = document.getElementById('finSubUlbSelect');
-  const projSelect = document.getElementById('finSubProjectSelect');
-  const formContainer = document.getElementById('finSubFormContainer');
-  const promptSelect = document.getElementById('finSubPromptSelect');
-
-  if (formContainer) formContainer.style.display = 'none';
-  if (promptSelect) promptSelect.style.display = 'block';
-
-  if (!ulbSelect || !projSelect) return;
-  projSelect.innerHTML = '<option value="">Select Project</option>';
-
-  const selectedDist = distSelect ? (distSelect.value || '').trim() : '';
-  if (!selectedDist) {
-    ulbSelect.innerHTML = '<option value="">Select ULB</option>';
-    return;
+function onFinPhaseDistrictChange(skipRender) {
+  const distEl = document.getElementById('finPhaseFilterDistrict');
+  const ulbEl = document.getElementById('finPhaseFilterUlb');
+  if (ulbEl) {
+    const prevUlb = ulbEl.value;
+    const selDist = distEl ? distEl.value.trim().toLowerCase() : '';
+    const source = selDist
+      ? financialProjectsCache.filter(p => (p.district || '').trim().toLowerCase() === selDist)
+      : financialProjectsCache;
+    const ulbs = [...new Set(source.map(p => (p.ulb || '').trim()).filter(Boolean))].sort();
+    ulbEl.innerHTML = '<option value="">All ULBs</option>' +
+      ulbs.map(u => `<option value="${escapeHtml(u)}">${escapeHtml(u)}</option>`).join('');
+    if (prevUlb && ulbs.includes(prevUlb)) ulbEl.value = prevUlb;
   }
-
-  const ulbs = [...new Set(
-    financialProjectsCache
-      .filter(p => (p.district || '').trim().toLowerCase() === selectedDist.toLowerCase())
-      .map(p => (p.ulb || '').trim())
-      .filter(Boolean)
-  )].sort();
-
-  ulbSelect.innerHTML = '<option value="">Select ULB</option>' +
-    ulbs.map(u => `<option value="${escapeHtml(u)}">${escapeHtml(u)}</option>`).join('');
+  if (!skipRender) renderFinPhaseProjectsTable();
 }
 
-function onFinSubUlbChange() {
-  const distSelect = document.getElementById('finSubDistSelect');
-  const ulbSelect = document.getElementById('finSubUlbSelect');
-  const projSelect = document.getElementById('finSubProjectSelect');
-  const formContainer = document.getElementById('finSubFormContainer');
-  const promptSelect = document.getElementById('finSubPromptSelect');
-
-  if (formContainer) formContainer.style.display = 'none';
-  if (promptSelect) promptSelect.style.display = 'block';
-
-  if (!projSelect) return;
-  const selectedDist = distSelect ? (distSelect.value || '').trim() : '';
-  const selectedUlb = ulbSelect ? (ulbSelect.value || '').trim() : '';
-
-  if (!selectedDist || !selectedUlb) {
-    projSelect.innerHTML = '<option value="">Select Project</option>';
-    return;
-  }
-
-  const projects = financialProjectsCache.filter(p =>
-    (p.district || '').trim().toLowerCase() === selectedDist.toLowerCase() &&
-    (p.ulb || '').trim().toLowerCase() === selectedUlb.toLowerCase()
-  );
-
-  projSelect.innerHTML = '<option value="">Select Project</option>' +
-    projects.map(p => {
-      const pName = p.project_name || p.name || `Project #${p.id}`;
-      return `<option value="${p.id}">${escapeHtml(pName)}</option>`;
-    }).join('');
+function resetFinPhaseFilters() {
+  ['finPhaseFilterDistrict', 'finPhaseFilterUlb', 'finPhaseFilterType', 'finPhaseFilterEntry', 'finPhaseSearchInput'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  onFinPhaseDistrictChange(true);
+  renderFinPhaseProjectsTable();
 }
 
-function onFinSubProjectChange() {
-  const projSelect = document.getElementById('finSubProjectSelect');
-  const formContainer = document.getElementById('finSubFormContainer');
-  const promptSelect = document.getElementById('finSubPromptSelect');
-
-  if (!projSelect || !projSelect.value) {
-    if (formContainer) formContainer.style.display = 'none';
-    if (promptSelect) promptSelect.style.display = 'block';
-    return;
-  }
-
-  const projectId = parseInt(projSelect.value, 10);
-  const proj = financialProjectsCache.find(p => p.id === projectId);
-  if (!proj) return;
-
-  if (promptSelect) promptSelect.style.display = 'none';
-  if (formContainer) formContainer.style.display = 'block';
-
-  const nameEl = document.getElementById('finSubBannerProjectName');
-  const metaEl = document.getElementById('finSubBannerMeta');
-  const statusEl = document.getElementById('finSubBannerStatus');
-  const dprInput = document.getElementById('finSubDprCostInput');
-  const pctInput = document.getElementById('finSubEmcWeightageInput');
-
-  const pName = proj.project_name || proj.name || `Project #${proj.id}`;
-  const pType = proj.project_type_name || proj.project_type || 'Standard';
-  const st = proj.current_status || proj.status || 'Yet to Start';
-
-  if (nameEl) nameEl.innerText = pName;
-  if (metaEl) metaEl.innerText = `${proj.district || 'N/A'} • ${proj.ulb || 'N/A'} • ${pType}`;
-  if (statusEl) {
-    let badgeClass = 'status-badge-not-started';
-    const stLower = st.toLowerCase();
-    if (stLower.includes('completed')) badgeClass = 'status-badge-completed';
-    else if (stLower.includes('progress')) badgeClass = 'status-badge-in-progress';
-    statusEl.innerHTML = `<span class="status-badge ${badgeClass}">${escapeHtml(st)}</span>`;
-  }
-
-  // Pre-fill with the SUBMITTED values. Legacy dpr_cost/billing_pct are used only when nothing was ever
-  // submitted AND nothing is approved yet (approving mirrors the approved DPR into dpr_cost).
-  const hasSubmitted = Number(proj.submitted_dpr_cost) > 0;
-  const hasApproved = Number(proj.approved_dpr_cost) > 0;
-  const prefillDpr = hasSubmitted ? proj.submitted_dpr_cost : (!hasApproved && Number(proj.dpr_cost) > 0 ? proj.dpr_cost : '');
-  const prefillPct = hasSubmitted ? proj.submitted_billing_pct : (!hasApproved && proj.billing_pct != null && Number(proj.dpr_cost) > 0 ? proj.billing_pct : '');
-  if (dprInput) dprInput.value = prefillDpr;
-  if (pctInput) pctInput.value = prefillPct;
-  calculateFinSubLivePreview();
-}
-
-function calculateFinSubLivePreview() {
-  const dprInput = document.getElementById('finSubDprCostInput');
-  const pctInput = document.getElementById('finSubEmcWeightageInput');
-  const expEl = document.getElementById('finSubCalcExplanation');
-  const resEl = document.getElementById('finSubCalcResult');
-
-  const dpr = dprInput ? (parseFloat(dprInput.value) || 0) : 0;
-  const pct = pctInput ? (parseFloat(pctInput.value) || 0) : 0;
-  const estBilling = Math.round((dpr * (pct / 100.0)) * 100) / 100;
-
-  if (expEl) {
-    expEl.innerText = `${formatInrCurrency(dpr)} × (${pct}% ÷ 100)`;
-  }
-  if (resEl) {
-    resEl.innerText = formatInrCurrency(estBilling);
-  }
-}
-
-function resetFinSubForm() {
-  const dprInput = document.getElementById('finSubDprCostInput');
-  const pctInput = document.getElementById('finSubEmcWeightageInput');
-  if (dprInput) dprInput.value = '';
-  if (pctInput) pctInput.value = '';
-  calculateFinSubLivePreview();
-}
-
-function saveSubmittedFinancials() {
-  const projSelect = document.getElementById('finSubProjectSelect');
-  const dprInput = document.getElementById('finSubDprCostInput');
-  const pctInput = document.getElementById('finSubEmcWeightageInput');
-
-  if (!projSelect || !projSelect.value) {
-    showToast('Please select a project first', 'error');
-    return;
-  }
-
-  const projectId = parseInt(projSelect.value, 10);
-  const dpr = dprInput ? (parseFloat(dprInput.value) || 0) : 0;
-  const pct = pctInput ? (parseFloat(pctInput.value) || 0) : 0;
-
-  if (dpr < 0 || pct < 0) {
-    showToast('Values cannot be negative', 'error');
-    return;
-  }
-
-  const btn = document.getElementById('btnSaveSubmittedFin');
-  if (btn) btn.disabled = true;
-
-  fetch(`/api/projects/${projectId}/submitted-financial`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ dpr_cost: dpr, billing_pct: pct })
-  })
-    .then(res => {
-      if (!res.ok) throw new Error('Failed to save submitted financials');
-      return res.json();
-    })
-    .then(updated => {
-      showToast('Submitted financial estimates saved successfully!', 'success');
-      const idx = financialProjectsCache.findIndex(p => p.id === projectId);
-      if (idx !== -1) {
-        financialProjectsCache[idx] = { ...financialProjectsCache[idx], ...updated };
-      }
-      renderFinSubSummaryTable();
-      renderFinAppSummaryTable();
-      const appProjSelect = document.getElementById('finAppProjectSelect');
-      if (appProjSelect && parseInt(appProjSelect.value, 10) === projectId) {
-        onFinAppProjectChange();
-      }
-      loadControlTowerDashboard();
-    })
-    .catch(err => {
-      console.error(err);
-      showToast('Error saving submitted financials: ' + err.message, 'error');
-    })
-    .finally(() => {
-      if (btn) btn.disabled = false;
+function updateFinPhaseCardTotals() {
+  const totalCount = financialProjectsCache.length;
+  ['projected', 'submitted', 'approved'].forEach(phase => {
+    let sumDpr = 0;
+    let sumRev = 0;
+    let entered = 0;
+    financialProjectsCache.forEach(p => {
+      const v = getPhaseFinancialValues(p, phase);
+      sumDpr += v.dpr;
+      sumRev += v.rev;
+      if (v.entered) entered += 1;
     });
+    const cntEl = document.getElementById(`finCardCount_${phase}`);
+    const amtEl = document.getElementById(`finCardAmount_${phase}`);
+    const subEl = document.getElementById(`finCardSub_${phase}`);
+    if (cntEl) cntEl.innerText = `${entered} / ${totalCount}`;
+    if (amtEl) amtEl.innerText = formatInrCrLakh(sumDpr);
+    if (subEl) subEl.innerText = `${phase === 'projected' ? 'EMC Price' : 'EMC Revenue'}: ${formatInrCrLakh(sumRev)}`;
+  });
+
+  let sumClaimed = 0;
+  let sumRecv = 0;
+  let billEntered = 0;
+  financialProjectsCache.forEach(p => {
+    const v = getPhaseFinancialValues(p, 'billing');
+    sumClaimed += v.claimed;
+    sumRecv += v.received;
+    if (v.entered) billEntered += 1;
+  });
+  const sumBal = Math.round((sumClaimed - sumRecv) * 100) / 100;
+  const bCnt = document.getElementById('finCardCount_billing');
+  const bAmt = document.getElementById('finCardAmount_billing');
+  const bSub = document.getElementById('finCardSub_billing');
+  if (bCnt) bCnt.innerText = `${billEntered} / ${totalCount}`;
+  if (bAmt) bAmt.innerText = formatInrCrLakh(sumClaimed);
+  if (bSub) bSub.innerText = `Balance: ${formatInrCrLakh(sumBal)}`;
 }
 
-function renderFinSubSummaryTable() {
-  const tbody = document.getElementById('finSubSummaryTableBody');
-  if (!tbody) return;
+function getFilteredFinPhaseProjects() {
+  const distVal = (document.getElementById('finPhaseFilterDistrict')?.value || '').trim().toLowerCase();
+  const ulbVal = (document.getElementById('finPhaseFilterUlb')?.value || '').trim().toLowerCase();
+  const typeVal = (document.getElementById('finPhaseFilterType')?.value || '').trim().toLowerCase();
+  const entryVal = (document.getElementById('finPhaseFilterEntry')?.value || '').trim().toLowerCase();
+  const searchVal = (document.getElementById('finPhaseSearchInput')?.value || '').trim().toLowerCase();
 
-  const searchInput = document.getElementById('finSubTableSearch');
-  const query = searchInput ? (searchInput.value || '').trim().toLowerCase() : '';
+  return financialProjectsCache.filter(p => {
+    if (distVal && (p.district || '').trim().toLowerCase() !== distVal) return false;
+    if (ulbVal && (p.ulb || '').trim().toLowerCase() !== ulbVal) return false;
+    const pType = (p.project_type_name || p.project_type || '').trim().toLowerCase();
+    if (typeVal && pType !== typeVal) return false;
 
-  let list = financialProjectsCache;
-  if (query) {
-    list = list.filter(p =>
-      (p.project_name || p.name || '').toLowerCase().includes(query) ||
-      (p.district || '').toLowerCase().includes(query) ||
-      (p.ulb || '').toLowerCase().includes(query)
-    );
+    const vals = getPhaseFinancialValues(p, currentFinancialPhase);
+    if (entryVal === 'entered' && !vals.entered) return false;
+    if (entryVal === 'pending' && vals.entered) return false;
+
+    if (searchVal) {
+      const hay = `${p.project_name || p.name || ''} ${p.district || ''} ${p.ulb || ''} ${pType}`.toLowerCase();
+      if (!hay.includes(searchVal)) return false;
+    }
+    return true;
+  });
+}
+
+function renderFinPhaseProjectsTable() {
+  const thead = document.getElementById('finPhaseTableHead');
+  const tbody = document.getElementById('finPhaseTableBody');
+  const countEl = document.getElementById('finPhaseTableCount');
+  if (!thead || !tbody) return;
+
+  const list = getFilteredFinPhaseProjects();
+  if (countEl) {
+    countEl.innerText = `Showing ${list.length} of ${financialProjectsCache.length} projects`;
+  }
+
+  const isBilling = currentFinancialPhase === 'billing';
+  const meta = FIN_PHASE_META[currentFinancialPhase] || FIN_PHASE_META.projected;
+
+  if (isBilling) {
+    thead.innerHTML = `
+      <tr>
+        <th style="width: 44px; text-align: center;">SL</th>
+        <th>District</th>
+        <th>ULB</th>
+        <th>Project Name</th>
+        <th style="text-align: right;">Approved EMC Rev. (₹)</th>
+        <th style="text-align: right;">Bill Claimed (₹)</th>
+        <th style="text-align: right;">Received from ULB (₹)</th>
+        <th style="text-align: right;">Balance Amount (₹)</th>
+        <th style="text-align: center;">Entry Status</th>
+        <th style="width: 82px; text-align: center;">Action</th>
+      </tr>`;
+  } else {
+    thead.innerHTML = `
+      <tr>
+        <th style="width: 44px; text-align: center;">SL</th>
+        <th>District</th>
+        <th>ULB</th>
+        <th>Project Name</th>
+        <th>Category</th>
+        <th style="text-align: right;">${escapeHtml(meta.dprCol)}</th>
+        <th style="text-align: center;">EMC %</th>
+        <th style="text-align: right;">${escapeHtml(meta.revCol)}</th>
+        <th style="text-align: center;">Entry Status</th>
+        <th style="width: 82px; text-align: center;">Action</th>
+      </tr>`;
   }
 
   if (list.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding: 24px; color: #64748b;">No project financial estimates recorded.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; padding: 24px; color: #64748b;">No projects match the selected filters.</td></tr>`;
     return;
   }
 
   tbody.innerHTML = list.map((p, idx) => {
     const pName = p.project_name || p.name || `Project #${p.id}`;
-    const dpr = p.submitted_dpr_cost || p.dpr_cost || 0;
-    const pct = p.submitted_billing_pct !== null && p.submitted_billing_pct !== undefined ? p.submitted_billing_pct : (p.billing_pct || 0);
-    const billing = p.submitted_billing_cost || (dpr > 0 && pct > 0 ? Math.round((dpr * (pct / 100.0)) * 100) / 100 : 0);
-    const st = p.current_status || p.status || 'Yet to Start';
-    let badgeClass = 'status-badge-not-started';
-    const stLower = st.toLowerCase();
-    if (stLower.includes('completed')) badgeClass = 'status-badge-completed';
-    else if (stLower.includes('progress')) badgeClass = 'status-badge-in-progress';
+    const pType = p.project_type_name || p.project_type || 'Standard';
+    const v = getPhaseFinancialValues(p, currentFinancialPhase);
+    const entryPill = v.entered
+      ? '<span class="status-badge status-badge-completed" style="font-size:10.5px; padding:2px 8px;">Entered</span>'
+      : '<span class="status-badge status-badge-not-started" style="font-size:10.5px; padding:2px 8px;">Pending</span>';
+
+    if (isBilling) {
+      const appV = getPhaseFinancialValues(p, 'approved');
+      const balColor = v.balance < 0 ? '#dc2626' : (v.entered ? '#16a34a' : '#64748b');
+      return `
+        <tr>
+          <td style="text-align: center; color: #64748b; font-size: 12px;">${idx + 1}</td>
+          <td><strong>${escapeHtml(p.district || '')}</strong></td>
+          <td>${escapeHtml(p.ulb || '')}</td>
+          <td><strong style="color: #0b1f3a;">${escapeHtml(pName)}</strong></td>
+          <td style="text-align: right; color: #475569; font-weight: 600;">${formatInrCurrency(appV.rev)}</td>
+          <td style="text-align: right; font-weight: 700; color: #0b4ea2;">${formatInrCurrency(v.claimed)}</td>
+          <td style="text-align: right; font-weight: 700; color: #166534;">${formatInrCurrency(v.received)}</td>
+          <td style="text-align: right; font-weight: 800; color: ${balColor};">${formatInrCurrency(v.balance)}</td>
+          <td style="text-align: center;">${entryPill}</td>
+          <td style="text-align: center;">
+            <button type="button" class="btn-action-view" onclick="openFinPhaseEdit(${p.id})" style="height: 26px; padding: 0 10px; font-size: 11px;">Edit</button>
+          </td>
+        </tr>`;
+    }
 
     return `
       <tr>
@@ -2594,355 +2684,210 @@ function renderFinSubSummaryTable() {
         <td><strong>${escapeHtml(p.district || '')}</strong></td>
         <td>${escapeHtml(p.ulb || '')}</td>
         <td><strong style="color: #0b1f3a;">${escapeHtml(pName)}</strong></td>
-        <td style="text-align: right; font-weight: 700; color: #0f172a;">${formatInrCurrency(dpr)}</td>
-        <td style="text-align: center; font-weight: 600; color: #2563eb;">${pct}%</td>
-        <td style="text-align: right; font-weight: 700; color: #0b4ea2;">${formatInrCurrency(billing)}</td>
-        <td style="text-align: center;"><span class="status-badge ${badgeClass}" style="font-size: 10.5px; padding: 2px 7px;">${escapeHtml(st)}</span></td>
+        <td style="font-size: 12px; color: #475569;">${escapeHtml(pType)}</td>
+        <td style="text-align: right; font-weight: 700; color: #0f172a;">${formatInrCurrency(v.dpr)}</td>
+        <td style="text-align: center; font-weight: 600; color: #2563eb;">${Number(v.pct || 0).toFixed(2)}%</td>
+        <td style="text-align: right; font-weight: 700; color: #0b4ea2;">${formatInrCurrency(v.rev)}</td>
+        <td style="text-align: center;">${entryPill}</td>
         <td style="text-align: center;">
-          <button type="button" class="btn-action-view" onclick="editSubmittedFinancialRow(${p.id})" title="Edit Submitted Estimates" style="height: 26px; padding: 0 9px; font-size: 11px;">
-            Edit
-          </button>
+          <button type="button" class="btn-action-view" onclick="openFinPhaseEdit(${p.id})" style="height: 26px; padding: 0 10px; font-size: 11px;">Edit</button>
         </td>
-      </tr>
-    `;
+      </tr>`;
   }).join('');
 }
 
-function filterSubmittedEstimatesTable() {
-  renderFinSubSummaryTable();
-}
-
-function editSubmittedFinancialRow(projectId) {
+function openFinPhaseEdit(projectId) {
   const proj = financialProjectsCache.find(p => p.id === projectId);
   if (!proj) return;
 
-  const distSelect = document.getElementById('finSubDistSelect');
-  const ulbSelect = document.getElementById('finSubUlbSelect');
-  const projSelect = document.getElementById('finSubProjectSelect');
+  const card = document.getElementById('finPhaseEditCard');
+  const idEl = document.getElementById('finEditProjectId');
+  const nameEl = document.getElementById('finEditProjectName');
+  const metaEl = document.getElementById('finEditProjectMeta');
+  if (idEl) idEl.value = proj.id;
 
-  if (distSelect) {
-    distSelect.value = proj.district || '';
-    onFinSubDistrictChange();
-  }
-  if (ulbSelect) {
-    ulbSelect.value = proj.ulb || '';
-    onFinSubUlbChange();
-  }
-  if (projSelect) {
-    projSelect.value = proj.id;
-    onFinSubProjectChange();
-  }
-
-  const formContainer = document.getElementById('finSubFormContainer');
-  if (formContainer) {
-    formContainer.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }
-}
-
-// --- SUB-TAB 2: APPROVED PROGRESS UPDATE ---
-
-function populateFinAppDistricts() {
-  const distSelect = document.getElementById('finAppDistSelect');
-  if (!distSelect) return;
-  const currVal = distSelect.value;
-  const districts = [...new Set(financialProjectsCache.map(p => p.district).filter(Boolean))].sort();
-  distSelect.innerHTML = '<option value="">Select District</option>' +
-    districts.map(d => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
-  if (currVal && districts.includes(currVal)) {
-    distSelect.value = currVal;
-  }
-}
-
-function onFinAppDistrictChange() {
-  const distSelect = document.getElementById('finAppDistSelect');
-  const ulbSelect = document.getElementById('finAppUlbSelect');
-  const projSelect = document.getElementById('finAppProjectSelect');
-  const formContainer = document.getElementById('finAppFormContainer');
-  const promptSelect = document.getElementById('finAppPromptSelect');
-
-  if (formContainer) formContainer.style.display = 'none';
-  if (promptSelect) promptSelect.style.display = 'block';
-
-  if (!ulbSelect || !projSelect) return;
-  projSelect.innerHTML = '<option value="">Select Project</option>';
-
-  const selectedDist = distSelect ? (distSelect.value || '').trim() : '';
-  if (!selectedDist) {
-    ulbSelect.innerHTML = '<option value="">Select ULB</option>';
-    return;
-  }
-
-  const ulbs = [...new Set(
-    financialProjectsCache
-      .filter(p => (p.district || '').trim().toLowerCase() === selectedDist.toLowerCase())
-      .map(p => (p.ulb || '').trim())
-      .filter(Boolean)
-  )].sort();
-
-  ulbSelect.innerHTML = '<option value="">Select ULB</option>' +
-    ulbs.map(u => `<option value="${escapeHtml(u)}">${escapeHtml(u)}</option>`).join('');
-}
-
-function onFinAppUlbChange() {
-  const distSelect = document.getElementById('finAppDistSelect');
-  const ulbSelect = document.getElementById('finAppUlbSelect');
-  const projSelect = document.getElementById('finAppProjectSelect');
-  const formContainer = document.getElementById('finAppFormContainer');
-  const promptSelect = document.getElementById('finAppPromptSelect');
-
-  if (formContainer) formContainer.style.display = 'none';
-  if (promptSelect) promptSelect.style.display = 'block';
-
-  if (!projSelect) return;
-  const selectedDist = distSelect ? (distSelect.value || '').trim() : '';
-  const selectedUlb = ulbSelect ? (ulbSelect.value || '').trim() : '';
-
-  if (!selectedDist || !selectedUlb) {
-    projSelect.innerHTML = '<option value="">Select Project</option>';
-    return;
-  }
-
-  const projects = financialProjectsCache.filter(p =>
-    (p.district || '').trim().toLowerCase() === selectedDist.toLowerCase() &&
-    (p.ulb || '').trim().toLowerCase() === selectedUlb.toLowerCase()
-  );
-
-  projSelect.innerHTML = '<option value="">Select Project</option>' +
-    projects.map(p => {
-      const pName = p.project_name || p.name || `Project #${p.id}`;
-      return `<option value="${p.id}">${escapeHtml(pName)}</option>`;
-    }).join('');
-}
-
-function onFinAppProjectChange() {
-  const projSelect = document.getElementById('finAppProjectSelect');
-  const formContainer = document.getElementById('finAppFormContainer');
-  const promptSelect = document.getElementById('finAppPromptSelect');
-
-  if (!projSelect || !projSelect.value) {
-    if (formContainer) formContainer.style.display = 'none';
-    if (promptSelect) promptSelect.style.display = 'block';
-    return;
-  }
-
-  const projectId = parseInt(projSelect.value, 10);
-  const proj = financialProjectsCache.find(p => p.id === projectId);
-  if (!proj) return;
-
-  if (promptSelect) promptSelect.style.display = 'none';
-  if (formContainer) formContainer.style.display = 'block';
-
-  // Banner details
-  const nameEl = document.getElementById('finAppBannerProjectName');
-  const metaEl = document.getElementById('finAppBannerMeta');
-  const statusEl = document.getElementById('finAppBannerStatus');
   const pName = proj.project_name || proj.name || `Project #${proj.id}`;
   const pType = proj.project_type_name || proj.project_type || 'Standard';
-  const st = proj.current_status || proj.status || 'Yet to Start';
-
   if (nameEl) nameEl.innerText = pName;
   if (metaEl) metaEl.innerText = `${proj.district || 'N/A'} • ${proj.ulb || 'N/A'} • ${pType}`;
-  if (statusEl) {
-    let badgeClass = 'status-badge-not-started';
-    const stLower = st.toLowerCase();
-    if (stLower.includes('completed')) badgeClass = 'status-badge-completed';
-    else if (stLower.includes('progress')) badgeClass = 'status-badge-in-progress';
-    statusEl.innerHTML = `<span class="status-badge ${badgeClass}">${escapeHtml(st)}</span>`;
+
+  configureFinPhaseFormLabels(currentFinancialPhase);
+
+  if (currentFinancialPhase === 'billing') {
+    const pv = getPhaseFinancialValues(proj, 'projected');
+    const sv = getPhaseFinancialValues(proj, 'submitted');
+    const av = getPhaseFinancialValues(proj, 'approved');
+
+    const setTxt = (id, t) => { const el = document.getElementById(id); if (el) el.innerText = t; };
+    setTxt('finRefProjDpr', formatInrCurrency(pv.dpr));
+    setTxt('finRefProjEmc', `${pv.pct.toFixed(2)}% • ${formatInrCurrency(pv.rev)}`);
+    setTxt('finRefSubDpr', formatInrCurrency(sv.dpr));
+    setTxt('finRefSubEmc', `${sv.pct.toFixed(2)}% • ${formatInrCurrency(sv.rev)}`);
+    setTxt('finRefAppDpr', formatInrCurrency(av.dpr));
+    setTxt('finRefAppEmc', `${av.pct.toFixed(2)}% • ${formatInrCurrency(av.rev)}`);
+
+    const claimedEl = document.getElementById('finPhaseBillClaimedInput');
+    const recvEl = document.getElementById('finPhaseReceivedUlbInput');
+    const lockClaimRecv = Number(proj.monthly_records_count) > 0;
+    const lockMsg = lockClaimRecv ? 'This project has month-wise records. Edit Claimed / Received in Project Management.' : '';
+
+    if (claimedEl) {
+      claimedEl.value = Number(proj.bill_claimed) > 0 ? proj.bill_claimed : '';
+      claimedEl.readOnly = lockClaimRecv;
+      claimedEl.title = lockMsg;
+      claimedEl.style.background = lockClaimRecv ? '#f1f5f9' : '';
+    }
+    if (recvEl) {
+      recvEl.value = Number(proj.received_from_ulb) > 0 ? proj.received_from_ulb : '';
+      recvEl.readOnly = lockClaimRecv;
+      recvEl.title = lockMsg;
+      recvEl.style.background = lockClaimRecv ? '#f1f5f9' : '';
+    }
+  } else {
+    const v = getPhaseFinancialValues(proj, currentFinancialPhase);
+    const dprEl = document.getElementById('finPhaseDprInput');
+    const pctEl = document.getElementById('finPhasePctInput');
+    if (dprEl) dprEl.value = v.dpr > 0 ? v.dpr : '';
+    if (pctEl) pctEl.value = v.pct > 0 ? v.pct : '';
   }
 
-  // Read-only reference from Submitted Planning Estimates
-  const refDprEl = document.getElementById('finAppRefDpr');
-  const refBillingEl = document.getElementById('finAppRefBilling');
-  const refPctEl = document.getElementById('finAppRefPct');
+  if (card) {
+    card.style.display = 'block';
+    card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+  calculateFinPhaseLivePreview();
 
-  const subDpr = proj.submitted_dpr_cost || proj.dpr_cost || 0;
-  const subPct = proj.submitted_billing_pct !== null && proj.submitted_billing_pct !== undefined ? proj.submitted_billing_pct : (proj.billing_pct || 0);
-  const subBilling = proj.submitted_billing_cost || (subDpr > 0 && subPct > 0 ? Math.round((subDpr * (subPct / 100.0)) * 100) / 100 : 0);
-
-  if (refDprEl) refDprEl.innerText = formatInrCurrency(subDpr);
-  if (refBillingEl) refBillingEl.innerText = formatInrCurrency(subBilling);
-  if (refPctEl) refPctEl.innerText = `(${subPct}%)`;
-
-  // Approved Execution Inputs
-  const appDprInput = document.getElementById('finAppApprovedDprInput');
-  const appBillingInput = document.getElementById('finAppApprovedBillingInput');
-  const claimedInput = document.getElementById('finAppBillClaimedInput');
-  const recvInput = document.getElementById('finAppReceivedUlbInput');
-
-  const appDpr = proj.approved_dpr_cost || (proj.current_status && proj.current_status.toLowerCase().includes('complet') ? proj.dpr_cost : 0) || 0;
-  const appBilling = proj.approved_billing_cost || (proj.current_status && proj.current_status.toLowerCase().includes('complet') ? proj.billing_cost : 0) || 0;
-
-  if (appDprInput) appDprInput.value = appDpr > 0 ? appDpr : '';
-  if (appBillingInput) appBillingInput.value = appBilling > 0 ? appBilling : '';
-  if (claimedInput) claimedInput.value = proj.bill_claimed !== undefined && proj.bill_claimed !== null && proj.bill_claimed > 0 ? proj.bill_claimed : '';
-  if (recvInput) recvInput.value = proj.received_from_ulb !== undefined && proj.received_from_ulb !== null && proj.received_from_ulb > 0 ? proj.received_from_ulb : '';
-  // Month-wise records are the source of truth for Claimed / Received -> read-only here
-  const lockClaimRecv = Number(proj.monthly_records_count) > 0;
-  const lockMsg = lockClaimRecv ? 'This project has month-wise records. Edit Claimed / Received there (Project Management).' : '';
-  [claimedInput, recvInput].forEach(el => { if (el) { el.readOnly = lockClaimRecv; el.title = lockMsg; el.style.background = lockClaimRecv ? '#f1f5f9' : ''; } });
-  calculateFinAppLivePreview();
+  const focusEl = currentFinancialPhase === 'billing'
+    ? document.getElementById('finPhaseBillClaimedInput')
+    : document.getElementById('finPhaseDprInput');
+  if (focusEl && !focusEl.readOnly) {
+    setTimeout(() => focusEl.focus(), 120);
+  }
 }
 
-function calculateFinAppLivePreview() {
-  const claimedInput = document.getElementById('finAppBillClaimedInput');
-  const recvInput = document.getElementById('finAppReceivedUlbInput');
-  const balDisplay = document.getElementById('finAppBalanceDisplay');
+function closeFinPhaseEditForm() {
+  const card = document.getElementById('finPhaseEditCard');
+  const idEl = document.getElementById('finEditProjectId');
+  if (card) card.style.display = 'none';
+  if (idEl) idEl.value = '';
+}
 
-  const claimed = claimedInput ? (parseFloat(claimedInput.value) || 0) : 0;
-  const recv = recvInput ? (parseFloat(recvInput.value) || 0) : 0;
-  const bal = Math.round((claimed - recv) * 100) / 100;
+function calculateFinPhaseLivePreview() {
+  if (currentFinancialPhase === 'billing') {
+    const claimed = parseFloat(document.getElementById('finPhaseBillClaimedInput')?.value || '') || 0;
+    const recv = parseFloat(document.getElementById('finPhaseReceivedUlbInput')?.value || '') || 0;
+    const bal = Math.round((claimed - recv) * 100) / 100;
 
-  if (balDisplay) {
-    balDisplay.innerText = formatInrCurrency(bal);
-    if (bal < 0) {
-      balDisplay.style.color = '#dc2626';
+    const balEl = document.getElementById('finPhaseBalanceCalcResult');
+    const wordsEl = document.getElementById('finPhaseBalanceWords');
+    if (balEl) {
+      balEl.innerText = formatInrCurrency(bal);
+      balEl.style.color = bal < 0 ? '#dc2626' : '#16a34a';
+      balEl.style.background = bal < 0 ? '#fef2f2' : '#f0fdf4';
+      balEl.style.borderColor = bal < 0 ? '#fecaca' : '#bbf7d0';
+    }
+    if (wordsEl) {
+      if (bal === 0) {
+        wordsEl.innerText = 'Formula: Bill Claimed − Received from ULB';
+      } else {
+        const prefix = bal < 0 ? 'Excess Received: ' : '';
+        wordsEl.innerText = `${prefix}${numberToIndianRupeesWords(Math.abs(bal))}`;
+      }
+    }
+    return;
+  }
+
+  const dpr = parseFloat(document.getElementById('finPhaseDprInput')?.value || '') || 0;
+  const pct = parseFloat(document.getElementById('finPhasePctInput')?.value || '') || 0;
+  const est = Math.round((dpr * (pct / 100)) * 100) / 100;
+
+  const expEl = document.getElementById('finPhaseCalcExplanation');
+  const resEl = document.getElementById('finPhaseCalcResult');
+  const wordsEl = document.getElementById('finPhaseCalcWords');
+  if (expEl) expEl.innerText = `${formatInrCurrency(dpr)} × (${pct}% ÷ 100)`;
+  if (resEl) resEl.innerText = formatInrCurrency(est);
+  if (wordsEl) wordsEl.innerText = est > 0 ? numberToIndianRupeesWords(est) : '';
+}
+
+function saveFinPhaseEntry() {
+  const idVal = document.getElementById('finEditProjectId')?.value;
+  const projectId = parseInt(idVal || '0', 10);
+  if (!projectId) {
+    showToast('Select a project row to edit first', 'error');
+    return;
+  }
+
+  const phase = currentFinancialPhase;
+  const meta = FIN_PHASE_META[phase] || FIN_PHASE_META.projected;
+  let payload = {};
+
+  if (phase === 'billing') {
+    const claimed = parseFloat(document.getElementById('finPhaseBillClaimedInput')?.value || '') || 0;
+    const recv = parseFloat(document.getElementById('finPhaseReceivedUlbInput')?.value || '') || 0;
+    if (claimed < 0 || recv < 0) {
+      showToast('Billing amounts cannot be negative', 'error');
+      return;
+    }
+    payload = { bill_claimed: claimed, received_from_ulb: recv };
+  } else {
+    const dpr = parseFloat(document.getElementById('finPhaseDprInput')?.value || '') || 0;
+    const pct = parseFloat(document.getElementById('finPhasePctInput')?.value || '') || 0;
+    if (dpr < 0 || pct < 0 || pct > 100) {
+      showToast('Enter valid non-negative DPR cost and EMC % (0–100)', 'error');
+      return;
+    }
+    const rev = Math.round((dpr * (pct / 100)) * 100) / 100;
+    if (phase === 'approved') {
+      payload = { approved_dpr_cost: dpr, approved_billing_pct: pct, approved_billing_cost: rev };
     } else {
-      balDisplay.style.color = '#16a34a';
+      payload = { dpr_cost: dpr, billing_pct: pct, billing_cost: rev };
     }
   }
-}
 
-function saveApprovedFinancials() {
-  const projSelect = document.getElementById('finAppProjectSelect');
-  const appDprInput = document.getElementById('finAppApprovedDprInput');
-  const appBillingInput = document.getElementById('finAppApprovedBillingInput');
-  const claimedInput = document.getElementById('finAppBillClaimedInput');
-  const recvInput = document.getElementById('finAppReceivedUlbInput');
-
-  if (!projSelect || !projSelect.value) {
-    showToast('Please select a project first', 'error');
-    return;
-  }
-
-  const projectId = parseInt(projSelect.value, 10);
-  const appDpr = appDprInput ? (parseFloat(appDprInput.value) || 0) : 0;
-  const appBilling = appBillingInput ? (parseFloat(appBillingInput.value) || 0) : 0;
-  const claimed = claimedInput ? (parseFloat(claimedInput.value) || 0) : 0;
-  const recv = recvInput ? (parseFloat(recvInput.value) || 0) : 0;
-
-  if (appDpr < 0 || appBilling < 0 || claimed < 0 || recv < 0) {
-    showToast('Amounts cannot be negative', 'error');
-    return;
-  }
-
-  const btn = document.getElementById('btnSaveApprovedFin');
+  const btn = document.getElementById('btnSaveFinPhase');
+  const lbl = document.getElementById('btnSaveFinPhaseLabel');
   if (btn) btn.disabled = true;
+  if (lbl) lbl.innerText = 'Saving...';
 
-  fetch(`/api/projects/${projectId}/approved-financial`, {
+  fetch(`/api/projects/${projectId}/${meta.endpoint}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      approved_dpr_cost: appDpr > 0 ? appDpr : null,
-      approved_billing_cost: appBilling > 0 ? appBilling : null,
-      bill_claimed: claimed,
-      received_from_ulb: recv
-    })
+    body: JSON.stringify(payload)
   })
-    .then(res => {
-      if (!res.ok) throw new Error('Failed to save approved financials');
+    .then(async res => {
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.detail || `Failed to save ${meta.badge} entry`);
+      }
       return res.json();
     })
     .then(updated => {
       if (updated && updated.warning) {
         showToast(updated.warning, 'info');
       } else {
-        showToast('Approved financial execution values saved successfully!', 'success');
+        showToast(`${meta.badge} updated successfully!`, 'success');
       }
       const idx = financialProjectsCache.findIndex(p => p.id === projectId);
       if (idx !== -1) {
         financialProjectsCache[idx] = { ...financialProjectsCache[idx], ...updated };
       }
-      renderFinAppSummaryTable();
+      const allIdx = (allProjectsCache || []).findIndex(p => p.id === projectId);
+      if (allIdx !== -1) {
+        allProjectsCache[allIdx] = { ...allProjectsCache[allIdx], ...updated };
+      }
+      closeFinPhaseEditForm();
+      updateFinPhaseCardTotals();
+      renderFinPhaseProjectsTable();
       loadControlTowerDashboard();
     })
     .catch(err => {
       console.error(err);
-      showToast('Error saving approved financials: ' + err.message, 'error');
+      showToast('Error saving financial entry: ' + err.message, 'error');
     })
     .finally(() => {
       if (btn) btn.disabled = false;
+      if (lbl) lbl.innerText = meta.saveLabel;
     });
-}
-
-function renderFinAppSummaryTable() {
-  const tbody = document.getElementById('finAppSummaryTableBody');
-  if (!tbody) return;
-
-  const searchInput = document.getElementById('finAppTableSearch');
-  const query = searchInput ? (searchInput.value || '').trim().toLowerCase() : '';
-
-  let list = financialProjectsCache;
-  if (query) {
-    list = list.filter(p =>
-      (p.project_name || p.name || '').toLowerCase().includes(query) ||
-      (p.district || '').toLowerCase().includes(query) ||
-      (p.ulb || '').toLowerCase().includes(query)
-    );
-  }
-
-  if (list.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; padding: 24px; color: #64748b;">No approved financial execution records found.</td></tr>`;
-    return;
-  }
-
-  tbody.innerHTML = list.map((p, idx) => {
-    const pName = p.project_name || p.name || `Project #${p.id}`;
-    const dpr = p.approved_dpr_cost || (p.current_status && p.current_status.toLowerCase().includes('complet') ? p.dpr_cost : 0) || 0;
-    const billing = p.approved_billing_cost || (p.current_status && p.current_status.toLowerCase().includes('complet') ? p.billing_cost : 0) || 0;
-    const claimed = p.bill_claimed || 0;
-    const recv = p.received_from_ulb || 0;
-    const bal = p.balance !== undefined && p.balance !== null ? p.balance : Math.round((claimed - recv) * 100) / 100;
-
-    return `
-      <tr>
-        <td style="text-align: center; color: #64748b; font-size: 12px;">${idx + 1}</td>
-        <td><strong>${escapeHtml(p.district || '')}</strong></td>
-        <td>${escapeHtml(p.ulb || '')}</td>
-        <td><strong style="color: #0b1f3a;">${escapeHtml(pName)}</strong></td>
-        <td style="text-align: right; font-weight: 600; color: #0f172a;">${formatInrCurrency(dpr)}</td>
-        <td style="text-align: right; font-weight: 600; color: #0b4ea2;">${formatInrCurrency(billing)}</td>
-        <td style="text-align: right; font-weight: 600; color: #475569;">${formatInrCurrency(claimed)}</td>
-        <td style="text-align: right; font-weight: 600; color: #166534;">${formatInrCurrency(recv)}</td>
-        <td style="text-align: right; font-weight: 700; color: ${bal < 0 ? '#dc2626' : '#16a34a'};">${formatInrCurrency(bal)}</td>
-        <td style="text-align: center;">
-          <button type="button" class="btn-action-view" onclick="editApprovedFinancialRow(${p.id})" title="Edit Approved Financials" style="height: 26px; padding: 0 9px; font-size: 11px;">
-            Edit
-          </button>
-        </td>
-      </tr>
-    `;
-  }).join('');
-}
-
-function filterApprovedFinancialsTable() {
-  renderFinAppSummaryTable();
-}
-
-function editApprovedFinancialRow(projectId) {
-  const proj = financialProjectsCache.find(p => p.id === projectId);
-  if (!proj) return;
-
-  const distSelect = document.getElementById('finAppDistSelect');
-  const ulbSelect = document.getElementById('finAppUlbSelect');
-  const projSelect = document.getElementById('finAppProjectSelect');
-
-  if (distSelect) {
-    distSelect.value = proj.district || '';
-    onFinAppDistrictChange();
-  }
-  if (ulbSelect) {
-    ulbSelect.value = proj.ulb || '';
-    onFinAppUlbChange();
-  }
-  if (projSelect) {
-    projSelect.value = proj.id;
-    onFinAppProjectChange();
-  }
-
-  const formContainer = document.getElementById('finAppFormContainer');
-  if (formContainer) {
-    formContainer.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }
 }
 
 // ======================================================================
@@ -3213,12 +3158,12 @@ const KPI_MODAL_CONFIGS = {
 
   estimated_dpr_cost: {
     title: 'Projected DPR Cost',
-    subtitle: 'Project-wise estimated DPR values submitted for planning and budget approval',
+    subtitle: 'Project-wise Projected DPR values (strictly isolated from Submitted & Approved phases)',
     icon: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#0b4ea2" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>',
-    filter: () => true,
-    headers: ['SL', 'Project Name', 'District', 'ULB', 'Estimated DPR Cost (₹)', 'Current Status', 'Progress'],
+    filter: (p) => getPhaseFinancialValues(p, 'projected').dpr > 0,
+    headers: ['SL', 'Project Name', 'District', 'ULB', 'Projected DPR Cost (₹)', 'Current Status', 'Progress'],
     renderRow: (p, idx) => {
-      const dpr = Number(p.submitted_dpr_cost > 0 ? p.submitted_dpr_cost : (p.dpr_cost || 0));
+      const dpr = getPhaseFinancialValues(p, 'projected').dpr;
       return `
         <tr>
           <td style="text-align: center; color: #64748b;">${idx + 1}</td>
@@ -3231,18 +3176,18 @@ const KPI_MODAL_CONFIGS = {
         </tr>
       `;
     },
-    exportHeaders: ['SL', 'Project Name', 'District', 'ULB', 'Estimated DPR Cost (INR)', 'Current Status', 'Progress (%)'],
+    exportHeaders: ['SL', 'Project Name', 'District', 'ULB', 'Projected DPR Cost (INR)', 'Current Status', 'Progress (%)'],
     exportRow: (p, idx) => {
-      const dpr = Number(p.submitted_dpr_cost > 0 ? p.submitted_dpr_cost : (p.dpr_cost || 0));
+      const dpr = getPhaseFinancialValues(p, 'projected').dpr;
       return [idx + 1, p.project_name, p.district, p.ulb, dpr, p.current_status, p.progress_pct || 0];
     },
     calcTotals: (items) => {
-      const sumDpr = items.reduce((acc, p) => acc + Number(p.submitted_dpr_cost > 0 ? p.submitted_dpr_cost : (p.dpr_cost || 0)), 0);
+      const sumDpr = items.reduce((acc, p) => acc + getPhaseFinancialValues(p, 'projected').dpr, 0);
       return {
-        summaryHtml: `<span>Total Estimated DPR: <strong style="color:#0b4ea2; font-weight:800;">${formatInrCurrency(sumDpr)}</strong></span> <span style="font-size:11px; color:#64748b; font-style:italic;">(${numberToIndianRupeesWords(sumDpr)})</span>`,
+        summaryHtml: `<span>Total Projected DPR: <strong style="color:#0b4ea2; font-weight:800;">${formatInrCurrency(sumDpr)}</strong></span> <span style="font-size:11px; color:#64748b; font-style:italic;">(${numberToIndianRupeesWords(sumDpr)})</span>`,
         footHtml: `
           <tr>
-            <td colspan="4" style="text-align: right; font-weight: 700; padding: 10px 14px;">Total Estimated DPR Cost:</td>
+            <td colspan="4" style="text-align: right; font-weight: 700; padding: 10px 14px;">Total Projected DPR Cost:</td>
             <td style="text-align: right; font-weight: 800; color: #0b4ea2; padding: 10px 14px;">${formatInrCurrency(sumDpr)}</td>
             <td colspan="2"></td>
           </tr>
@@ -3253,54 +3198,37 @@ const KPI_MODAL_CONFIGS = {
 
   projected_emc_revenue: {
     title: 'Projected EMC Price',
-    subtitle: 'Project-wise Projected EMC Revenue (Estimated DPR Cost × EMC Revenue % Rate)',
+    subtitle: 'Project-wise Projected EMC Price (Projected DPR Cost × Projected EMC %)',
     icon: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#2563eb" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>',
-    filter: () => true,
-    headers: ['SL', 'Project Name', 'District', 'ULB', 'Estimated DPR Cost (₹)', 'EMC Rate (%)', 'Projected EMC Revenue (₹)'],
+    filter: (p) => {
+      const v = getPhaseFinancialValues(p, 'projected');
+      return v.dpr > 0 || v.rev > 0;
+    },
+    headers: ['SL', 'Project Name', 'District', 'ULB', 'Projected DPR Cost (₹)', 'EMC Rate (%)', 'Projected EMC Price (₹)'],
     renderRow: (p, idx) => {
-      const dpr = Number(p.submitted_dpr_cost > 0 ? p.submitted_dpr_cost : (p.dpr_cost || 0));
-      let rate = Number(p.submitted_billing_pct !== null && p.submitted_billing_pct !== undefined && Number(p.submitted_billing_pct) > 0 ? p.submitted_billing_pct : (p.billing_pct || 0));
-      if (rate >= 50 && (p.submitted_billing_cost > 0 || p.billing_cost > 0) && dpr > 0) {
-        const refCost = Number(p.submitted_billing_cost > 0 ? p.submitted_billing_cost : p.billing_cost);
-        rate = (refCost / dpr) * 100.0;
-      }
-      const rev = Number(p.submitted_billing_cost > 0 ? p.submitted_billing_cost : Math.round(dpr * (rate / 100.0) * 100) / 100);
+      const v = getPhaseFinancialValues(p, 'projected');
       return `
         <tr>
           <td style="text-align: center; color: #64748b;">${idx + 1}</td>
           <td><strong style="color: #0b1f3a;">${escapeHtml(p.project_name)}</strong></td>
           <td>${escapeHtml(p.district)}</td>
           <td>${escapeHtml(p.ulb)}</td>
-          <td style="text-align: right; font-weight: 600; color: #0f172a;">${formatInrCurrency(dpr)}</td>
-          <td style="text-align: right; font-weight: 600; color: #64748b;">${rate.toFixed(2)}%</td>
-          <td style="text-align: right; font-weight: 800; color: #2563eb;">${formatInrCurrency(rev)}</td>
+          <td style="text-align: right; font-weight: 600; color: #0f172a;">${formatInrCurrency(v.dpr)}</td>
+          <td style="text-align: right; font-weight: 600; color: #64748b;">${v.pct.toFixed(2)}%</td>
+          <td style="text-align: right; font-weight: 800; color: #2563eb;">${formatInrCurrency(v.rev)}</td>
         </tr>
       `;
     },
-    exportHeaders: ['SL', 'Project Name', 'District', 'ULB', 'Estimated DPR Cost (INR)', 'EMC Rate (%)', 'Projected EMC Revenue (INR)'],
+    exportHeaders: ['SL', 'Project Name', 'District', 'ULB', 'Projected DPR Cost (INR)', 'EMC Rate (%)', 'Projected EMC Price (INR)'],
     exportRow: (p, idx) => {
-      const dpr = Number(p.submitted_dpr_cost > 0 ? p.submitted_dpr_cost : (p.dpr_cost || 0));
-      let rate = Number(p.submitted_billing_pct !== null && p.submitted_billing_pct !== undefined && Number(p.submitted_billing_pct) > 0 ? p.submitted_billing_pct : (p.billing_pct || 0));
-      if (rate >= 50 && (p.submitted_billing_cost > 0 || p.billing_cost > 0) && dpr > 0) {
-        const refCost = Number(p.submitted_billing_cost > 0 ? p.submitted_billing_cost : p.billing_cost);
-        rate = (refCost / dpr) * 100.0;
-      }
-      const rev = Number(p.submitted_billing_cost > 0 ? p.submitted_billing_cost : Math.round(dpr * (rate / 100.0) * 100) / 100);
-      return [idx + 1, p.project_name, p.district, p.ulb, dpr, rate.toFixed(2), rev];
+      const v = getPhaseFinancialValues(p, 'projected');
+      return [idx + 1, p.project_name, p.district, p.ulb, v.dpr, v.pct.toFixed(2), v.rev];
     },
     calcTotals: (items) => {
-      const sumDpr = items.reduce((acc, p) => acc + Number(p.submitted_dpr_cost > 0 ? p.submitted_dpr_cost : (p.dpr_cost || 0)), 0);
-      const sumRev = items.reduce((acc, p) => {
-        const dpr = Number(p.submitted_dpr_cost > 0 ? p.submitted_dpr_cost : (p.dpr_cost || 0));
-        let rate = Number(p.submitted_billing_pct !== null && p.submitted_billing_pct !== undefined && Number(p.submitted_billing_pct) > 0 ? p.submitted_billing_pct : (p.billing_pct || 0));
-        if (rate >= 50 && (p.submitted_billing_cost > 0 || p.billing_cost > 0) && dpr > 0) {
-          const refCost = Number(p.submitted_billing_cost > 0 ? p.submitted_billing_cost : p.billing_cost);
-          rate = (refCost / dpr) * 100.0;
-        }
-        return acc + Number(p.submitted_billing_cost > 0 ? p.submitted_billing_cost : Math.round(dpr * (rate / 100.0) * 100) / 100);
-      }, 0);
+      const sumDpr = items.reduce((acc, p) => acc + getPhaseFinancialValues(p, 'projected').dpr, 0);
+      const sumRev = items.reduce((acc, p) => acc + getPhaseFinancialValues(p, 'projected').rev, 0);
       return {
-        summaryHtml: `<span>Total Projected EMC Revenue: <strong style="color:#2563eb; font-weight:800;">${formatInrCurrency(sumRev)}</strong></span> <span style="font-size:11px; color:#64748b; font-style:italic;">(${numberToIndianRupeesWords(sumRev)})</span>`,
+        summaryHtml: `<span>Total Projected EMC Price: <strong style="color:#2563eb; font-weight:800;">${formatInrCurrency(sumRev)}</strong></span> <span style="font-size:11px; color:#64748b; font-style:italic;">(${numberToIndianRupeesWords(sumRev)})</span>`,
         footHtml: `
           <tr>
             <td colspan="4" style="text-align: right; font-weight: 700; padding: 10px 14px;">Total Summary:</td>
@@ -3315,17 +3243,12 @@ const KPI_MODAL_CONFIGS = {
 
   completed_dpr_cost: {
     title: 'Approved DPR Cost',
-    subtitle: 'Approved DPR cost for projects in approved / sanctioned execution stage',
+    subtitle: 'Approved DPR cost (strictly isolated from Projected & Submitted phases)',
     icon: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#10b981" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="16 12 12 8 8 12"/><line x1="12" y1="16" x2="12" y2="8"/></svg>',
-    filter: (p) => {
-      const st = (p.current_status || '').toLowerCase();
-      const prog = Number(p.progress_pct || 0);
-      const isComp = st.includes('approved') || st.includes('complete') || prog >= 100;
-      return isComp || Number(p.approved_billing_cost) > 0 || Number(p.bill_claimed) > 0;
-    },
+    filter: (p) => finIsApprovedProject(p) && getPhaseFinancialValues(p, 'approved').dpr > 0,
     headers: ['SL', 'Project Name', 'District', 'ULB', 'Approved DPR Cost (₹)', 'Current Status', 'Progress'],
     renderRow: (p, idx) => {
-      const dpr = Number(p.approved_dpr_cost > 0 ? p.approved_dpr_cost : (p.dpr_cost || 0));
+      const dpr = getPhaseFinancialValues(p, 'approved').dpr;
       return `
         <tr>
           <td style="text-align: center; color: #64748b;">${idx + 1}</td>
@@ -3340,11 +3263,11 @@ const KPI_MODAL_CONFIGS = {
     },
     exportHeaders: ['SL', 'Project Name', 'District', 'ULB', 'Approved DPR Cost (INR)', 'Current Status', 'Progress (%)'],
     exportRow: (p, idx) => {
-      const dpr = Number(p.approved_dpr_cost > 0 ? p.approved_dpr_cost : (p.dpr_cost || 0));
+      const dpr = getPhaseFinancialValues(p, 'approved').dpr;
       return [idx + 1, p.project_name, p.district, p.ulb, dpr, p.current_status, p.progress_pct || 0];
     },
     calcTotals: (items) => {
-      const sumDpr = items.reduce((acc, p) => acc + Number(p.approved_dpr_cost > 0 ? p.approved_dpr_cost : (p.dpr_cost || 0)), 0);
+      const sumDpr = items.reduce((acc, p) => acc + getPhaseFinancialValues(p, 'approved').dpr, 0);
       return {
         summaryHtml: `<span>Total Approved DPR: <strong style="color:#0f172a; font-weight:800;">${formatInrCurrency(sumDpr)}</strong></span> <span style="font-size:11px; color:#64748b; font-style:italic;">(${numberToIndianRupeesWords(sumDpr)})</span>`,
         footHtml: `
@@ -3360,64 +3283,36 @@ const KPI_MODAL_CONFIGS = {
 
   billing_cost: {
     title: 'Approved EMC Revenue',
-    subtitle: 'Project-wise approved billing entitlement value based on approved DPR and billing %',
+    subtitle: 'Project-wise approved EMC revenue based on Approved DPR and Approved EMC %',
     icon: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#0b4ea2" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/></svg>',
-    filter: (p) => {
-      const st = (p.current_status || '').toLowerCase();
-      const prog = Number(p.progress_pct || 0);
-      const isComp = st.includes('approved') || st.includes('complete') || prog >= 100;
-      const isApp = isComp || Number(p.approved_billing_cost) > 0 || Number(p.bill_claimed) > 0;
-      return isApp && (Number(p.approved_billing_cost) > 0 || Number(p.billing_cost) > 0);
-    },
-    headers: ['SL', 'Project Name', 'District', 'ULB', 'Approved DPR Cost (₹)', 'Billing Rate (%)', 'Approved Billing Cost (₹)'],
+    filter: (p) => finIsApprovedProject(p) && getPhaseFinancialValues(p, 'approved').rev > 0,
+    headers: ['SL', 'Project Name', 'District', 'ULB', 'Approved DPR Cost (₹)', 'EMC Rate (%)', 'Approved EMC Revenue (₹)'],
     renderRow: (p, idx) => {
-      const dpr = Number(p.approved_dpr_cost > 0 ? p.approved_dpr_cost : (p.dpr_cost || 0));
-      const bCost = Number(p.approved_billing_cost > 0 ? p.approved_billing_cost : (p.billing_cost || 0));
-      let rate = 0;
-      if (dpr > 0 && bCost > 0) {
-        rate = (bCost / dpr) * 100.0;
-      } else if (p.submitted_billing_pct && Number(p.submitted_billing_pct) > 0 && Number(p.submitted_billing_pct) < 50) {
-        rate = Number(p.submitted_billing_pct);
-      } else if (p.billing_pct && Number(p.billing_pct) > 0 && Number(p.billing_pct) < 50) {
-        rate = Number(p.billing_pct);
-      } else if (p.billing_pct) {
-        rate = Number(p.billing_pct);
-      }
+      const v = getPhaseFinancialValues(p, 'approved');
       return `
         <tr>
           <td style="text-align: center; color: #64748b;">${idx + 1}</td>
           <td><strong style="color: #0b1f3a;">${escapeHtml(p.project_name)}</strong></td>
           <td>${escapeHtml(p.district)}</td>
           <td>${escapeHtml(p.ulb)}</td>
-          <td style="text-align: right; font-weight: 600; color: #0f172a;">${formatInrCurrency(dpr)}</td>
-          <td style="text-align: right; font-weight: 600; color: #64748b;">${rate.toFixed(2)}%</td>
-          <td style="text-align: right; font-weight: 800; color: #0b4ea2;">${formatInrCurrency(bCost)}</td>
+          <td style="text-align: right; font-weight: 600; color: #0f172a;">${formatInrCurrency(v.dpr)}</td>
+          <td style="text-align: right; font-weight: 600; color: #64748b;">${v.pct.toFixed(2)}%</td>
+          <td style="text-align: right; font-weight: 800; color: #0b4ea2;">${formatInrCurrency(v.rev)}</td>
         </tr>
       `;
     },
-    exportHeaders: ['SL', 'Project Name', 'District', 'ULB', 'Approved DPR Cost (INR)', 'Billing Rate (%)', 'Approved Billing Cost (INR)'],
+    exportHeaders: ['SL', 'Project Name', 'District', 'ULB', 'Approved DPR Cost (INR)', 'EMC Rate (%)', 'Approved EMC Revenue (INR)'],
     exportRow: (p, idx) => {
-      const dpr = Number(p.approved_dpr_cost > 0 ? p.approved_dpr_cost : (p.dpr_cost || 0));
-      const bCost = Number(p.approved_billing_cost > 0 ? p.approved_billing_cost : (p.billing_cost || 0));
-      let rate = 0;
-      if (dpr > 0 && bCost > 0) {
-        rate = (bCost / dpr) * 100.0;
-      } else if (p.submitted_billing_pct && Number(p.submitted_billing_pct) > 0 && Number(p.submitted_billing_pct) < 50) {
-        rate = Number(p.submitted_billing_pct);
-      } else if (p.billing_pct && Number(p.billing_pct) > 0 && Number(p.billing_pct) < 50) {
-        rate = Number(p.billing_pct);
-      } else if (p.billing_pct) {
-        rate = Number(p.billing_pct);
-      }
-      return [idx + 1, p.project_name, p.district, p.ulb, dpr, rate.toFixed(2), bCost];
+      const v = getPhaseFinancialValues(p, 'approved');
+      return [idx + 1, p.project_name, p.district, p.ulb, v.dpr, v.pct.toFixed(2), v.rev];
     },
     calcTotals: (items) => {
-      const sumBCost = items.reduce((acc, p) => acc + Number(p.approved_billing_cost > 0 ? p.approved_billing_cost : (p.billing_cost || 0)), 0);
+      const sumBCost = items.reduce((acc, p) => acc + getPhaseFinancialValues(p, 'approved').rev, 0);
       return {
-        summaryHtml: `<span>Total Approved Billing Cost: <strong style="color:#0b4ea2; font-weight:800;">${formatInrCurrency(sumBCost)}</strong></span> <span style="font-size:11px; color:#64748b; font-style:italic;">(${numberToIndianRupeesWords(sumBCost)})</span>`,
+        summaryHtml: `<span>Total Approved EMC Revenue: <strong style="color:#0b4ea2; font-weight:800;">${formatInrCurrency(sumBCost)}</strong></span> <span style="font-size:11px; color:#64748b; font-style:italic;">(${numberToIndianRupeesWords(sumBCost)})</span>`,
         footHtml: `
           <tr>
-            <td colspan="6" style="text-align: right; font-weight: 700; padding: 10px 14px;">Total Approved Billing Cost:</td>
+            <td colspan="6" style="text-align: right; font-weight: 700; padding: 10px 14px;">Total Approved EMC Revenue:</td>
             <td style="text-align: right; font-weight: 800; color: #0b4ea2; padding: 10px 14px;">${formatInrCurrency(sumBCost)}</td>
           </tr>
         `
@@ -3511,63 +3406,41 @@ const KPI_MODAL_CONFIGS = {
   },
 
   balance: {
-    title: 'Balance Amount (Approved Values)',
-    subtitle: 'Outstanding balance receivable from ULBs (Claimed Amount − Received from ULB)',
+    title: 'Balance Amount (Billing)',
+    subtitle: 'Outstanding balance receivable from ULBs (Bill Claimed − Received from ULB)',
     icon: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#16a34a" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>',
     filter: (p) => {
-      const st = (p.current_status || '').toLowerCase();
-      const prog = Number(p.progress_pct || 0);
-      const isComp = st.includes('approved') || st.includes('complete') || prog >= 100;
-      const isApp = isComp || Number(p.approved_billing_cost) > 0 || Number(p.bill_claimed) > 0;
-      if (!isApp) return false;
-      const claimed = Number(p.bill_claimed || 0);
-      const bCost = Number(p.approved_billing_cost > 0 ? p.approved_billing_cost : (p.billing_cost || 0));
-      const recv = Number(p.received_from_ulb || 0);
-      const bal = claimed > 0 ? (claimed - recv) : (bCost - recv);
-      return Math.abs(bal) > 0.01 || claimed > 0 || bCost > 0;
+      const v = getPhaseFinancialValues(p, 'billing');
+      return v.entered || Math.abs(v.balance) > 0.01;
     },
-    headers: ['SL', 'Project Name', 'District', 'ULB', 'Bill Claimed / Cost (₹)', 'Received from ULB (₹)', 'Balance Outstanding (₹)'],
+    headers: ['SL', 'Project Name', 'District', 'ULB', 'Bill Claimed (₹)', 'Received from ULB (₹)', 'Balance Amount (₹)'],
     renderRow: (p, idx) => {
-      const claimed = Number(p.bill_claimed || 0);
-      const bCost = Number(p.approved_billing_cost > 0 ? p.approved_billing_cost : (p.billing_cost || 0));
-      const refVal = claimed > 0 ? claimed : bCost;
-      const recv = Number(p.received_from_ulb || 0);
-      const bal = Math.round((refVal - recv) * 100) / 100;
+      const v = getPhaseFinancialValues(p, 'billing');
       return `
         <tr>
           <td style="text-align: center; color: #64748b;">${idx + 1}</td>
           <td><strong style="color: #0b1f3a;">${escapeHtml(p.project_name)}</strong></td>
           <td>${escapeHtml(p.district)}</td>
           <td>${escapeHtml(p.ulb)}</td>
-          <td style="text-align: right; font-weight: 600; color: #64748b; white-space: nowrap;">${formatInrCurrency(refVal)}</td>
-          <td style="text-align: right; font-weight: 600; color: #166534; white-space: nowrap;">${formatInrCurrency(recv)}</td>
-          <td style="text-align: right; font-weight: 800; color: ${bal < 0 ? '#dc2626' : '#16a34a'}; white-space: nowrap;">${formatInrCurrency(bal)}</td>
+          <td style="text-align: right; font-weight: 600; color: #64748b; white-space: nowrap;">${formatInrCurrency(v.claimed)}</td>
+          <td style="text-align: right; font-weight: 600; color: #166534; white-space: nowrap;">${formatInrCurrency(v.received)}</td>
+          <td style="text-align: right; font-weight: 800; color: ${v.balance < 0 ? '#dc2626' : '#16a34a'}; white-space: nowrap;">${formatInrCurrency(v.balance)}</td>
         </tr>
       `;
     },
-    exportHeaders: ['SL', 'Project Name', 'District', 'ULB', 'Bill Claimed / Cost (INR)', 'Received from ULB (INR)', 'Balance Outstanding (INR)'],
+    exportHeaders: ['SL', 'Project Name', 'District', 'ULB', 'Bill Claimed (INR)', 'Received from ULB (INR)', 'Balance Amount (INR)'],
     exportRow: (p, idx) => {
-      const claimed = Number(p.bill_claimed || 0);
-      const bCost = Number(p.approved_billing_cost > 0 ? p.approved_billing_cost : (p.billing_cost || 0));
-      const refVal = claimed > 0 ? claimed : bCost;
-      const recv = Number(p.received_from_ulb || 0);
-      const bal = Math.round((refVal - recv) * 100) / 100;
-      return [idx + 1, p.project_name, p.district, p.ulb, refVal, recv, bal];
+      const v = getPhaseFinancialValues(p, 'billing');
+      return [idx + 1, p.project_name, p.district, p.ulb, v.claimed, v.received, v.balance];
     },
     calcTotals: (items) => {
-      const sumBal = items.reduce((acc, p) => {
-        const claimed = Number(p.bill_claimed || 0);
-        const bCost = Number(p.approved_billing_cost > 0 ? p.approved_billing_cost : (p.billing_cost || 0));
-        const refVal = claimed > 0 ? claimed : bCost;
-        const recv = Number(p.received_from_ulb || 0);
-        return acc + (refVal - recv);
-      }, 0);
+      const sumBal = items.reduce((acc, p) => acc + getPhaseFinancialValues(p, 'billing').balance, 0);
       return {
-        summaryHtml: `<span>Total Outstanding Balance: <strong style="color:#16a34a; font-weight:800;">${formatInrCurrency(sumBal)}</strong></span> <span style="font-size:11px; color:#64748b; font-style:italic;">(${numberToIndianRupeesWords(sumBal)})</span>`,
+        summaryHtml: `<span>Total Balance Amount: <strong style="color:${sumBal < 0 ? '#dc2626' : '#16a34a'}; font-weight:800;">${formatInrCurrency(sumBal)}</strong></span> <span style="font-size:11px; color:#64748b; font-style:italic;">(${numberToIndianRupeesWords(Math.abs(sumBal))})</span>`,
         footHtml: `
           <tr>
-            <td colspan="6" style="text-align: right; font-weight: 700; padding: 10px 14px;">Total Balance Outstanding:</td>
-            <td style="text-align: right; font-weight: 800; color: #16a34a; padding: 10px 14px;">${formatInrCurrency(sumBal)}</td>
+            <td colspan="6" style="text-align: right; font-weight: 700; padding: 10px 14px;">Total Balance Amount:</td>
+            <td style="text-align: right; font-weight: 800; color: ${sumBal < 0 ? '#dc2626' : '#16a34a'}; padding: 10px 14px;">${formatInrCurrency(sumBal)}</td>
           </tr>
         `
       };
@@ -3652,7 +3525,7 @@ KPI_MODAL_CONFIGS.submitted_emc_revenue = Object.assign({}, KPI_MODAL_CONFIGS.pr
 // ---- Dashboard top KPI strip: Submitted / Approved / Pending (DPR) ----
 // Submitted = DPR submitted | Approved = DPR approved | Pending = submitted but not yet approved
 function isDprSubmittedProject(p) { return KPI_MODAL_CONFIGS.submitted_dpr_cost.filter(p); }
-function isDprApprovedProject(p) { return KPI_MODAL_CONFIGS.completed_dpr_cost.filter(p); }
+function isDprApprovedProject(p) { return finIsApprovedProject(p); }
 function isDprPendingProject(p) { return isDprSubmittedProject(p) && !isDprApprovedProject(p); }
 
 KPI_MODAL_CONFIGS.submitted_projects = Object.assign({}, KPI_MODAL_CONFIGS.submitted_dpr_cost, {

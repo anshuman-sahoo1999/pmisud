@@ -60,45 +60,73 @@ def fin_is_approved(d: dict) -> bool:
     """Approved / sanctioned-execution stage (mirrors the frontend pop-up filter)."""
     st = (d.get("current_status") or "").lower()
     is_comp = ("approved" in st) or ("complete" in st) or _f(d.get("progress_pct")) >= 100.0
-    return is_comp or _f(d.get("approved_billing_cost")) > 0 or _f(d.get("bill_claimed")) > 0
+    return is_comp or _f(d.get("approved_dpr_cost")) > 0 or _f(d.get("approved_billing_cost")) > 0 or _f(d.get("bill_claimed")) > 0
 
 def fin_projected_dpr(d: dict) -> float:
-    sub = _f(d.get("submitted_dpr_cost"))
-    return sub if sub > 0 else _f(d.get("dpr_cost"))
+    """Projected phase ONLY: never pulls from Submitted or Approved."""
+    proj = _f(d.get("projected_dpr_cost"))
+    return proj if proj > 0 else _f(d.get("dpr_cost"))
 
 def fin_projected_emc(d: dict) -> float:
-    """Projected EMC revenue = submitted billing cost, else DPR x EMC rate.
-    Legacy rows carry billing_pct 80/100 (old defaults) -> derive the real rate from the stored billing cost."""
-    sub_cost = _f(d.get("submitted_billing_cost"))
-    if sub_cost > 0:
-        return round(sub_cost, 2)
-    dpr = fin_projected_dpr(d)
-    sub_pct = _f(d.get("submitted_billing_pct"))
-    rate = sub_pct if sub_pct > 0 else _f(d.get("billing_pct"))
+    """Projected EMC Price ONLY: never pulls from Submitted or Approved."""
+    p_cost = _f(d.get("projected_billing_cost"))
+    if p_cost > 0:
+        return round(p_cost, 2)
+    p_dpr = _f(d.get("projected_dpr_cost"))
+    p_pct = _f(d.get("projected_billing_pct"))
+    if p_dpr > 0 and p_pct > 0:
+        return round(p_dpr * (p_pct / 100.0), 2)
+    dpr = _f(d.get("dpr_cost"))
+    if dpr <= 0:
+        return 0.0
+    rate = _f(d.get("billing_pct"))
     ref_cost = _f(d.get("billing_cost"))
-    if rate >= 50.0 and ref_cost > 0 and dpr > 0:
+    if rate >= 50.0 and ref_cost > 0:
         rate = ref_cost / dpr * 100.0
     return round(dpr * (rate / 100.0), 2)
 
+def fin_submitted_dpr(d: dict) -> float:
+    return _f(d.get("submitted_dpr_cost"))
+
+def fin_submitted_emc(d: dict) -> float:
+    sub_cost = _f(d.get("submitted_billing_cost"))
+    if sub_cost > 0:
+        return round(sub_cost, 2)
+    sub_dpr = _f(d.get("submitted_dpr_cost"))
+    sub_pct = _f(d.get("submitted_billing_pct"))
+    return round(sub_dpr * (sub_pct / 100.0), 2) if (sub_dpr > 0 and sub_pct > 0) else 0.0
+
 def fin_approved_dpr(d: dict) -> float:
+    """Approved DPR Cost ONLY: never pulls from Projected or Submitted."""
     a = _f(d.get("approved_dpr_cost"))
     return a if a > 0 else _f(d.get("dpr_cost"))
 
 def fin_approved_billing(d: dict) -> float:
+    """Approved EMC Revenue ONLY: never pulls from Projected or Submitted."""
     a = _f(d.get("approved_billing_cost"))
-    return a if a > 0 else _f(d.get("billing_cost"))
+    if a > 0:
+        return round(a, 2)
+    a_dpr = _f(d.get("approved_dpr_cost"))
+    a_pct = _f(d.get("approved_billing_pct"))
+    if a_dpr > 0 and a_pct > 0:
+        return round(a_dpr * (a_pct / 100.0), 2)
+    if _f(d.get("dpr_cost")) > 0:
+        return _f(d.get("billing_cost"))
+    return 0.0
 
 def fin_balance(claimed: float, billed: float, received: float) -> float:
-    """Outstanding from ULB: Bill Claimed - Received; if nothing is claimed yet, Approved Billing - Received."""
-    ref = claimed if claimed > 0 else billed
-    return round(ref - received, 2)
+    """Billing Balance = strictly Bill Claimed - Received from ULB."""
+    return round(claimed - received, 2)
 
 def compute_financial_kpis(db, projects, months=None) -> dict:
-    """Financial Progress KPIs for a list of Project ORM rows (already filtered)."""
+    """Financial Progress KPIs for 4 independent phases (Projected | Submitted | Approved | Billing)."""
     dicts = [p.to_dict() for p in projects]
 
     estimated_dpr_cost = round(sum(fin_projected_dpr(d) for d in dicts), 2)
     projected_emc_revenue = round(sum(fin_projected_emc(d) for d in dicts), 2)
+
+    submitted_dpr_cost = round(sum(fin_submitted_dpr(d) for d in dicts), 2)
+    submitted_emc_revenue = round(sum(fin_submitted_emc(d) for d in dicts), 2)
 
     approved = [d for d in dicts if fin_is_approved(d)]
     completed_dpr_cost = round(sum(fin_approved_dpr(d) for d in approved), 2)
@@ -119,13 +147,11 @@ def compute_financial_kpis(db, projects, months=None) -> dict:
         balance = round(sum(fin_balance(_f(r.bill_claimed), _f(r.billing_cost), _f(r.received_from_ulb)) for r in recs), 2)
     else:
         billing_cost = round(sum(fin_approved_billing(d) for d in approved), 2)
-        # Claimed / Received follow the pop-ups: every project that has an amount (not only approved ones)
         bill_claimed = round(sum(_f(d.get("bill_claimed")) for d in dicts), 2)
         received_from_ulb = round(sum(_f(d.get("received_from_ulb")) for d in dicts), 2)
-        # Balance = sum of the SAME per-project balance shown in the pop-up / project table
         balance = round(sum(
-            fin_balance(_f(d.get("bill_claimed")), fin_approved_billing(d), _f(d.get("received_from_ulb")))
-            for d in approved
+            fin_balance(_f(d.get("bill_claimed")), 0.0, _f(d.get("received_from_ulb")))
+            for d in dicts
         ), 2)
 
     rows = db.query(ProjectFinancialRecord.month_year, ProjectFinancialRecord.month_label)\
@@ -135,6 +161,8 @@ def compute_financial_kpis(db, projects, months=None) -> dict:
     return {
         "estimated_dpr_cost": estimated_dpr_cost,
         "projected_emc_revenue": projected_emc_revenue,
+        "submitted_dpr_cost": submitted_dpr_cost,
+        "submitted_emc_revenue": submitted_emc_revenue,
         "completed_dpr_cost": completed_dpr_cost,
         "billing_cost": billing_cost,
         "bill_claimed": bill_claimed,
@@ -331,13 +359,25 @@ class FinancialRecordUpdate(BaseModel):
     received_from_ulb: Optional[float] = None
     remarks: Optional[str] = None
 
+class ProjectedFinancialUpdate(BaseModel):
+    dpr_cost: float
+    billing_pct: float
+    billing_cost: Optional[float] = None
+
 class SubmittedFinancialUpdate(BaseModel):
     dpr_cost: float
     billing_pct: float
+    billing_cost: Optional[float] = None
 
 class ApprovedFinancialUpdate(BaseModel):
     approved_dpr_cost: Optional[float] = None
+    approved_billing_pct: Optional[float] = None
     approved_billing_cost: Optional[float] = None
+    bill_claimed: Optional[float] = None
+    received_from_ulb: Optional[float] = None
+    remarks: Optional[str] = None
+
+class BillingFinancialUpdate(BaseModel):
     bill_claimed: float = 0.0
     received_from_ulb: float = 0.0
     remarks: Optional[str] = None
@@ -1990,6 +2030,24 @@ def delete_financial_record(record_id: int, db: Session = Depends(get_db)):
     sync_project_financial_totals(proj_id, db)
     return {"success": True, "message": "Record removed"}
 
+@app.post("/api/projects/{id}/projected-financial")
+def update_projected_financial(id: int, item: ProjectedFinancialUpdate, db: Session = Depends(get_db)):
+    proj = db.query(Project).filter(Project.id == id).first()
+    if not proj:
+        raise HTTPException(status_code=404, detail="Project not found")
+
+    dpr = max(0.0, float(item.dpr_cost or 0.0))
+    pct = max(0.0, float(item.billing_pct if item.billing_pct is not None else 0.0))
+    b_cost = max(0.0, float(item.billing_cost)) if item.billing_cost is not None else round(dpr * (pct / 100.0), 2)
+
+    proj.projected_dpr_cost = dpr
+    proj.projected_billing_pct = pct
+    proj.projected_billing_cost = b_cost
+
+    db.commit()
+    db.refresh(proj)
+    return proj.to_dict()
+
 @app.post("/api/projects/{id}/submitted-financial")
 def update_submitted_financial(id: int, item: SubmittedFinancialUpdate, db: Session = Depends(get_db)):
     proj = db.query(Project).filter(Project.id == id).first()
@@ -1998,10 +2056,9 @@ def update_submitted_financial(id: int, item: SubmittedFinancialUpdate, db: Sess
 
     dpr = max(0.0, float(item.dpr_cost or 0.0))
     pct = max(0.0, float(item.billing_pct if item.billing_pct is not None else 0.0))
-    b_cost = round(dpr * (pct / 100.0), 2)
+    b_cost = max(0.0, float(item.billing_cost)) if item.billing_cost is not None else round(dpr * (pct / 100.0), 2)
 
-    # Save exclusively to Submitted Planning / Estimate columns
-    # Submitted values must NOT overwrite approved execution values
+    # Save exclusively to Submitted Phase columns
     proj.submitted_dpr_cost = dpr
     proj.submitted_billing_pct = pct
     proj.submitted_billing_cost = b_cost
@@ -2016,28 +2073,56 @@ def update_approved_financial(id: int, item: ApprovedFinancialUpdate, db: Sessio
     if not proj:
         raise HTTPException(status_code=404, detail="Project not found")
 
+    if item.approved_dpr_cost is not None:
+        proj.approved_dpr_cost = max(0.0, float(item.approved_dpr_cost or 0.0))
+
+    if item.approved_billing_pct is not None:
+        proj.approved_billing_pct = max(0.0, float(item.approved_billing_pct or 0.0))
+
+    if item.approved_billing_cost is not None:
+        proj.approved_billing_cost = max(0.0, float(item.approved_billing_cost or 0.0))
+    elif item.approved_dpr_cost is not None or item.approved_billing_pct is not None:
+        a_dpr = float(proj.approved_dpr_cost or 0.0)
+        a_pct = float(proj.approved_billing_pct or 0.0)
+        if a_dpr > 0 or a_pct > 0:
+            proj.approved_billing_cost = round(a_dpr * (a_pct / 100.0), 2)
+
+    warning = None
+    if item.bill_claimed is not None or item.received_from_ulb is not None:
+        claimed = max(0.0, float(item.bill_claimed if item.bill_claimed is not None else (proj.bill_claimed or 0.0)))
+        recv = max(0.0, float(item.received_from_ulb if item.received_from_ulb is not None else (proj.received_from_ulb or 0.0)))
+        monthly_rows = db.query(ProjectFinancialRecord).filter(ProjectFinancialRecord.project_id == id).count()
+        if monthly_rows > 0:
+            if abs(claimed - float(proj.bill_claimed or 0.0)) > 0.005 or abs(recv - float(proj.received_from_ulb or 0.0)) > 0.005:
+                warning = ("Bill Claimed / Received from ULB were NOT changed because this project has month-wise records.")
+        else:
+            proj.bill_claimed = claimed
+            proj.received_from_ulb = recv
+
+    if item.remarks is not None:
+        proj.remarks = item.remarks
+
+    db.commit()
+    db.refresh(proj)
+    out = proj.to_dict()
+    if warning:
+        out["warning"] = warning
+    return out
+
+@app.post("/api/projects/{id}/billing-financial")
+def update_billing_financial(id: int, item: BillingFinancialUpdate, db: Session = Depends(get_db)):
+    proj = db.query(Project).filter(Project.id == id).first()
+    if not proj:
+        raise HTTPException(status_code=404, detail="Project not found")
+
     claimed = max(0.0, float(item.bill_claimed or 0.0))
     recv = max(0.0, float(item.received_from_ulb or 0.0))
-
-    # A blank / 0 approved value means "not entered": never overwrite stored DPR / billing with 0.
-    if item.approved_dpr_cost is not None and float(item.approved_dpr_cost) > 0:
-        val_dpr = float(item.approved_dpr_cost)
-        proj.approved_dpr_cost = val_dpr
-        proj.dpr_cost = val_dpr
-
-    if item.approved_billing_cost is not None and float(item.approved_billing_cost) > 0:
-        val_bill = float(item.approved_billing_cost)
-        proj.approved_billing_cost = val_bill
-        proj.billing_cost = val_bill
 
     warning = None
     monthly_rows = db.query(ProjectFinancialRecord).filter(ProjectFinancialRecord.project_id == id).count()
     if monthly_rows > 0:
-        # Month-wise records are the source of truth for claimed / received: editing them here would be
-        # silently overwritten (or would overwrite them) -> ask the user to edit the monthly records.
         if abs(claimed - float(proj.bill_claimed or 0.0)) > 0.005 or abs(recv - float(proj.received_from_ulb or 0.0)) > 0.005:
-            warning = ("Bill Claimed / Received from ULB were NOT changed because this project has month-wise "
-                       "records. Edit them in Project Management > Financial (monthly records).")
+            warning = ("Bill Claimed / Received from ULB were NOT changed because this project has month-wise records.")
     else:
         proj.bill_claimed = claimed
         proj.received_from_ulb = recv
@@ -2855,6 +2940,7 @@ def control_tower_data(
         return (
             "approved" in st_l or "complete" in st_l
             or float(r.get("progress_pct") or 0.0) >= 100.0
+            or float(r.get("approved_dpr_cost") or 0.0) > 0
             or float(r.get("approved_billing_cost") or 0.0) > 0
             or float(r.get("bill_claimed") or 0.0) > 0
         )

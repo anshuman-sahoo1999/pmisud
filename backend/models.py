@@ -145,20 +145,26 @@ class Project(Base):
     remarks = Column(Text, nullable=True)
     created_by = Column(String(50), default="user")
 
-    # Financial Progress Fields (Amounts in Lakhs, % as per DPR)
-    dpr_cost = Column(Float, default=0.0)             # Completed/Project DPR Cost (X)
-    billing_pct = Column(Float, default=100.0)        # % as per DPR terms (e.g. 80.0)
-    billing_cost = Column(Float, default=0.0)         # Billing Cost: X * (%)
-    bill_claimed = Column(Float, default=0.0)         # Bill Claimed: auto-marked by User
-    received_from_ulb = Column(Float, default=0.0)    # Received from ULB: Actual Received manual entry
+    # Financial Progress Fields (4 independent phases)
+    dpr_cost = Column(Float, default=0.0)             # Legacy baseline DPR Cost
+    billing_pct = Column(Float, default=100.0)        # Legacy baseline billing %
+    billing_cost = Column(Float, default=0.0)         # Legacy baseline Billing Cost
+    bill_claimed = Column(Float, default=0.0)         # Billing Phase: Bill Claimed
+    received_from_ulb = Column(Float, default=0.0)    # Billing Phase: Received from ULB
 
-    # Submitted Financial Estimates (Pre-sanction / Planning Estimates)
+    # Phase 1: Projected Financial Estimates (Independent)
+    projected_dpr_cost = Column(Float, default=0.0)
+    projected_billing_pct = Column(Float, default=0.0)
+    projected_billing_cost = Column(Float, default=0.0)
+
+    # Phase 2: Submitted Financial Estimates (Independent)
     submitted_dpr_cost = Column(Float, default=0.0)
     submitted_billing_pct = Column(Float, default=0.0)
     submitted_billing_cost = Column(Float, default=0.0)
 
-    # Approved Financial Execution (Government Sanctioned / Completed)
+    # Phase 3: Approved Financial Execution (Independent)
     approved_dpr_cost = Column(Float, default=0.0)
+    approved_billing_pct = Column(Float, default=0.0)
     approved_billing_cost = Column(Float, default=0.0)
 
     # 7-Step & Sub-step Lifecycle Tracking with 3-state statuses (YET_TO_START, IN_PROGRESS, COMPLETED)
@@ -214,9 +220,8 @@ class Project(Base):
         b_cost = float(self.billing_cost if (self.billing_cost is not None and self.billing_cost > 0) else round(dpr * (b_pct / 100.0), 2))
         claimed = float(self.bill_claimed or 0.0)
         received = float(self.received_from_ulb or 0.0)
-        # Same rule as dashboard KPI + pop-up: Claimed - Received, else Approved Billing - Received
-        ref_bill = float(self.approved_billing_cost) if (self.approved_billing_cost and self.approved_billing_cost > 0) else b_cost
-        balance = round(claimed - received, 2) if claimed > 0 else round(ref_bill - received, 2)
+        # Billing Balance = strictly Bill Claimed - Received from ULB (no cross-phase fallback)
+        balance = round(claimed - received, 2)
 
         raw_subs = self.completed_substeps or ""
         substep_states = parse_substeps_state(raw_subs)
@@ -261,10 +266,14 @@ class Project(Base):
             "dpr_cost": dpr,
             "billing_pct": b_pct,
             "billing_cost": b_cost,
+            "projected_dpr_cost": float(self.projected_dpr_cost or 0.0),
+            "projected_billing_pct": float(self.projected_billing_pct or 0.0),
+            "projected_billing_cost": float(self.projected_billing_cost or 0.0),
             "submitted_dpr_cost": float(self.submitted_dpr_cost or 0.0),
             "submitted_billing_pct": float(self.submitted_billing_pct or 0.0),
             "submitted_billing_cost": float(self.submitted_billing_cost or 0.0),
             "approved_dpr_cost": float(self.approved_dpr_cost or 0.0),
+            "approved_billing_pct": float(self.approved_billing_pct or 0.0),
             "approved_billing_cost": float(self.approved_billing_cost or 0.0),
             "bill_claimed": claimed,
             "received_from_ulb": received,
