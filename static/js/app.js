@@ -22,7 +22,7 @@ document.addEventListener('DOMContentLoaded', function () {
       const sNav = document.getElementById('adminSideNav');
       if (sNav) sNav.classList.add('collapsed-sidebar');
     }
-  } catch (e) {}
+  } catch (e) { }
 
   // Setup Event Listeners
   setupAuthEventListeners();
@@ -132,10 +132,10 @@ function toggleSidebar() {
   const isCollapsed = sidebar.classList.contains('collapsed-sidebar');
   try {
     localStorage.setItem('pmis_sidebar_collapsed', isCollapsed ? '1' : '0');
-  } catch (e) {}
+  } catch (e) { }
   if (typeof dashboardMap !== 'undefined' && dashboardMap) {
     setTimeout(() => {
-      try { dashboardMap.invalidateSize(); } catch (e) {}
+      try { dashboardMap.invalidateSize(); } catch (e) { }
     }, 300);
   }
 }
@@ -204,7 +204,7 @@ function applyUserRoleUI() {
         } else {
           adminSideNav.classList.remove('collapsed-sidebar');
         }
-      } catch (e) {}
+      } catch (e) { }
     }
     if (adminSidebarWorkTimelineUpdateItem) adminSidebarWorkTimelineUpdateItem.style.setProperty('display', 'none', 'important');
     if (adminExportGroup) adminExportGroup.style.display = 'flex';
@@ -369,7 +369,7 @@ function fetchMasterProjectsList() {
       allMasterProjectsCache = JSON.parse(cached);
       populateProjectDropdown();
     }
-  } catch (e) {}
+  } catch (e) { }
 
   return fetch('/api/projects')
     .then(res => res.json())
@@ -378,7 +378,7 @@ function fetchMasterProjectsList() {
       populateProjectDropdown();
       try {
         localStorage.setItem('pmis_cached_master_projects', JSON.stringify(allMasterProjectsCache));
-      } catch (e) {}
+      } catch (e) { }
       return allMasterProjectsCache;
     })
     .catch(err => {
@@ -535,6 +535,18 @@ function resetDashboardFilters() {
 }
 
 // ----------------- FINANCIAL NUMBER FORMATTING HELPER -----------------
+
+// Compact Indian format: Crore (Cr) / Lakh (L) for dashboard Financial Progress cards
+function formatInrCrLakh(val) {
+  if (val === null || val === undefined || isNaN(val)) return '₹ 0.00';
+  const num = parseFloat(val);
+  const sign = num < 0 ? '-' : '';
+  const abs = Math.abs(num);
+  if (abs >= 10000000) return `₹ ${sign}${(abs / 10000000).toFixed(2)} Cr`;
+  if (abs >= 100000) return `₹ ${sign}${(abs / 100000).toFixed(2)} L`;
+  return formatInrCurrency(num);
+}
+window.formatInrCrLakh = formatInrCrLakh;
 
 function formatInrCurrency(val) {
   if (val === null || val === undefined || isNaN(val)) return '₹ 0.00';
@@ -725,7 +737,7 @@ function loadControlTowerDashboard() {
       if (cached) {
         renderControlTowerData(JSON.parse(cached));
       }
-    } catch (e) {}
+    } catch (e) { }
   }
 
   fetch(`/api/dashboard/control-tower${qs}`)
@@ -738,7 +750,7 @@ function loadControlTowerDashboard() {
       if (!qs || qs === '?' || qs === '') {
         try {
           localStorage.setItem('pmis_cached_control_tower', JSON.stringify(data));
-        } catch (e) {}
+        } catch (e) { }
       }
     })
     .catch(err => {
@@ -752,121 +764,80 @@ function renderControlTowerData(data) {
   if (!data) return;
   window.lastDashboardData = data;
 
-      // Available timelines populate handled safely
-      if (typeof populateTimelineDropdown === 'function') {
-        populateTimelineDropdown(data.available_timelines);
-      }
+  // Available timelines populate handled safely
+  if (typeof populateTimelineDropdown === 'function') {
+    populateTimelineDropdown(data.available_timelines);
+  }
 
-      // 1. Populate Top 5 Physical KPI Cards
-      const kpis = data.kpis || {};
-      const elTotal = document.getElementById('kpiTotalProjects');
-      if (elTotal) elTotal.innerText = kpis.total_projects !== undefined ? kpis.total_projects : 0;
-      const elTotalTrend = document.getElementById('kpiTotalTrend');
-      if (elTotalTrend) {
-        elTotalTrend.innerHTML = kpis.total_projects_trend ? `<span class="trend-icon">▲</span> ${kpis.total_projects_trend}` : '';
-      }
+  // 1. Populate Top 5 Physical KPI Cards
+  const kpis = data.kpis || {};
+  const elTotal = document.getElementById('kpiTotalProjects');
+  if (elTotal) elTotal.innerText = kpis.total_projects !== undefined ? kpis.total_projects : 0;
+  const elTotalTrend = document.getElementById('kpiTotalTrend');
+  if (elTotalTrend) {
+    elTotalTrend.innerHTML = kpis.total_projects_trend ? `<span class="trend-icon">▲</span> ${kpis.total_projects_trend}` : '';
+  }
 
-      const elActive = document.getElementById('kpiActiveProjects');
-      if (elActive) elActive.innerText = kpis.active_projects !== undefined ? kpis.active_projects : 0;
-      const elActiveTrend = document.getElementById('kpiActiveTrend');
-      if (elActiveTrend) {
-        elActiveTrend.innerHTML = kpis.active_projects_trend ? `<span class="trend-icon">▲</span> ${kpis.active_projects_trend}` : '';
-      }
+  // Submitted / Approved / Pending are counted from the (already filtered) project list
+  const kpiRows = Array.isArray(data.projects) ? data.projects : [];
+  const pickCount = (serverVal, localFn) => (typeof serverVal === 'number' ? serverVal : kpiRows.filter(localFn).length);
+  const cntSubmitted = pickCount(kpis.submitted_projects, isDprSubmittedProject);
+  const cntApproved = pickCount(kpis.approved_projects, isDprApprovedProject);
+  const cntPending = pickCount(kpis.pending_projects, isDprPendingProject);
+  const setKpiNum = (id, v) => { const el = document.getElementById(id); if (el) el.innerText = v; };
+  setKpiNum('kpiSubmittedProjects', cntSubmitted);
+  setKpiNum('kpiApprovedProjects', cntApproved);
+  setKpiNum('kpiPendingProjects', cntPending);
 
-      const elCompleted = document.getElementById('kpiCompletedProjects');
-      if (elCompleted) elCompleted.innerText = kpis.completed_projects !== undefined ? kpis.completed_projects : 0;
-      const elCompletedTrend = document.getElementById('kpiCompletedTrend');
-      if (elCompletedTrend) {
-        elCompletedTrend.innerHTML = kpis.completed_projects_trend ? `<span class="trend-icon">▲</span> ${kpis.completed_projects_trend}` : '';
-      }
+  // 2. Populate Financial Progress KPIs (Projected | Submitted | Approved | Billing)
+  const fin = data.financial_kpis || {};
+  const setFin = (id, v) => {
+    const el = document.getElementById(id);
+    if (el) el.innerText = formatInrCrLakh(v !== undefined && v !== null ? v : 0);
+  };
 
-      const elDelayed = document.getElementById('kpiDelayedProjects');
-      if (elDelayed) elDelayed.innerText = kpis.delayed_projects !== undefined ? kpis.delayed_projects : 0;
-      const elDelayedTrend = document.getElementById('kpiDelayedTrend');
-      if (elDelayedTrend) {
-        elDelayedTrend.innerHTML = kpis.delayed_projects_trend ? `<span class="trend-icon">▲</span> ${kpis.delayed_projects_trend}` : '';
-      }
+  // Projected
+  setFin('finKpiProjectedDprCost', fin.estimated_dpr_cost);
+  setFin('finKpiProjectedEmcPrice', fin.projected_emc_revenue);
+  // Submitted
+  // Submitted values are computed from the project list (strictly submitted entries only)
+  const projRows = Array.isArray(data.projects) ? data.projects : [];
+  const subDprTotal = projRows.reduce((a, p) => a + Number(p.submitted_dpr_cost || 0), 0);
+  const subEmcTotal = projRows.reduce((a, p) => {
+    const dpr = Number(p.submitted_dpr_cost || 0);
+    const rev = Number(p.submitted_billing_cost || 0);
+    return a + (rev > 0 ? rev : dpr * (Number(p.submitted_billing_pct || 0) / 100));
+  }, 0);
+  setFin('finKpiSubmittedDprCost', subDprTotal);
+  setFin('finKpiSubmittedEmcRevenue', subEmcTotal);
+  // Approved
+  setFin('finKpiApprovedDprCost', fin.completed_dpr_cost);
+  setFin('finKpiApprovedEmcRevenue', fin.billing_cost);
+  // Billing
+  setFin('finKpiBillClaimed', fin.bill_claimed);
+  setFin('finKpiReceivedUlb', fin.received_from_ulb);
+  const balVal = fin.balance !== undefined && fin.balance !== null ? fin.balance : 0;
+  setFin('finKpiBalance', balVal);
+  const elFinBal = document.getElementById('finKpiBalance');
+  if (elFinBal) elFinBal.style.color = balVal < 0 ? '#dc2626' : '#16a34a';
 
-      const elDprPending = document.getElementById('kpiDprPending');
-      if (elDprPending) elDprPending.innerText = kpis.dpr_pending !== undefined ? kpis.dpr_pending : 0;
-      const elDprTrend = document.getElementById('kpiDprTrend');
-      if (elDprTrend) {
-        elDprTrend.innerHTML = kpis.dpr_pending_trend ? `<span class="trend-icon">▼</span> ${kpis.dpr_pending_trend}` : '';
-      }
-
-      // 2. Populate Financial Progress Dual KPIs (Submitted & Approved Values)
-      const fin = data.financial_kpis || {};
-
-      // Left Side: Submitted Values
-      const estDprVal = fin.estimated_dpr_cost !== undefined ? fin.estimated_dpr_cost : 0;
-      const elEstDpr = document.getElementById('finKpiEstimatedDprCost');
-      if (elEstDpr) elEstDpr.innerText = formatInrCurrency(estDprVal);
-      const elEstDprWords = document.getElementById('finKpiEstimatedDprCostWords');
-      if (elEstDprWords) elEstDprWords.innerText = numberToIndianRupeesWords(estDprVal);
-
-      const projEmcVal = fin.projected_emc_revenue !== undefined ? fin.projected_emc_revenue : 0;
-      const elProjEmc = document.getElementById('finKpiProjectedEmcRevenue');
-      if (elProjEmc) elProjEmc.innerText = formatInrCurrency(projEmcVal);
-      const elProjEmcWords = document.getElementById('finKpiProjectedEmcRevenueWords');
-      if (elProjEmcWords) elProjEmcWords.innerText = numberToIndianRupeesWords(projEmcVal);
-
-      // Right Side: Approved Values
-      const dprCostVal = fin.completed_dpr_cost !== undefined ? fin.completed_dpr_cost : 0;
-      const elFinDpr = document.getElementById('finKpiDprCost');
-      if (elFinDpr) elFinDpr.innerText = formatInrCurrency(dprCostVal);
-      const elFinDprWords = document.getElementById('finKpiDprCostWords');
-      if (elFinDprWords) elFinDprWords.innerText = numberToIndianRupeesWords(dprCostVal);
-
-      const billingCostVal = fin.billing_cost !== undefined ? fin.billing_cost : 0;
-      const elFinBilling = document.getElementById('finKpiBillingCost');
-      if (elFinBilling) elFinBilling.innerText = formatInrCurrency(billingCostVal);
-      const elFinBillingWords = document.getElementById('finKpiBillingCostWords');
-      if (elFinBillingWords) elFinBillingWords.innerText = numberToIndianRupeesWords(billingCostVal);
-
-      const billClaimedVal = fin.bill_claimed !== undefined ? fin.bill_claimed : 0;
-      const elFinClaimed = document.getElementById('finKpiBillClaimed');
-      if (elFinClaimed) elFinClaimed.innerText = formatInrCurrency(billClaimedVal);
-      const elFinClaimedWords = document.getElementById('finKpiBillClaimedWords');
-      if (elFinClaimedWords) elFinClaimedWords.innerText = numberToIndianRupeesWords(billClaimedVal);
-
-      const recvUlbVal = fin.received_from_ulb !== undefined ? fin.received_from_ulb : 0;
-      const elFinRecv = document.getElementById('finKpiReceivedUlb');
-      if (elFinRecv) elFinRecv.innerText = formatInrCurrency(recvUlbVal);
-      const elFinRecvWords = document.getElementById('finKpiReceivedUlbWords');
-      if (elFinRecvWords) elFinRecvWords.innerText = numberToIndianRupeesWords(recvUlbVal);
-
-      const balVal = fin.balance !== undefined ? fin.balance : 0;
-      const elFinBal = document.getElementById('finKpiBalance');
-      if (elFinBal) {
-        elFinBal.innerText = formatInrCurrency(balVal);
-        if (balVal < 0) {
-          elFinBal.style.color = '#dc2626';
-        } else {
-          elFinBal.style.color = '#16a34a';
-        }
-      }
-      const elFinBalWords = document.getElementById('finKpiBalanceWords');
-      if (elFinBalWords) {
-        elFinBalWords.innerText = numberToIndianRupeesWords(balVal);
-      }
-
-      // 3. Populate Major Steps Lifecycle Ribbon dynamically
-      const steps7 = data.lifecycle_7steps || [];
-      lifecycle7StepsCache = steps7;
-      const trackEl = document.querySelector('.chevron-pipeline-track');
-      const viewSubstepsBtn = document.querySelector('.btn-substep-expand');
-      if (trackEl) {
-        if (steps7.length === 0) {
-          trackEl.innerHTML = `<div style="padding: 24px; text-align: center; color: #64748b; font-size: 13px; width: 100%;">No lifecycle steps created yet. Go to <strong>Master Management &gt; Step Master</strong> to define project stages.</div>`;
-          if (viewSubstepsBtn) viewSubstepsBtn.style.display = 'none';
-        } else {
-          if (viewSubstepsBtn) viewSubstepsBtn.style.display = 'inline-flex';
-          trackEl.innerHTML = steps7.map(s => {
-            const isCompletedStep = s.step_no === steps7.length || (s.name && (s.name.toLowerCase().includes('commission') || s.name.toLowerCase().includes('handover')));
-            const highlightClass = isCompletedStep ? 'stage-approved-highlight' : '';
-            const greenClass = isCompletedStep ? 'val-green' : '';
-            return `
-              <div class="chevron-stage-box ${highlightClass}" data-stage="${escapeHtml(s.id)}" onclick="openStageProjectsModal('${escapeHtml(s.id)}')" title="${escapeHtml(s.name)} (${s.weight}%)">
+  // 3. Populate Major Steps Lifecycle Ribbon dynamically
+  const steps7 = data.lifecycle_7steps || [];
+  lifecycle7StepsCache = steps7;
+  const trackEl = document.querySelector('.chevron-pipeline-track');
+  const viewSubstepsBtn = document.querySelector('.btn-substep-expand');
+  if (trackEl) {
+    if (steps7.length === 0) {
+      trackEl.innerHTML = `<div style="padding: 24px; text-align: center; color: #64748b; font-size: 13px; width: 100%;">No lifecycle steps created yet. Go to <strong>Master Management &gt; Step Master</strong> to define project stages.</div>`;
+      if (viewSubstepsBtn) viewSubstepsBtn.style.display = 'none';
+    } else {
+      if (viewSubstepsBtn) viewSubstepsBtn.style.display = 'inline-flex';
+      trackEl.innerHTML = steps7.map(s => {
+        const isCompletedStep = s.step_no === steps7.length || (s.name && (s.name.toLowerCase().includes('commission') || s.name.toLowerCase().includes('handover')));
+        const highlightClass = isCompletedStep ? 'stage-approved-highlight' : '';
+        const greenClass = isCompletedStep ? 'val-green' : '';
+        return `
+              <div class="chevron-stage-box ${highlightClass}" data-stage="${escapeHtml(s.id)}" onclick="openStageProjectsModal(${jsArg(s.id)})" title="${escapeHtml(s.name)} (${s.weight}%)">
                 <div class="stage-icon-wrap">
                   <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="${isCompletedStep ? '#16a34a' : '#475569'}" stroke-width="2"><circle cx="12" cy="12" r="9"/></svg>
                 </div>
@@ -877,46 +848,46 @@ function renderControlTowerData(data) {
                 </div>
               </div>
             `;
-          }).join('');
-        }
-      }
+      }).join('');
+    }
+  }
 
-      // 4. Render Dual Progress Monitoring Charts (Radial Gauge + Line S-Curve)
-      if (typeof renderProgressGauge === 'function') {
-        renderProgressGauge(data.progress_gauge);
-      }
-      if (typeof renderProgressTrackingChart === 'function') {
-        renderProgressTrackingChart(data.progress_timeline);
-      }
+  // 4. Render Dual Progress Monitoring Charts (Radial Gauge + Line S-Curve)
+  if (typeof renderProgressGauge === 'function') {
+    renderProgressGauge(data.progress_gauge);
+  }
+  if (typeof renderProgressTrackingChart === 'function') {
+    renderProgressTrackingChart(data.progress_timeline);
+  }
 
-      // 5. Render Horizontal Bar Chart (Projects by District)
-      if (typeof renderDistrictBarChart === 'function') {
-        renderDistrictBarChart(data.district_chart);
-      }
-      if (typeof dashboardMap !== 'undefined' && dashboardMap) {
-        setTimeout(() => { dashboardMap.invalidateSize(); }, 200);
-      }
+  // 5. Render Horizontal Bar Chart (Projects by District)
+  if (typeof renderDistrictBarChart === 'function') {
+    renderDistrictBarChart(data.district_chart);
+  }
+  if (typeof dashboardMap !== 'undefined' && dashboardMap) {
+    setTimeout(() => { dashboardMap.invalidateSize(); }, 200);
+  }
 
-      // 6. Populate Priority Exceptions Table
-      const exTbody = document.getElementById('priorityExceptionsTableBody');
-      if (exTbody) {
-        const exceptions = data.priority_exceptions || [];
-        if (exceptions.length === 0) {
-          exTbody.innerHTML = '<tr><td colspan="9" style="text-align:center; padding: 24px; color: #64748b;">No priority exceptions recorded.</td></tr>';
-        } else {
-        exTbody.innerHTML = data.priority_exceptions.map((ex, idx) => {
-          let stageBadgeClass = 'badge-submitted';
-          const stageLower = (ex.current_stage || '').toLowerCase();
-          if (stageLower.includes('pending')) stageBadgeClass = 'badge-pending';
-          else if (stageLower.includes('cost')) stageBadgeClass = 'badge-cost';
-          else if (stageLower.includes('structural') || stageLower.includes('review')) stageBadgeClass = 'badge-review';
+  // 6. Populate Priority Exceptions Table
+  const exTbody = document.getElementById('priorityExceptionsTableBody');
+  if (exTbody) {
+    const exceptions = data.priority_exceptions || [];
+    if (exceptions.length === 0) {
+      exTbody.innerHTML = '<tr><td colspan="9" style="text-align:center; padding: 24px; color: #64748b;">No priority exceptions recorded.</td></tr>';
+    } else {
+      exTbody.innerHTML = data.priority_exceptions.map((ex, idx) => {
+        let stageBadgeClass = 'badge-submitted';
+        const stageLower = (ex.current_stage || '').toLowerCase();
+        if (stageLower.includes('pending')) stageBadgeClass = 'badge-pending';
+        else if (stageLower.includes('cost')) stageBadgeClass = 'badge-cost';
+        else if (stageLower.includes('structural') || stageLower.includes('review')) stageBadgeClass = 'badge-review';
 
-          let prioPillClass = 'prio-high';
-          const prioLower = (ex.priority || '').toLowerCase();
-          if (prioLower === 'medium') prioPillClass = 'prio-med';
-          else if (prioLower === 'low') prioPillClass = 'prio-low';
+        let prioPillClass = 'prio-high';
+        const prioLower = (ex.priority || '').toLowerCase();
+        if (prioLower === 'medium') prioPillClass = 'prio-med';
+        else if (prioLower === 'low') prioPillClass = 'prio-low';
 
-          return `
+        return `
             <tr>
               <td>${idx + 1}</td>
               <td>${escapeHtml(ex.district)}</td>
@@ -929,22 +900,22 @@ function renderControlTowerData(data) {
               <td><span class="prio-pill ${prioPillClass}">${escapeHtml(ex.priority)}</span></td>
             </tr>
           `;
-        }).join('');
-        }
-      }
+      }).join('');
+    }
+  }
 
-      // 7. Populate Project Register Table
-      const projects = data.projects || [];
-      allProjectsCache = projects;
-      const countBadge = document.getElementById('dashboardTableCountBadge');
-      if (countBadge) countBadge.innerText = `${data.projects_count || projects.length} Records`;
+  // 7. Populate Project Register Table
+  const projects = data.projects || [];
+  allProjectsCache = projects;
+  const countBadge = document.getElementById('dashboardTableCountBadge');
+  if (countBadge) countBadge.innerText = `${data.projects_count || projects.length} Records`;
 
-      const tbody = document.getElementById('dashboardTableBody');
-      if (tbody) {
-        if (projects.length === 0) {
-          tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding: 32px; color: #64748b;">No projects found for the selected filters.</td></tr>`;
-        } else {
-          tbody.innerHTML = projects.map((p, idx) => `
+  const tbody = document.getElementById('dashboardTableBody');
+  if (tbody) {
+    if (projects.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding: 32px; color: #64748b;">No projects found for the selected filters.</td></tr>`;
+    } else {
+      tbody.innerHTML = projects.map((p, idx) => `
             <tr>
               <td style="font-weight:600; text-align:center;">${idx + 1}</td>
               <td><strong>${escapeHtml(p.district)}</strong></td>
@@ -956,17 +927,17 @@ function renderControlTowerData(data) {
               <td style="max-width:240px; font-size:11.5px; color:#64748b;">${escapeHtml(p.remarks || '-')}</td>
             </tr>
           `).join('');
-        }
-      }
+    }
+  }
 
-      // 8. Update Last Refreshed Time
-      const refreshEl = document.getElementById('lastRefreshedTime');
-      if (refreshEl) {
-        const now = new Date();
-        const dateStr = now.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-        const timeStr = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
-        refreshEl.innerText = `${dateStr}, ${timeStr}`;
-      }
+  // 8. Update Last Refreshed Time
+  const refreshEl = document.getElementById('lastRefreshedTime');
+  if (refreshEl) {
+    const now = new Date();
+    const dateStr = now.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+    const timeStr = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
+    refreshEl.innerText = `${dateStr}, ${timeStr}`;
+  }
 }
 
 // ----------------- 18 SUB-STEPS MODAL HANDLERS -----------------
@@ -1030,7 +1001,7 @@ function initStageProjectsModalView(stepIdentifier) {
   // Determine which step to display
   let selectedStep = null;
   if (stepIdentifier !== undefined && stepIdentifier !== null) {
-    selectedStep = steps.find(s => 
+    selectedStep = steps.find(s =>
       String(s.id).toUpperCase() === String(stepIdentifier).toUpperCase() ||
       String(s.step_code || '').toUpperCase() === String(stepIdentifier).toUpperCase() ||
       String(s.step_no) === String(stepIdentifier)
@@ -1100,7 +1071,7 @@ function getProjectStageSubstepStatus(proj, stepObj) {
         pStates = {};
         Object.keys(parsed).forEach(k => pStates[String(k).toUpperCase()] = String(parsed[k]).toUpperCase());
       }
-    } catch(e) {}
+    } catch (e) { }
   }
 
   const completedSubs = [];
@@ -1164,7 +1135,7 @@ function renderStageNavRibbon() {
   ribbon.innerHTML = steps.map(s => {
     const sCode = s.step_code || s.id;
     const isActiveTab = sCode === currentStageModalStepCode;
-    
+
     // Count active projects in this stage
     let activeInStageCount = 0;
     projs.forEach(p => {
@@ -1173,7 +1144,7 @@ function renderStageNavRibbon() {
     });
 
     return `
-      <div class="stage-nav-tab ${isActiveTab ? 'active' : ''}" onclick="selectStageModalStep('${escapeHtml(sCode)}')">
+      <div class="stage-nav-tab ${isActiveTab ? 'active' : ''}" onclick="selectStageModalStep(${jsArg(sCode)})">
         <span>Step ${s.step_no} (${escapeHtml(sCode)}) &bull; ${parseFloat(s.weight).toFixed(1)}%</span>
         <span class="tab-count-badge">${activeInStageCount}</span>
       </div>
@@ -1330,35 +1301,35 @@ function renderStageProjectsBody() {
 
         <div class="stage-ulb-projects-list">
           ${group.items.map(item => {
-            const p = item.proj;
-            const status = item.status;
-            const classification = item.classification;
+      const p = item.proj;
+      const status = item.status;
+      const classification = item.classification;
 
-            let stageBadgeHtml = '';
-            if (classification === 'COMPLETED') {
-              stageBadgeHtml = `<span class="badge-stage-completed">✓ Stage Completed</span>`;
-            } else if (classification === 'ACTIVE') {
-              stageBadgeHtml = `<span class="badge-stage-active">⏳ Active (${status.completedCount}/${status.totalCount} Sub-steps Done)</span>`;
-            } else {
-              stageBadgeHtml = `<span class="badge-stage-not-started">⚪ Yet to Reach</span>`;
-            }
+      let stageBadgeHtml = '';
+      if (classification === 'COMPLETED') {
+        stageBadgeHtml = `<span class="badge-stage-completed">✓ Stage Completed</span>`;
+      } else if (classification === 'ACTIVE') {
+        stageBadgeHtml = `<span class="badge-stage-active">⏳ Active (${status.completedCount}/${status.totalCount} Sub-steps Done)</span>`;
+      } else {
+        stageBadgeHtml = `<span class="badge-stage-not-started">⚪ Yet to Reach</span>`;
+      }
 
-            // Sub-steps table rows
-            const rowsHtml = substepsList.map(ss => {
-              const code = String(ss.substep_code || ss.id || '').toUpperCase();
-              const pStates = p.substep_states || {};
-              const st = (pStates[code] || 'YET_TO_START').toUpperCase();
+      // Sub-steps table rows
+      const rowsHtml = substepsList.map(ss => {
+        const code = String(ss.substep_code || ss.id || '').toUpperCase();
+        const pStates = p.substep_states || {};
+        const st = (pStates[code] || 'YET_TO_START').toUpperCase();
 
-              let badge = '';
-              if (st === 'COMPLETED') {
-                badge = `<span class="ss-badge-completed"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg> Completed (+${parseFloat(ss.weight).toFixed(1)}%)</span>`;
-              } else if (st === 'IN_PROGRESS') {
-                badge = `<span class="ss-badge-in-progress"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg> Pending (In-Progress)</span>`;
-              } else {
-                badge = `<span class="ss-badge-pending"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/></svg> Pending (Yet to Start)</span>`;
-              }
+        let badge = '';
+        if (st === 'COMPLETED') {
+          badge = `<span class="ss-badge-completed"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg> Completed (+${parseFloat(ss.weight).toFixed(1)}%)</span>`;
+        } else if (st === 'IN_PROGRESS') {
+          badge = `<span class="ss-badge-in-progress"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg> Pending (In-Progress)</span>`;
+        } else {
+          badge = `<span class="ss-badge-pending"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/></svg> Pending (Yet to Start)</span>`;
+        }
 
-              return `
+        return `
                 <tr>
                   <td style="font-weight: 700; color: #0f172a;">${escapeHtml(code)}</td>
                   <td>${escapeHtml(ss.name || ss.substep_name || '')}</td>
@@ -1366,19 +1337,19 @@ function renderStageProjectsBody() {
                   <td style="text-align: center;">${badge}</td>
                 </tr>
               `;
-            }).join('');
+      }).join('');
 
-            // Callout banner (Pending With or Completed)
-            let calloutHtml = '';
-            if (status.isCompleted) {
-              calloutHtml = `
+      // Callout banner (Pending With or Completed)
+      let calloutHtml = '';
+      if (status.isCompleted) {
+        calloutHtml = `
                 <div class="stage-callout-completed">
                   <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#059669" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg>
                   <span><strong>Stage Execution Completed:</strong> All ${status.totalCount} sub-steps of Step ${targetStep.step_no} have been marked as completed for this project (${status.earnedWeight.toFixed(1)}% earned).</span>
                 </div>
               `;
-            } else if (status.pendingSubsteps.length > 0) {
-              calloutHtml = `
+      } else if (status.pendingSubsteps.length > 0) {
+        calloutHtml = `
                 <div class="stage-callout-pending">
                   <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#d97706" stroke-width="2" style="flex-shrink: 0; margin-top: 1px;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
                   <div style="flex: 1 1 auto;">
@@ -1393,9 +1364,9 @@ function renderStageProjectsBody() {
                   </div>
                 </div>
               `;
-            }
+      }
 
-            return `
+      return `
               <div class="stage-project-accordion" id="stageProjCard_${p.id}">
                 <!-- Clickable Project Header -->
                 <div class="stage-project-header" onclick="toggleStageProjectAccordion(${p.id})">
@@ -1447,7 +1418,7 @@ function renderStageProjectsBody() {
                 </div>
               </div>
             `;
-          }).join('')}
+    }).join('')}
         </div>
       </div>
     `;
@@ -1595,7 +1566,7 @@ function getProjectActiveStep(proj, stepsList) {
           pStates = {};
           Object.keys(parsed).forEach(k => pStates[String(k).toUpperCase()] = String(parsed[k]).toUpperCase());
         }
-      } catch (e) {}
+      } catch (e) { }
     }
   }
 
@@ -1626,8 +1597,8 @@ function openExpandedTableModal() {
 
   const fetchSteps = (!lifecycle7StepsCache || lifecycle7StepsCache.length === 0)
     ? fetch('/api/control-tower/dashboard').then(res => res.json()).then(d => {
-        if (d && d.lifecycle_7steps) lifecycle7StepsCache = d.lifecycle_7steps;
-      }).catch(err => console.error(err))
+      if (d && d.lifecycle_7steps) lifecycle7StepsCache = d.lifecycle_7steps;
+    }).catch(err => console.error(err))
     : Promise.resolve();
 
   Promise.all([
@@ -1708,9 +1679,9 @@ function renderExpandedTableModalStructure() {
         <select id="expFilterPhase" onchange="filterExpandedTable()">
           <option value="ALL">All Steps / Phases</option>
           ${stepsList.map(s => {
-            const sVal = s.step_code || s.id || `STEP_${s.step_no}`;
-            return `<option value="${escapeHtml(sVal)}">Step ${s.step_no}: ${escapeHtml(s.name)}</option>`;
-          }).join('')}
+    const sVal = s.step_code || s.id || `STEP_${s.step_no}`;
+    return `<option value="${escapeHtml(sVal)}">Step ${s.step_no}: ${escapeHtml(s.name)}</option>`;
+  }).join('')}
         </select>
       </div>
 
@@ -2031,7 +2002,7 @@ function parseSubstepStatesClient(raw) {
   if (s.startsWith('{') && s.endsWith('}')) {
     try {
       return JSON.parse(s);
-    } catch(e) {}
+    } catch (e) { }
   }
   const states = {};
   s.split(',').forEach(item => {
@@ -2064,10 +2035,10 @@ function renderProjectStepDetailsTree(proj, steps) {
     <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:8px; padding:14px 16px; margin-bottom:16px;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
         <span style="font-size:12px; font-weight:700; color:#1e293b; text-transform:uppercase; letter-spacing:0.5px;">Current Execution Status</span>
-        <span style="font-size:13px; font-weight:700; color:${curProg>=100?'#16a34a':(curProg>0?'#0284c7':'#64748b')};">${curProg.toFixed(1)}% Completed</span>
+        <span style="font-size:13px; font-weight:700; color:${curProg >= 100 ? '#16a34a' : (curProg > 0 ? '#0284c7' : '#64748b')};">${curProg.toFixed(1)}% Completed</span>
       </div>
       <div style="width:100%; height:8px; background:#e2e8f0; border-radius:4px; overflow:hidden;">
-        <div style="width:${curProg}%; height:100%; background:${curProg>=100?'#10b981':(curProg>0?'#0284c7':'#94a3b8')}; transition:width 0.3s;"></div>
+        <div style="width:${curProg}%; height:100%; background:${curProg >= 100 ? '#10b981' : (curProg > 0 ? '#0284c7' : '#94a3b8')}; transition:width 0.3s;"></div>
       </div>
     </div>
   `;
@@ -2113,24 +2084,24 @@ function renderProjectStepDetailsTree(proj, steps) {
         <div class="substeps-grid-container">
           ${substeps.length === 0 ? `<div style="grid-column: 1/-1; font-size:11.5px; color:#94a3b8; font-style:italic;">No sub-steps configured under this major step.</div>` : ''}
           ${substeps.map(ss => {
-            const ssState = (clientStates[ss.substep_code.toUpperCase()] || 'NOT_STARTED').toUpperCase();
-            let ssBadge = '';
-            let cardBorder = '#e2e8f0';
-            let cardBg = '#ffffff';
+      const ssState = (clientStates[ss.substep_code.toUpperCase()] || 'NOT_STARTED').toUpperCase();
+      let ssBadge = '';
+      let cardBorder = '#e2e8f0';
+      let cardBg = '#ffffff';
 
-            if (ssState === 'COMPLETED') {
-              ssBadge = `<span style="font-size:11px; font-weight:700; color:#065f46; background:#ecfdf5; padding:3px 8px; border-radius:6px; border:1px solid #a7f3d0;">✓ Completed (${parseFloat(ss.weight).toFixed(1)}%)</span>`;
-              cardBorder = '#a7f3d0';
-              cardBg = '#fcfdfd';
-            } else if (ssState === 'IN_PROGRESS') {
-              ssBadge = `<span style="font-size:11px; font-weight:700; color:#0369a1; background:#e0f2fe; padding:3px 8px; border-radius:6px; border:1px solid #bae6fd;">⏳ In-Progress (0.0%)</span>`;
-              cardBorder = '#bae6fd';
-              cardBg = '#fbfdff';
-            } else {
-              ssBadge = `<span style="font-size:11px; font-weight:600; color:#64748b; background:#f1f5f9; padding:3px 8px; border-radius:6px; border:1px solid #cbd5e1;">⚪ Yet to Start</span>`;
-            }
+      if (ssState === 'COMPLETED') {
+        ssBadge = `<span style="font-size:11px; font-weight:700; color:#065f46; background:#ecfdf5; padding:3px 8px; border-radius:6px; border:1px solid #a7f3d0;">✓ Completed (${parseFloat(ss.weight).toFixed(1)}%)</span>`;
+        cardBorder = '#a7f3d0';
+        cardBg = '#fcfdfd';
+      } else if (ssState === 'IN_PROGRESS') {
+        ssBadge = `<span style="font-size:11px; font-weight:700; color:#0369a1; background:#e0f2fe; padding:3px 8px; border-radius:6px; border:1px solid #bae6fd;">⏳ In-Progress (0.0%)</span>`;
+        cardBorder = '#bae6fd';
+        cardBg = '#fbfdff';
+      } else {
+        ssBadge = `<span style="font-size:11px; font-weight:600; color:#64748b; background:#f1f5f9; padding:3px 8px; border-radius:6px; border:1px solid #cbd5e1;">⚪ Yet to Start</span>`;
+      }
 
-            return `
+      return `
               <div class="substep-status-chip" style="border-color:${cardBorder}; background:${cardBg};">
                 <div style="display:flex; justify-content:space-between; align-items:center;">
                   <strong style="font-size:12px; color:#0f172a;">${escapeHtml(ss.substep_code)}</strong>
@@ -2142,7 +2113,7 @@ function renderProjectStepDetailsTree(proj, steps) {
                 </div>
               </div>
             `;
-          }).join('')}
+    }).join('')}
         </div>
       </div>
     `;
@@ -2229,6 +2200,12 @@ function getBadgeClass(category) {
   if (category === 'COMPLETED') return 'badge-completed';
   if (category === 'DELAYED' || category === 'NOT_STARTED') return 'badge-delayed';
   return 'badge-active';
+}
+
+// Safe JS string literal for use inside a double-quoted inline HTML attribute (onclick="fn(jsArg(x))").
+// Handles apostrophes, quotes, backslashes and < > & in names.
+function jsArg(value) {
+  return escapeHtml(JSON.stringify(value == null ? '' : String(value)));
 }
 
 function escapeHtml(text) {
@@ -2444,9 +2421,14 @@ function onFinSubProjectChange() {
     statusEl.innerHTML = `<span class="status-badge ${badgeClass}">${escapeHtml(st)}</span>`;
   }
 
-  if (dprInput) dprInput.value = proj.dpr_cost !== undefined && proj.dpr_cost !== null && proj.dpr_cost > 0 ? proj.dpr_cost : '';
-  if (pctInput) pctInput.value = proj.billing_pct !== undefined && proj.billing_pct !== null ? proj.billing_pct : '';
-
+  // Pre-fill with the SUBMITTED values. Legacy dpr_cost/billing_pct are used only when nothing was ever
+  // submitted AND nothing is approved yet (approving mirrors the approved DPR into dpr_cost).
+  const hasSubmitted = Number(proj.submitted_dpr_cost) > 0;
+  const hasApproved = Number(proj.approved_dpr_cost) > 0;
+  const prefillDpr = hasSubmitted ? proj.submitted_dpr_cost : (!hasApproved && Number(proj.dpr_cost) > 0 ? proj.dpr_cost : '');
+  const prefillPct = hasSubmitted ? proj.submitted_billing_pct : (!hasApproved && proj.billing_pct != null && Number(proj.dpr_cost) > 0 ? proj.billing_pct : '');
+  if (dprInput) dprInput.value = prefillDpr;
+  if (pctInput) pctInput.value = prefillPct;
   calculateFinSubLivePreview();
 }
 
@@ -2750,7 +2732,10 @@ function onFinAppProjectChange() {
   if (appBillingInput) appBillingInput.value = appBilling > 0 ? appBilling : '';
   if (claimedInput) claimedInput.value = proj.bill_claimed !== undefined && proj.bill_claimed !== null && proj.bill_claimed > 0 ? proj.bill_claimed : '';
   if (recvInput) recvInput.value = proj.received_from_ulb !== undefined && proj.received_from_ulb !== null && proj.received_from_ulb > 0 ? proj.received_from_ulb : '';
-
+  // Month-wise records are the source of truth for Claimed / Received -> read-only here
+  const lockClaimRecv = Number(proj.monthly_records_count) > 0;
+  const lockMsg = lockClaimRecv ? 'This project has month-wise records. Edit Claimed / Received there (Project Management).' : '';
+  [claimedInput, recvInput].forEach(el => { if (el) { el.readOnly = lockClaimRecv; el.title = lockMsg; el.style.background = lockClaimRecv ? '#f1f5f9' : ''; } });
   calculateFinAppLivePreview();
 }
 
@@ -2803,8 +2788,8 @@ function saveApprovedFinancials() {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      approved_dpr_cost: appDpr,
-      approved_billing_cost: appBilling,
+      approved_dpr_cost: appDpr > 0 ? appDpr : null,
+      approved_billing_cost: appBilling > 0 ? appBilling : null,
       bill_claimed: claimed,
       received_from_ulb: recv
     })
@@ -2814,7 +2799,11 @@ function saveApprovedFinancials() {
       return res.json();
     })
     .then(updated => {
-      showToast('Approved financial execution values saved successfully!', 'success');
+      if (updated && updated.warning) {
+        showToast(updated.warning, 'info');
+      } else {
+        showToast('Approved financial execution values saved successfully!', 'success');
+      }
       const idx = financialProjectsCache.findIndex(p => p.id === projectId);
       if (idx !== -1) {
         financialProjectsCache[idx] = { ...financialProjectsCache[idx], ...updated };
@@ -3176,7 +3165,7 @@ const KPI_MODAL_CONFIGS = {
   },
 
   estimated_dpr_cost: {
-    title: 'Estimated DPR Cost (Submitted Values)',
+    title: 'Projected DPR Cost',
     subtitle: 'Project-wise estimated DPR values submitted for planning and budget approval',
     icon: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#0b4ea2" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>',
     filter: () => true,
@@ -3216,7 +3205,7 @@ const KPI_MODAL_CONFIGS = {
   },
 
   projected_emc_revenue: {
-    title: 'Projected EMC Revenue (Submitted Values)',
+    title: 'Projected EMC Price',
     subtitle: 'Project-wise Projected EMC Revenue (Estimated DPR Cost × EMC Revenue % Rate)',
     icon: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#2563eb" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>',
     filter: () => true,
@@ -3278,7 +3267,7 @@ const KPI_MODAL_CONFIGS = {
   },
 
   completed_dpr_cost: {
-    title: "Completed Project's DPR Cost (Approved Values)",
+    title: 'Approved DPR Cost',
     subtitle: 'Approved DPR cost for projects in approved / sanctioned execution stage',
     icon: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#10b981" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polyline points="16 12 12 8 8 12"/><line x1="12" y1="16" x2="12" y2="8"/></svg>',
     filter: (p) => {
@@ -3323,7 +3312,7 @@ const KPI_MODAL_CONFIGS = {
   },
 
   billing_cost: {
-    title: 'Billing Cost (Approved Values)',
+    title: 'Approved EMC Revenue',
     subtitle: 'Project-wise approved billing entitlement value based on approved DPR and billing %',
     icon: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#0b4ea2" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/></svg>',
     filter: (p) => {
@@ -3539,6 +3528,157 @@ const KPI_MODAL_CONFIGS = {
   }
 };
 
+// ---- Dashboard Financial Progress: Submitted group modals (strictly submitted values) ----
+KPI_MODAL_CONFIGS.submitted_dpr_cost = Object.assign({}, KPI_MODAL_CONFIGS.estimated_dpr_cost, {
+  title: 'Submitted DPR Cost',
+  subtitle: 'Project-wise DPR cost submitted for approval',
+  filter: (p) => Number(p.submitted_dpr_cost) > 0,
+  renderRow: (p, idx) => `
+    <tr>
+      <td style="text-align: center; color: #64748b;">${idx + 1}</td>
+      <td><strong style="color: #0b1f3a;">${escapeHtml(p.project_name)}</strong></td>
+      <td>${escapeHtml(p.district)}</td>
+      <td>${escapeHtml(p.ulb)}</td>
+      <td style="text-align: right; font-weight: 700; color: #0b4ea2;">${formatInrCurrency(Number(p.submitted_dpr_cost || 0))}</td>
+      <td>${renderStatusPill(p.current_status)}</td>
+      <td style="text-align: center; font-weight: 700; color: #475569;">${p.progress_pct || 0}%</td>
+    </tr>`,
+  exportRow: (p, idx) => [idx + 1, p.project_name, p.district, p.ulb, Number(p.submitted_dpr_cost || 0), p.current_status, p.progress_pct || 0],
+  calcTotals: (items) => {
+    const sum = items.reduce((acc, p) => acc + Number(p.submitted_dpr_cost || 0), 0);
+    return {
+      summaryHtml: `<span>Total Submitted DPR Cost: <strong style="color:#0b4ea2; font-weight:800;">${formatInrCurrency(sum)}</strong></span>`,
+      footHtml: `
+        <tr>
+          <td colspan="4" style="text-align: right; font-weight: 700; padding: 10px 14px;">Total Submitted DPR Cost:</td>
+          <td style="text-align: right; font-weight: 800; color: #0b4ea2; padding: 10px 14px;">${formatInrCurrency(sum)}</td>
+          <td colspan="2"></td>
+        </tr>`
+    };
+  }
+});
+KPI_MODAL_CONFIGS.submitted_emc_revenue = Object.assign({}, KPI_MODAL_CONFIGS.projected_emc_revenue, {
+  title: 'Submitted EMC Revenue',
+  subtitle: 'Project-wise EMC Revenue on submitted DPR cost',
+  filter: (p) => Number(p.submitted_dpr_cost) > 0 || Number(p.submitted_billing_cost) > 0,
+  headers: ['SL', 'Project Name', 'District', 'ULB', 'Submitted DPR Cost (₹)', 'EMC Rate (%)', 'Submitted EMC Revenue (₹)'],
+  exportHeaders: ['SL', 'Project Name', 'District', 'ULB', 'Submitted DPR Cost (INR)', 'EMC Rate (%)', 'Submitted EMC Revenue (INR)'],
+  renderRow: (p, idx) => {
+    const dpr = Number(p.submitted_dpr_cost || 0);
+    const rev = Number(p.submitted_billing_cost || 0);
+    const rate = Number(p.submitted_billing_pct || (dpr > 0 ? (rev / dpr) * 100 : 0));
+    return `
+    <tr>
+      <td style="text-align: center; color: #64748b;">${idx + 1}</td>
+      <td><strong style="color: #0b1f3a;">${escapeHtml(p.project_name)}</strong></td>
+      <td>${escapeHtml(p.district)}</td>
+      <td>${escapeHtml(p.ulb)}</td>
+      <td style="text-align: right; font-weight: 600; color: #0f172a;">${formatInrCurrency(dpr)}</td>
+      <td style="text-align: right; font-weight: 600; color: #64748b;">${rate.toFixed(2)}%</td>
+      <td style="text-align: right; font-weight: 800; color: #2563eb;">${formatInrCurrency(rev)}</td>
+    </tr>`;
+  },
+  exportRow: (p, idx) => {
+    const dpr = Number(p.submitted_dpr_cost || 0);
+    const rev = Number(p.submitted_billing_cost || 0);
+    const rate = Number(p.submitted_billing_pct || (dpr > 0 ? (rev / dpr) * 100 : 0));
+    return [idx + 1, p.project_name, p.district, p.ulb, dpr, rate.toFixed(2), rev];
+  },
+  calcTotals: (items) => {
+    const sumDpr = items.reduce((acc, p) => acc + Number(p.submitted_dpr_cost || 0), 0);
+    const sumRev = items.reduce((acc, p) => acc + Number(p.submitted_billing_cost || 0), 0);
+    return {
+      summaryHtml: `<span>Total Submitted EMC Revenue: <strong style="color:#2563eb; font-weight:800;">${formatInrCurrency(sumRev)}</strong></span>`,
+      footHtml: `
+        <tr>
+          <td colspan="4" style="text-align: right; font-weight: 700; padding: 10px 14px;">Total Summary:</td>
+          <td style="text-align: right; font-weight: 700; padding: 10px 14px;">${formatInrCurrency(sumDpr)}</td>
+          <td></td>
+          <td style="text-align: right; font-weight: 800; color: #2563eb; padding: 10px 14px;">${formatInrCurrency(sumRev)}</td>
+        </tr>`
+    };
+  }
+});
+
+
+
+// ---- Dashboard top KPI strip: Submitted / Approved / Pending (DPR) ----
+// Submitted = DPR submitted | Approved = DPR approved | Pending = submitted but not yet approved
+function isDprSubmittedProject(p) { return KPI_MODAL_CONFIGS.submitted_dpr_cost.filter(p); }
+function isDprApprovedProject(p) { return KPI_MODAL_CONFIGS.completed_dpr_cost.filter(p); }
+function isDprPendingProject(p) { return isDprSubmittedProject(p) && !isDprApprovedProject(p); }
+
+KPI_MODAL_CONFIGS.submitted_projects = Object.assign({}, KPI_MODAL_CONFIGS.submitted_dpr_cost, {
+  title: 'Submitted Projects',
+  subtitle: 'Projects whose DPR has been submitted for approval',
+  filter: isDprSubmittedProject
+});
+KPI_MODAL_CONFIGS.approved_projects = Object.assign({}, KPI_MODAL_CONFIGS.completed_dpr_cost, {
+  title: 'Approved Projects',
+  subtitle: 'Projects whose DPR is approved / sanctioned',
+  filter: isDprApprovedProject
+});
+KPI_MODAL_CONFIGS.pending_projects = Object.assign({}, KPI_MODAL_CONFIGS.submitted_dpr_cost, {
+  title: 'Pending Projects',
+  subtitle: 'DPR submitted and waiting for approval',
+  filter: isDprPendingProject,
+  calcTotals: (items) => {
+    const sum = items.reduce((acc, p) => acc + Number(p.submitted_dpr_cost || 0), 0);
+    return {
+      summaryHtml: `<span>Pending DPR Cost: <strong style="color:#d97706; font-weight:800;">${formatInrCurrency(sum)}</strong></span>`,
+      footHtml: `
+        <tr>
+          <td colspan="4" style="text-align: right; font-weight: 700; padding: 10px 14px;">Total Pending DPR Cost:</td>
+          <td style="text-align: right; font-weight: 800; color: #d97706; padding: 10px 14px;">${formatInrCurrency(sum)}</td>
+          <td colspan="2"></td>
+        </tr>`
+    };
+  }
+});
+
+// ---- Total Projects modal: Active / Blocked header buttons ----
+let kpiModalAllData = [];
+let kpiHeaderStatus = 'all';
+
+function initKpiHeaderStatusBtns(type) {
+  const wrap = document.getElementById('kpiHeaderStatusBtns');
+  if (!wrap) return;
+  if (type !== 'total_projects') {
+    wrap.style.display = 'none';
+    return;
+  }
+  wrap.style.display = 'inline-flex';
+  const activeCnt = kpiModalAllData.filter(KPI_MODAL_CONFIGS.active_projects.filter).length;
+  const blockedCnt = kpiModalAllData.filter(KPI_MODAL_CONFIGS.delayed_projects.filter).length;
+  const a = document.getElementById('kpiBtnActiveCount');
+  const b = document.getElementById('kpiBtnBlockedCount');
+  if (a) a.innerText = activeCnt;
+  if (b) b.innerText = blockedCnt;
+  updateKpiHeaderStatusBtns();
+}
+
+function updateKpiHeaderStatusBtns() {
+  const a = document.getElementById('kpiBtnActive');
+  const b = document.getElementById('kpiBtnBlocked');
+  if (a) a.classList.toggle('is-on', kpiHeaderStatus === 'active');
+  if (b) b.classList.toggle('is-on', kpiHeaderStatus === 'blocked');
+}
+
+function setKpiHeaderStatus(status) {
+  // clicking the selected button again goes back to all projects
+  kpiHeaderStatus = (kpiHeaderStatus === status) ? 'all' : status;
+  if (kpiHeaderStatus === 'active') {
+    currentKpiModalData = kpiModalAllData.filter(KPI_MODAL_CONFIGS.active_projects.filter);
+  } else if (kpiHeaderStatus === 'blocked') {
+    currentKpiModalData = kpiModalAllData.filter(KPI_MODAL_CONFIGS.delayed_projects.filter);
+  } else {
+    currentKpiModalData = kpiModalAllData;
+  }
+  updateKpiHeaderStatusBtns();
+  onKpiInfoSearchChange();
+}
+window.setKpiHeaderStatus = setKpiHeaderStatus;
+
 function openKpiInfoModal(type, event) {
   if (event && event.stopPropagation) {
     event.stopPropagation();
@@ -3571,6 +3711,9 @@ function openKpiInfoModal(type, event) {
 
   // Filter items
   currentKpiModalData = allProjs.filter(cfg.filter);
+  kpiModalAllData = currentKpiModalData;
+  kpiHeaderStatus = 'all';
+  initKpiHeaderStatusBtns(type);
   filteredKpiModalData = [...currentKpiModalData];
 
   // Reset search box
@@ -3600,16 +3743,16 @@ function renderKpiInfoTable() {
     thead.innerHTML = `
       <tr>
         ${cfg.headers.map((h, i) => {
-          let align = 'left';
-          let width = '';
-          if (i === 0) { align = 'center'; width = 'width: 48px; min-width: 48px;'; }
-          else if (h.includes('(₹)') || h.includes('(%)')) { align = 'right'; width = 'min-width: 130px;'; }
-          else if (h.includes('Progress')) { align = 'center'; width = 'width: 140px; min-width: 130px;'; }
-          else if (h.includes('Status')) { align = 'center'; width = 'min-width: 100px;'; }
-          else if (h.includes('Delay') || h.includes('Bottleneck') || h.includes('Issue')) { width = 'min-width: 260px;'; }
-          else if (h.includes('Project Name')) { width = 'min-width: 160px;'; }
-          return `<th style="text-align: ${align}; ${width}">${escapeHtml(h)}</th>`;
-        }).join('')}
+      let align = 'left';
+      let width = '';
+      if (i === 0) { align = 'center'; width = 'width: 48px; min-width: 48px;'; }
+      else if (h.includes('(₹)') || h.includes('(%)')) { align = 'right'; width = 'min-width: 130px;'; }
+      else if (h.includes('Progress')) { align = 'center'; width = 'width: 140px; min-width: 130px;'; }
+      else if (h.includes('Status')) { align = 'center'; width = 'min-width: 100px;'; }
+      else if (h.includes('Delay') || h.includes('Bottleneck') || h.includes('Issue')) { width = 'min-width: 260px;'; }
+      else if (h.includes('Project Name')) { width = 'min-width: 160px;'; }
+      return `<th style="text-align: ${align}; ${width}">${escapeHtml(h)}</th>`;
+    }).join('')}
       </tr>
     `;
   }
@@ -3915,5 +4058,3 @@ async function handleSaveProjectDelayIssue(event) {
     }
   }
 }
-
-

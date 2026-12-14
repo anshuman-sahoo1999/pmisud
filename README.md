@@ -9,7 +9,7 @@ A web-based **Project Monitoring Information System (PMIS)** tailored for the **
 
 - **Frontend**: HTML5, CSS3, Modern JavaScript (ES6+), Leaflet.js (for Odisha GIS District Boundary Geovisualization), SheetJS (`xlsx.full.min.js` for Excel report generation), jsPDF & AutoTable (for PDF report generation).
 - **Backend**: Python 3 (FastAPI framework, Uvicorn ASGI server).
-- **Database**: **NeonDB (PostgreSQL)** serverless database with automatic fallback to local SQLite for offline or sandbox environments.
+- **Database**: **NeonDB (PostgreSQL)** for cloud deployments, with local SQLite available for offline development.
 
 ---
 
@@ -120,8 +120,9 @@ PMIS is built natively for **NeonDB (Serverless PostgreSQL)**:
    ```bash
    NEON_DATABASE_URL=postgresql://username:password@ep-name.us-east-2.aws.neon.tech/neondb?sslmode=require
    ```
-4. **Or configure it directly from the UI**: Click the **DB Status Pill** in the top header, paste your NeonDB URL, and click **"Connect & Migrate"**. The system connects to NeonDB and seeds the database automatically!
-5. If no NeonDB URL is configured or if offline, the application automatically uses local SQLite (`pmis.db`) with zero downtime.
+4. For a Vercel deployment, add `NEON_DATABASE_URL` in the project's **Settings → Environment Variables**, choose the environments to apply it to, and redeploy. Never commit the connection string to the repository.
+5. Local development uses `NEON_DATABASE_URL` from `.env` when configured; without it or when NeonDB is unavailable, the application uses local SQLite (`pmis.db`). Cloud deployments require `NEON_DATABASE_URL` and fail clearly rather than using ephemeral SQLite storage.
+6. The **DB Status Pill** can also connect to a URL at runtime. This does not save the URL to the deployment environment, so configure the environment variable separately to keep the connection after a restart or redeploy.
 
 ---
 

@@ -304,10 +304,10 @@ function renderStepsHTML(containerId, progressBadgeId, progressBarId, hiddenInpu
             ${badgeHtml}
             ${subs.length > 0 ? `
               <div style="display: inline-flex; gap: 4px; margin-left: 6px;">
-                <button type="button" class="btn-micro-action" onclick="setAllSubstepsForStep('${containerId}', '${escapeHtml(stepCode)}', 'COMPLETED', '${progressBadgeId}', '${progressBarId}', '${hiddenInputId}')" title="Mark all sub-steps in this step as Completed">
+                <button type="button" class="btn-micro-action" onclick="setAllSubstepsForStep('${containerId}', ${jsArg(stepCode)}, 'COMPLETED', '${progressBadgeId}', '${progressBarId}', '${hiddenInputId}')" title="Mark all sub-steps in this step as Completed">
                   ✓ All Done
                 </button>
-                <button type="button" class="btn-micro-action" onclick="setAllSubstepsForStep('${containerId}', '${escapeHtml(stepCode)}', 'NOT_STARTED', '${progressBadgeId}', '${progressBarId}', '${hiddenInputId}')" title="Reset all sub-steps in this step">
+                <button type="button" class="btn-micro-action" onclick="setAllSubstepsForStep('${containerId}', ${jsArg(stepCode)}, 'NOT_STARTED', '${progressBadgeId}', '${progressBarId}', '${hiddenInputId}')" title="Reset all sub-steps in this step">
                   ↺ Reset
                 </button>
               </div>
@@ -326,15 +326,15 @@ function renderStepsHTML(containerId, progressBadgeId, progressBarId, hiddenInpu
               </div>
               <div class="substep-status-segmented-group">
                 <button type="button" class="substep-status-btn ${stepStatus === 'NOT_STARTED' ? 'active-not-started' : ''}"
-                  onclick="setDirectStepState('${containerId}', '${escapeHtml(stepCode)}', 'NOT_STARTED', ${stepWeight}, '${progressBadgeId}', '${progressBarId}', '${hiddenInputId}')">
+                  onclick="setDirectStepState('${containerId}', ${jsArg(stepCode)}, 'NOT_STARTED', ${stepWeight}, '${progressBadgeId}', '${progressBarId}', '${hiddenInputId}')">
                   ⚪ Yet to Start
                 </button>
                 <button type="button" class="substep-status-btn ${stepStatus === 'IN_PROGRESS' ? 'active-in-progress' : ''}"
-                  onclick="setDirectStepState('${containerId}', '${escapeHtml(stepCode)}', 'IN_PROGRESS', ${stepWeight}, '${progressBadgeId}', '${progressBarId}', '${hiddenInputId}')">
+                  onclick="setDirectStepState('${containerId}', ${jsArg(stepCode)}, 'IN_PROGRESS', ${stepWeight}, '${progressBadgeId}', '${progressBarId}', '${hiddenInputId}')">
                   ⏳ In-Progress
                 </button>
                 <button type="button" class="substep-status-btn ${stepStatus === 'COMPLETED' ? 'active-completed' : ''}"
-                  onclick="setDirectStepState('${containerId}', '${escapeHtml(stepCode)}', 'COMPLETED', ${stepWeight}, '${progressBadgeId}', '${progressBarId}', '${hiddenInputId}')">
+                  onclick="setDirectStepState('${containerId}', ${jsArg(stepCode)}, 'COMPLETED', ${stepWeight}, '${progressBadgeId}', '${progressBarId}', '${hiddenInputId}')">
                   ✓ Completed (+${stepWeight.toFixed(1)}%)
                 </button>
               </div>
@@ -358,17 +358,17 @@ function renderStepsHTML(containerId, progressBadgeId, progressBarId, hiddenInpu
                 <!-- 3 Clear Options: Yet to Start, In-Progress, Completed -->
                 <div class="substep-status-segmented-group" role="group" aria-label="Status for ${code}">
                   <button type="button" class="substep-status-btn ${currentSubStatus === 'NOT_STARTED' ? 'active-not-started' : ''}"
-                    onclick="setSubstepState('${containerId}', '${escapeHtml(code)}', 'NOT_STARTED', '${progressBadgeId}', '${progressBarId}', '${hiddenInputId}')"
+                    onclick="setSubstepState('${containerId}', ${jsArg(code)}, 'NOT_STARTED', '${progressBadgeId}', '${progressBarId}', '${hiddenInputId}')"
                     title="Mark ${code} as Yet to Start">
                     ⚪ Yet to Start
                   </button>
                   <button type="button" class="substep-status-btn ${currentSubStatus === 'IN_PROGRESS' ? 'active-in-progress' : ''}"
-                    onclick="setSubstepState('${containerId}', '${escapeHtml(code)}', 'IN_PROGRESS', '${progressBadgeId}', '${progressBarId}', '${hiddenInputId}')"
+                    onclick="setSubstepState('${containerId}', ${jsArg(code)}, 'IN_PROGRESS', '${progressBadgeId}', '${progressBarId}', '${hiddenInputId}')"
                     title="Mark ${code} as In-Progress">
                     ⏳ In-Progress
                   </button>
                   <button type="button" class="substep-status-btn ${currentSubStatus === 'COMPLETED' ? 'active-completed' : ''}"
-                    onclick="setSubstepState('${containerId}', '${escapeHtml(code)}', 'COMPLETED', '${progressBadgeId}', '${progressBarId}', '${hiddenInputId}')"
+                    onclick="setSubstepState('${containerId}', ${jsArg(code)}, 'COMPLETED', '${progressBadgeId}', '${progressBarId}', '${hiddenInputId}')"
                     title="Mark ${code} as Completed (+${wt.toFixed(1)}%)">
                     ✓ Completed
                   </button>
@@ -570,7 +570,9 @@ function handleCreateProjectSubmit(e) {
     body: JSON.stringify(payload)
   })
     .then(res => {
-      if (!res.ok) throw new Error('Failed to create project');
+      if (!res.ok) {
+        return res.json().catch(() => ({})).then(d => { throw new Error(d.detail || 'Failed to create project'); });
+      }
       return res.json();
     })
     .then(data => {
@@ -658,11 +660,16 @@ function loadUpdateProjectsTable() {
   if (search) params.push(`search=${encodeURIComponent(search)}`);
   url += params.join('&');
 
-  tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding: 24px; color: #64748b;">Loading projects...</td></tr>`;
+  // SPEED FIX: keep the rows that are already on screen while fresh data loads (no blank flicker)
+  if (!tbody.querySelector('tr[id^="proj-row-"]')) {
+    tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding: 24px; color: #64748b;">Loading projects...</td></tr>`;
+  }
 
+  const reqId = (window.__updateTableReq = (window.__updateTableReq || 0) + 1);
   fetch(url)
     .then(res => res.json())
     .then(projects => {
+      if (reqId !== window.__updateTableReq) return;   // a newer request is already running
       allProjectsCache = projects;
       renderUpdateProjectsRows(projects);
 
@@ -701,7 +708,11 @@ function renderUpdateProjectsRows(projects) {
     return;
   }
 
-  tbody.innerHTML = projects.map((p, idx) => {
+  tbody.innerHTML = projects.map((p, idx) => buildUpdateProjectRowHtml(p, idx)).join('');
+}
+
+// One table row of the "Update Projects" list (re-used for the full list and for single-row refresh)
+function buildUpdateProjectRowHtml(p, idx) {
     const badgeClass = getBadgeClass(p.status_category);
     return `
       <tr id="proj-row-${p.id}">
@@ -730,7 +741,7 @@ function renderUpdateProjectsRows(projects) {
               <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:13px; height:13px;"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
               Issue
             </button>
-            <button class="btn-action-delete" onclick="handleDeleteProject(${p.id}, '${escapeHtml(p.project_name)}')">
+            <button class="btn-action-delete" onclick="handleDeleteProject(${p.id}, ${jsArg(p.project_name)})">
               <svg class="icon-svg icon-svg-sm" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
               Delete
             </button>
@@ -738,7 +749,24 @@ function renderUpdateProjectsRows(projects) {
         </td>
       </tr>
     `;
-  }).join('');
+}
+
+// Re-draw ONE row from fresh data (no need to reload the whole list after an edit)
+function patchUpdateProjectRow(p) {
+  if (!p || p.id == null) return false;
+  const row = document.getElementById('proj-row-' + p.id);
+  if (!row) return false;
+  const idx = Math.max(0, (parseInt((row.cells[0] && row.cells[0].textContent) || '1', 10) || 1) - 1);
+  const tmp = document.createElement('tbody');
+  tmp.innerHTML = buildUpdateProjectRowHtml(p, idx).trim();
+  const fresh = tmp.firstElementChild;
+  if (!fresh) return false;
+  row.replaceWith(fresh);
+  if (Array.isArray(allProjectsCache)) {
+    const i = allProjectsCache.findIndex(x => String(x.id) === String(p.id));
+    if (i >= 0) allProjectsCache[i] = Object.assign({}, allProjectsCache[i], p);
+  }
+  return true;
 }
 
 // ----------------- MODAL CHOICE: PHYSICAL VS FINANCIAL -----------------
@@ -951,16 +979,18 @@ function handleUpdateProjectSubmit(e) {
     body: JSON.stringify(payload)
   })
     .then(res => {
-      if (!res.ok) throw new Error('Update failed');
+      if (!res.ok) {
+        return res.json().catch(() => ({})).then(d => { throw new Error(d.detail || 'Update failed'); });
+      }
       return res.json();
     })
     .then(data => {
       showToast('Physical progress & status updated successfully!', 'success');
       closeModal('editProjectModal');
-      
+      // SPEED FIX: update only the changed row from the server response
+      if (!patchUpdateProjectRow(data)) loadUpdateProjectsTable();
       // Update tables and dashboard everywhere
       refreshAllData();
-      loadUpdateProjectsTable();
     })
     .catch(err => {
       console.error(err);
@@ -1050,7 +1080,9 @@ function saveFinBaseline() {
     })
   })
     .then(res => {
-      if (!res.ok) throw new Error('Failed to update baseline');
+      if (!res.ok) {
+        return res.json().catch(() => ({})).then(d => { throw new Error(d.detail || 'Failed to update baseline'); });
+      }
       return res.json();
     })
     .then(updated => {
@@ -1182,7 +1214,9 @@ function handleSaveFinancialRecord() {
     body: JSON.stringify(payload)
   })
     .then(res => {
-      if (!res.ok) throw new Error('Failed to save financial record');
+      if (!res.ok) {
+        return res.json().catch(() => ({})).then(d => { throw new Error(d.detail || 'Failed to save financial record'); });
+      }
       return res.json();
     })
     .then(data => {
@@ -1269,7 +1303,7 @@ function loadFinancialRecords(projectId) {
                     <svg class="icon-svg icon-svg-xs" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
                     Edit
                   </button>
-                  <button type="button" class="btn-fin-delete" onclick="deleteMonthlyRecord(${r.id}, '${escapeHtml(r.month_label || r.month_year)}')" title="Delete this record">
+                  <button type="button" class="btn-fin-delete" onclick="deleteMonthlyRecord(${r.id}, ${jsArg(r.month_label || r.month_year)})" title="Delete this record">
                     <svg class="icon-svg icon-svg-xs" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                     Delete
                   </button>
@@ -1381,7 +1415,9 @@ function deleteMonthlyRecord(recordId, monthLabel) {
     method: 'DELETE'
   })
     .then(res => {
-      if (!res.ok) throw new Error('Delete failed');
+      if (!res.ok) {
+        return res.json().catch(() => ({})).then(d => { throw new Error(d.detail || 'Delete failed'); });
+      }
       return res.json();
     })
     .then(() => {
@@ -1407,20 +1443,46 @@ function handleDeleteProject(projectId, projectName) {
     return;
   }
 
+  // SPEED FIX: remove the row from the screen immediately; the server call runs in the background
+  // and the row comes back (with an error message) only if the delete really failed.
+  const row = document.getElementById('proj-row-' + projectId);
+  if (row) {
+    row.style.opacity = '0.4';
+    row.style.pointerEvents = 'none';
+  }
+
   fetch(`/api/projects/${projectId}`, {
     method: 'DELETE'
   })
     .then(res => {
-      if (!res.ok) throw new Error('Delete failed');
+      if (!res.ok) {
+        return res.json().catch(() => ({})).then(d => { throw new Error(d.detail || 'Delete failed'); });
+      }
       return res.json();
     })
     .then(data => {
       showToast(`Project deleted successfully`, 'success');
+      const tbody = document.getElementById('updateProjectsTableBody');
+      if (row && row.parentNode) row.remove();
+      if (Array.isArray(allProjectsCache)) {
+        allProjectsCache = allProjectsCache.filter(x => String(x.id) !== String(projectId));
+      }
+      if (tbody) {
+        const rows = tbody.querySelectorAll('tr[id^="proj-row-"]');
+        if (rows.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="9" style="text-align:center; padding: 32px; color: #64748b;">No projects found matching the filter criteria.</td></tr>`;
+        } else {
+          rows.forEach((r, i) => { if (r.cells[0]) r.cells[0].textContent = String(i + 1); });
+        }
+      }
       refreshAllData();
-      loadUpdateProjectsTable();
     })
     .catch(err => {
       console.error(err);
+      if (row) {
+        row.style.opacity = '';
+        row.style.pointerEvents = '';
+      }
       showToast('Error deleting project: ' + err.message, 'error');
     });
 }
@@ -1455,11 +1517,7 @@ function loadProjectTypesForSelect(selectElementId, callback) {
   const select = document.getElementById(selectElementId);
   if (!select) return;
 
-  fetch('/api/project-types')
-    .then(res => {
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return res.json();
-    })
+  (typeof getProjectTypes === 'function' ? getProjectTypes() : fetch('/api/project-types').then(res => { if (!res.ok) throw new Error(`HTTP ${res.status}`); return res.json(); }))
     .then(types => {
       if (!Array.isArray(types)) {
         types = [];
@@ -1479,4 +1537,3 @@ function loadProjectTypesForSelect(selectElementId, callback) {
       select.innerHTML = `<option value="">-- No Project Types Available --</option>`;
     });
 }
-

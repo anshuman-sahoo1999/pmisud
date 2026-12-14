@@ -13,8 +13,6 @@ logging.basicConfig(level=logging.INFO)
 
 Base = declarative_base()
 
-DEFAULT_NEON_URL = "postgresql://neondb_owner:npg_eJV7RAIG0FEr@ep-patient-queen-bes8mjsj-pooler.c-9.us-east-2.aws.neon.tech/neondb?sslmode=require"
-
 is_serverless = bool(os.getenv("VERCEL") or os.getenv("AWS_LAMBDA_FUNCTION_NAME"))
 
 def try_create_postgres_engine(db_url: str, timeout: int = 15):
@@ -52,7 +50,7 @@ def try_create_postgres_engine(db_url: str, timeout: int = 15):
         logger.info("Successfully initialized PostgreSQL via psycopg2!")
         return pg_engine, "Connected to NeonDB (PostgreSQL via psycopg2)"
     except Exception as e_psycopg:
-        logger.warning(f"psycopg2 connection attempt note: {e_psycopg}")
+        logger.warning("psycopg2 connection attempt failed (%s); trying pg8000.", type(e_psycopg).__name__)
 
     # 2. Try pure-Python pg8000 (ideal for Vercel / serverless)
     try:
@@ -82,40 +80,134 @@ def try_create_postgres_engine(db_url: str, timeout: int = 15):
         logger.info("Successfully initialized PostgreSQL via pg8000!")
         return pg_engine, "Connected to NeonDB (PostgreSQL via pg8000)"
     except Exception as e_pg8000:
-        logger.error(f"pg8000 connection error: {e_pg8000}")
+        logger.error("pg8000 connection failed (%s).", type(e_pg8000).__name__)
         raise e_pg8000
 
 def get_database_engine():
     """
-    Connects exclusively to NeonDB (PostgreSQL).
-    No local SQLite fallback is used to prevent ephemeral, split-brain states across
-    serverless instances so that user-created masters always persist and reflect correctly.
+    Uses NeonDB in cloud deployments and SQLite only for local development or an
+    explicitly forced local run.
     """
-    if os.getenv("FORCE_SQLITE"):
+    if os.getenv("FORCE_SQLITE") and not is_serverless:
         sqlite_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "pmis.db"))
         sqlite_url = f"sqlite:///{sqlite_path}"
         engine = create_engine(sqlite_url, connect_args={"check_same_thread": False})
         return engine, "sqlite", "Using local SQLite database (FORCE_SQLITE)"
 
-    raw_url = os.getenv("NEON_DATABASE_URL") or os.getenv("DATABASE_URL") or DEFAULT_NEON_URL
+    raw_url = (os.getenv("NEON_DATABASE_URL") or os.getenv("DATABASE_URL") or "").strip()
+    if not raw_url:
+        if is_serverless:
+            raise RuntimeError("NEON_DATABASE_URL must be configured for cloud deployments.")
+
+        sqlite_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "pmis.db"))
+        sqlite_url = f"sqlite:///{sqlite_path}"
+        engine = create_engine(sqlite_url, connect_args={"check_same_thread": False})
+        return engine, "sqlite", "Using local SQLite database (no NeonDB URL configured)"
 
     try:
-        pg_engine, msg = try_create_postgres_engine(raw_url.strip(), timeout=12)
+        pg_engine, msg = try_create_postgres_engine(raw_url, timeout=12)
         return pg_engine, "neondb", msg
     except Exception as e:
-        logger.error(f"NeonDB Connection Failed ({e}). Retrying direct pg8000...")
+        logger.error("NeonDB connection failed (%s).", type(e).__name__)
+        if is_serverless:
+            raise RuntimeError("Could not connect to NeonDB. Check NEON_DATABASE_URL and database availability.") from e
+
+        logger.warning("Using local SQLite because NeonDB is unavailable.")
+        sqlite_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "pmis.db"))
+        sqlite_url = f"sqlite:///{sqlite_path}"
+        engine = create_engine(sqlite_url, connect_args={"check_same_thread": False})
+        return engine, "sqlite", "Using local SQLite database (NeonDB unavailable)"
+
+def migrate_lifecycle_steps_type_wise(target_engine):
+    """
+    Makes Major Steps Type-Wise (every Project Type owns its own steps) on an existing database,
+    without losing any data. Safe to run many times (idempotent):
+      1. adds lifecycle_steps.project_type_id
+      2. replaces the old GLOBAL unique index on step_code by a unique (project_type_id, step_code)
+      3. gives every Project Type its own copy of the old shared steps and re-points that type's
+         sub-steps to the copy, so each type keeps exactly what it was seeing before.
+    """
+    from sqlalchemy import inspect
+    from sqlalchemy.orm import Session
+
+    def _run(sql):
         try:
-            pg_engine, msg = try_create_postgres_engine(DEFAULT_NEON_URL, timeout=15)
-            return pg_engine, "neondb", msg
-        except Exception as retry_err:
-            logger.critical(f"FATAL: Could not connect to NeonDB: {retry_err}")
-            # If completely unreachable (e.g., local offline dev sandbox), provide fallback with clear warning
-            sqlite_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "pmis.db"))
-            if os.environ.get("VERCEL") or not os.access(os.path.dirname(sqlite_path), os.W_OK):
-                sqlite_path = "/tmp/pmis.db"
-            sqlite_url = f"sqlite:///{sqlite_path}"
-            engine = create_engine(sqlite_url, connect_args={"check_same_thread": False})
-            return engine, "sqlite", f"CRITICAL: NeonDB unreachable ({retry_err}); temporary offline fallback"
+            with target_engine.begin() as conn:
+                conn.execute(text(sql))
+            return True
+        except Exception as e:
+            logger.info(f"Type-wise steps migration note ({sql[:60]}...): {e}")
+            return False
+
+    try:
+        inspector = inspect(target_engine)
+        if "lifecycle_steps" not in inspector.get_table_names():
+            return
+
+        # 1. project_type_id column
+        cols = [c["name"].lower() for c in inspector.get_columns("lifecycle_steps")]
+        if "project_type_id" not in cols:
+            if not _run("ALTER TABLE lifecycle_steps ADD COLUMN project_type_id INTEGER REFERENCES project_types(id) ON DELETE CASCADE"):
+                _run("ALTER TABLE lifecycle_steps ADD COLUMN project_type_id INTEGER")
+            _run("CREATE INDEX IF NOT EXISTS ix_lifecycle_steps_project_type_id ON lifecycle_steps (project_type_id)")
+
+        # 2. step_code is no longer globally unique
+        inspector = inspect(target_engine)
+        for uc in inspector.get_unique_constraints("lifecycle_steps"):
+            if [c.lower() for c in (uc.get("column_names") or [])] == ["step_code"] and uc.get("name"):
+                _run(f'ALTER TABLE lifecycle_steps DROP CONSTRAINT IF EXISTS "{uc["name"]}"')
+        old_unique = [
+            ix for ix in inspector.get_indexes("lifecycle_steps")
+            if ix.get("unique") and [c.lower() for c in (ix.get("column_names") or [])] == ["step_code"]
+        ]
+        for ix in old_unique:
+            if ix.get("name"):
+                _run(f'DROP INDEX IF EXISTS "{ix["name"]}"')
+        if old_unique:
+            _run("CREATE INDEX IF NOT EXISTS ix_lifecycle_steps_step_code ON lifecycle_steps (step_code)")
+        inspector = inspect(target_engine)
+        if not any(ix.get("name") == "uq_lifecycle_steps_type_code" for ix in inspector.get_indexes("lifecycle_steps")):
+            _run("CREATE UNIQUE INDEX IF NOT EXISTS uq_lifecycle_steps_type_code ON lifecycle_steps (project_type_id, step_code)")
+
+        # 3. old shared steps (no project type) -> one copy per Project Type
+        from backend.models import LifecycleStep, ProjectType, ProjectTypeLifecycleSubstep
+        with Session(target_engine) as db:
+            legacy = db.query(LifecycleStep).filter(LifecycleStep.project_type_id.is_(None)).order_by(LifecycleStep.display_order.asc(), LifecycleStep.id.asc()).all()
+            types = db.query(ProjectType).all()
+            if not legacy or not types:
+                return
+            legacy_ids = {s.id for s in legacy}
+            for pt in types:
+                id_map = {}
+                for old in legacy:
+                    clone = LifecycleStep(
+                        project_type_id=pt.id,
+                        step_code=old.step_code,
+                        step_no=old.step_no,
+                        step_name=old.step_name,
+                        weight=old.weight,
+                        icon=old.icon,
+                        display_order=old.display_order
+                    )
+                    db.add(clone)
+                    db.flush()
+                    id_map[old.id] = clone.id
+                for ss in db.query(ProjectTypeLifecycleSubstep).filter(
+                    ProjectTypeLifecycleSubstep.project_type_id == pt.id,
+                    ProjectTypeLifecycleSubstep.step_id.in_(legacy_ids)
+                ).all():
+                    ss.step_id = id_map[ss.step_id]
+            db.flush()
+            db.expire_all()
+            # nothing points to the old shared steps any more
+            leftover = db.query(ProjectTypeLifecycleSubstep).filter(ProjectTypeLifecycleSubstep.step_id.in_(legacy_ids)).count()
+            if leftover == 0:
+                db.query(LifecycleStep).filter(LifecycleStep.id.in_(legacy_ids)).delete(synchronize_session=False)
+            db.commit()
+            logger.info(f"Type-wise steps migration: copied {len(legacy)} shared step(s) to {len(types)} project type(s).")
+    except Exception as e:
+        logger.warning(f"Type-wise steps migration note: {e}")
+
 
 def ensure_schema_compatibility(target_engine):
     """
@@ -165,6 +257,9 @@ def ensure_schema_compatibility(target_engine):
     except Exception as e:
         logger.warning(f"Schema compatibility update note: {e}")
 
+    # Step Master is Type-Wise: add project_type_id to lifecycle_steps and move old shared steps per type
+    migrate_lifecycle_steps_type_wise(target_engine)
+
 # Initialize engine and SessionLocal strictly bound to NeonDB
 engine, ACTIVE_DB_TYPE, DB_STATUS_MESSAGE = get_database_engine()
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
@@ -189,7 +284,9 @@ def get_db():
 def reconnect_db(new_url: str):
     """Dynamically reconfigures the database engine with a new NeonDB URL"""
     global engine, SessionLocal, ACTIVE_DB_TYPE, DB_STATUS_MESSAGE
-    target_url = new_url.strip() if new_url and new_url.strip() else DEFAULT_NEON_URL
+    target_url = new_url.strip() if new_url else ""
+    if not target_url:
+        return False, "A NeonDB connection URL is required."
 
     try:
         pg_engine, msg = try_create_postgres_engine(target_url, timeout=10)
@@ -203,14 +300,6 @@ def reconnect_db(new_url: str):
         ACTIVE_DB_TYPE = "neondb"
         DB_STATUS_MESSAGE = msg
 
-        # Save to .env (safely ignore if environment is read-only)
-        try:
-            env_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".env"))
-            with open(env_path, "w", encoding="utf-8") as f:
-                f.write(f"NEON_DATABASE_URL={target_url}\n")
-        except Exception as e_env:
-            logger.info(f"Note: Could not write .env file: {e_env}")
-
         return True, "Successfully connected to NeonDB!"
     except Exception as e:
-        return False, f"Could not connect to NeonDB: {str(e)}"
+        return False, f"Could not connect to NeonDB ({type(e).__name__}). Check the URL and database availability."

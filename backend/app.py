@@ -11,6 +11,23 @@ from sqlalchemy.orm import Session
 from sqlalchemy import or_, func, distinct
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
+
+def format_rupees_indian(amount) -> str:
+    """Compact Indian display used by API *_formatted fields (same style as the dashboard cards):
+    >= 1 Cr -> '₹ 1.23 Cr', >= 1 Lakh -> '₹ 4.50 L', else '₹ 12,345.00'. Amounts are in RUPEES."""
+    try:
+        num = float(amount or 0.0)
+    except (TypeError, ValueError):
+        num = 0.0
+    sign = "-" if num < 0 else ""
+    a = abs(num)
+    if a >= 10_000_000:
+        return f"₹ {sign}{a / 10_000_000:.2f} Cr"
+    if a >= 100_000:
+        return f"₹ {sign}{a / 100_000:.2f} L"
+    return f"₹ {sign}{a:,.2f}"
+
+
 from backend.database import Base, engine, SessionLocal, get_db, ACTIVE_DB_TYPE, DB_STATUS_MESSAGE, reconnect_db, ensure_schema_compatibility
 from backend.models import User, ProjectType, ProjectTypeStatus, Project, ProjectFinancialRecord, LifecycleStep, ProjectTypeLifecycleSubstep, WorkTimelineRecord, parse_substeps_state
 from backend.odisha_data import ODISHA_DISTRICTS_ULB_MAP, normalize_district_name
@@ -26,6 +43,106 @@ from backend.lifecycle_steps import (
 
 logger = logging.getLogger("pmis_app")
 logging.basicConfig(level=logging.INFO)
+
+
+# ----------------- FINANCIAL KPI HELPERS (single source of truth) -----------------
+# The dashboard cards, the KPI pop-up tables (static/js/app.js KPI_MODAL_CONFIGS) and the
+# per-project rows must all follow the SAME rules. All amounts are in RUPEES.
+
+def _f(v) -> float:
+    try:
+        return float(v or 0.0)
+    except (TypeError, ValueError):
+        return 0.0
+
+def fin_is_approved(d: dict) -> bool:
+    """Approved / sanctioned-execution stage (mirrors the frontend pop-up filter)."""
+    st = (d.get("current_status") or "").lower()
+    is_comp = ("approved" in st) or ("complete" in st) or _f(d.get("progress_pct")) >= 100.0
+    return is_comp or _f(d.get("approved_billing_cost")) > 0 or _f(d.get("bill_claimed")) > 0
+
+def fin_projected_dpr(d: dict) -> float:
+    sub = _f(d.get("submitted_dpr_cost"))
+    return sub if sub > 0 else _f(d.get("dpr_cost"))
+
+def fin_projected_emc(d: dict) -> float:
+    """Projected EMC revenue = submitted billing cost, else DPR x EMC rate.
+    Legacy rows carry billing_pct 80/100 (old defaults) -> derive the real rate from the stored billing cost."""
+    sub_cost = _f(d.get("submitted_billing_cost"))
+    if sub_cost > 0:
+        return round(sub_cost, 2)
+    dpr = fin_projected_dpr(d)
+    sub_pct = _f(d.get("submitted_billing_pct"))
+    rate = sub_pct if sub_pct > 0 else _f(d.get("billing_pct"))
+    ref_cost = _f(d.get("billing_cost"))
+    if rate >= 50.0 and ref_cost > 0 and dpr > 0:
+        rate = ref_cost / dpr * 100.0
+    return round(dpr * (rate / 100.0), 2)
+
+def fin_approved_dpr(d: dict) -> float:
+    a = _f(d.get("approved_dpr_cost"))
+    return a if a > 0 else _f(d.get("dpr_cost"))
+
+def fin_approved_billing(d: dict) -> float:
+    a = _f(d.get("approved_billing_cost"))
+    return a if a > 0 else _f(d.get("billing_cost"))
+
+def fin_balance(claimed: float, billed: float, received: float) -> float:
+    """Outstanding from ULB: Bill Claimed - Received; if nothing is claimed yet, Approved Billing - Received."""
+    ref = claimed if claimed > 0 else billed
+    return round(ref - received, 2)
+
+def compute_financial_kpis(db, projects, months=None) -> dict:
+    """Financial Progress KPIs for a list of Project ORM rows (already filtered)."""
+    dicts = [p.to_dict() for p in projects]
+
+    estimated_dpr_cost = round(sum(fin_projected_dpr(d) for d in dicts), 2)
+    projected_emc_revenue = round(sum(fin_projected_emc(d) for d in dicts), 2)
+
+    approved = [d for d in dicts if fin_is_approved(d)]
+    completed_dpr_cost = round(sum(fin_approved_dpr(d) for d in approved), 2)
+
+    selected_months = []
+    if months and months.strip() and months.strip().lower() != "all":
+        selected_months = [m.strip() for m in months.split(",") if m.strip()]
+
+    if selected_months:
+        ids = [d["id"] for d in dicts]
+        recs = db.query(ProjectFinancialRecord).filter(
+            ProjectFinancialRecord.project_id.in_(ids),
+            ProjectFinancialRecord.month_year.in_(selected_months)
+        ).all() if ids else []
+        billing_cost = round(sum(_f(r.billing_cost) for r in recs), 2)
+        bill_claimed = round(sum(_f(r.bill_claimed) for r in recs), 2)
+        received_from_ulb = round(sum(_f(r.received_from_ulb) for r in recs), 2)
+        balance = round(sum(fin_balance(_f(r.bill_claimed), _f(r.billing_cost), _f(r.received_from_ulb)) for r in recs), 2)
+    else:
+        billing_cost = round(sum(fin_approved_billing(d) for d in approved), 2)
+        # Claimed / Received follow the pop-ups: every project that has an amount (not only approved ones)
+        bill_claimed = round(sum(_f(d.get("bill_claimed")) for d in dicts), 2)
+        received_from_ulb = round(sum(_f(d.get("received_from_ulb")) for d in dicts), 2)
+        # Balance = sum of the SAME per-project balance shown in the pop-up / project table
+        balance = round(sum(
+            fin_balance(_f(d.get("bill_claimed")), fin_approved_billing(d), _f(d.get("received_from_ulb")))
+            for d in approved
+        ), 2)
+
+    rows = db.query(ProjectFinancialRecord.month_year, ProjectFinancialRecord.month_label)\
+             .distinct().order_by(ProjectFinancialRecord.month_year.asc()).all()
+    available_months = [{"month_year": r[0], "month_label": r[1] or r[0]} for r in rows]
+
+    return {
+        "estimated_dpr_cost": estimated_dpr_cost,
+        "projected_emc_revenue": projected_emc_revenue,
+        "completed_dpr_cost": completed_dpr_cost,
+        "billing_cost": billing_cost,
+        "bill_claimed": bill_claimed,
+        "received_from_ulb": received_from_ulb,
+        "balance": balance,
+        "selected_months": selected_months,
+        "available_months": available_months,
+    }
+
 
 is_serverless = bool(os.getenv("VERCEL") or os.getenv("AWS_LAMBDA_FUNCTION_NAME"))
 
@@ -62,6 +179,20 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Serverless cold starts skip the startup schema step, so run the (idempotent) upgrade once before the first API call
+_schema_upgrade_done = not is_serverless
+
+@app.middleware("http")
+async def ensure_schema_once(request: Request, call_next):
+    global _schema_upgrade_done
+    if not _schema_upgrade_done and request.url.path.startswith("/api/"):
+        _schema_upgrade_done = True
+        try:
+            ensure_schema_compatibility(engine)
+        except Exception as e:
+            logger.warning(f"Lazy schema upgrade note: {e}")
+    return await call_next(request)
 
 # Prevent aggressive browser caching of HTML, CSS, and JS
 @app.middleware("http")
@@ -104,12 +235,20 @@ class StatusUpdate(BaseModel):
     display_order: Optional[int] = None
 
 class StepCreate(BaseModel):
+    project_type_id: Optional[int] = None   # Steps are Type-Wise: the Project Type that owns this step
     step_code: str
     step_no: int
     step_name: str
     weight: float
     icon: Optional[str] = "circle"
     display_order: Optional[int] = 1
+
+class StepRowItem(BaseModel):
+    step_name: str
+    weight: float
+
+class StepBulkCreate(BaseModel):
+    steps: List[StepRowItem]
 
 class StepUpdate(BaseModel):
     step_code: Optional[str] = None
@@ -125,6 +264,15 @@ class SubstepCreate(BaseModel):
     substep_name: str
     weight: float
     display_order: Optional[int] = 1
+
+class SubstepRowItem(BaseModel):
+    substep_code: Optional[str] = None   # optional: generated automatically (A1, A2 ...) when missing
+    substep_name: str
+    weight: float
+
+class SubstepBulkCreate(BaseModel):
+    step_id: int
+    substeps: List[SubstepRowItem]
 
 class SubstepUpdate(BaseModel):
     step_id: Optional[int] = None
@@ -484,47 +632,173 @@ def delete_status(id: int, db: Session = Depends(get_db)):
         db.rollback()
         raise HTTPException(status_code=400, detail=str(e))
 
-# ----------------- MASTER MANAGEMENT: STEP MASTER -----------------
+# ----------------- MASTER MANAGEMENT: STEP MASTER (TYPE-WISE) -----------------
+# Every Project Type has its own Major Steps. Step weights of one type add up to 100%.
 
-@app.get("/api/masters/steps")
-def list_lifecycle_steps(db: Session = Depends(get_db)):
+WEIGHT_TOLERANCE = 0.05   # same tolerance the screens use for "balanced"
+MAX_STEPS_PER_TYPE = 26
+
+def _step_code_from_index(n: int) -> str:
+    """0 -> A, 1 -> B ... 25 -> Z, 26 -> AA"""
+    code = ""
+    n += 1
+    while n > 0:
+        rem = (n - 1) % 26
+        code = chr(65 + rem) + code
+        n = (n - 1) // 26
+    return code
+
+def _type_steps(db: Session, type_id: int):
+    return db.query(LifecycleStep)\
+             .filter(LifecycleStep.project_type_id == type_id)\
+             .order_by(LifecycleStep.display_order.asc(), LifecycleStep.step_no.asc(), LifecycleStep.id.asc())\
+             .all()
+
+def _steps_summary(steps) -> dict:
+    total = sum(float(s.weight or 0.0) for s in steps)
+    return {
+        "steps": [s.to_dict() for s in steps],
+        "total_weight": round(total, 2),
+        "is_balanced": abs(total - 100.0) < WEIGHT_TOLERANCE
+    }
+
+def _clean_weight(value, label: str) -> float:
     try:
-        steps = db.query(LifecycleStep).order_by(LifecycleStep.display_order.asc(), LifecycleStep.id.asc()).all()
-        total_weight = sum(float(s.weight or 0.0) for s in steps)
-        return {
-            "steps": [s.to_dict() for s in steps],
-            "total_weight": round(total_weight, 2),
-            "is_balanced": abs(total_weight - 100.0) < 0.05
-        }
+        w = round(float(value), 2)
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=400, detail=f"{label}: weight must be a number")
+    if w <= 0:
+        raise HTTPException(status_code=400, detail=f"{label}: weight must be greater than 0")
+    if w > 100:
+        raise HTTPException(status_code=400, detail=f"{label}: weight cannot be more than 100%")
+    return w
+
+@app.get("/api/masters/project-types/{type_id}/steps")
+def get_type_steps(type_id: int, db: Session = Depends(get_db)):
+    pt = db.query(ProjectType).filter_by(id=type_id).first()
+    if not pt:
+        raise HTTPException(status_code=404, detail="Project Type not found")
+    result = _steps_summary(_type_steps(db, type_id))
+    result["project_type_id"] = pt.id
+    result["project_type_name"] = pt.name
+    return result
+
+@app.post("/api/masters/project-types/{type_id}/steps")
+def create_type_steps(type_id: int, item: StepBulkCreate, db: Session = Depends(get_db)):
+    """Step Master: choose Project Type -> N steps (name + weight). Codes (A, B, C...) and numbers are automatic."""
+    pt = db.query(ProjectType).filter_by(id=type_id).first()
+    if not pt:
+        raise HTTPException(status_code=404, detail="Project Type not found")
+    if not item.steps:
+        raise HTTPException(status_code=400, detail="Add at least one step")
+
+    existing = _type_steps(db, type_id)
+    if len(existing) + len(item.steps) > MAX_STEPS_PER_TYPE:
+        raise HTTPException(status_code=400, detail=f"A project type can have at most {MAX_STEPS_PER_TYPE} steps")
+
+    rows = []
+    for i, row in enumerate(item.steps, start=1):
+        name = (row.step_name or "").strip()
+        if not name:
+            raise HTTPException(status_code=400, detail=f"Step {i}: please enter the step name")
+        if len(name) > 200:
+            raise HTTPException(status_code=400, detail=f"Step {i}: step name is too long (max 200 characters)")
+        rows.append((name, _clean_weight(row.weight, f"Step {i}")))
+
+    existing_total = sum(float(s.weight or 0.0) for s in existing)
+    new_total = round(sum(w for _, w in rows), 2)
+    grand = round(existing_total + new_total, 2)
+    if grand > 100.0 + WEIGHT_TOLERANCE:
+        raise HTTPException(status_code=400, detail=f"Total weight is {grand}% - it cannot be more than 100%")
+
+    used_codes = {(s.step_code or "").upper() for s in existing}
+    next_no = max([s.step_no or 0 for s in existing] + [0]) + 1
+    next_order = max([s.display_order or 0 for s in existing] + [0]) + 1
+    code_idx = 0
+    created = []
+    try:
+        for name, weight in rows:
+            while _step_code_from_index(code_idx) in used_codes:
+                code_idx += 1
+            code = _step_code_from_index(code_idx)
+            used_codes.add(code)
+            step = LifecycleStep(
+                project_type_id=type_id,
+                step_code=code,
+                step_no=next_no,
+                step_name=name,
+                weight=weight,
+                icon="circle",
+                display_order=next_order
+            )
+            db.add(step)
+            created.append(step)
+            next_no += 1
+            next_order += 1
+        db.commit()
+    except IntegrityError as ie:
+        db.rollback()
+        logger.warning(f"IntegrityError in create_type_steps: {ie}")
+        raise HTTPException(status_code=400, detail="Step code already exists for this Project Type. Please reload and try again.")
     except Exception as e:
         db.rollback()
-        logger.error(f"Error listing lifecycle steps, retrying: {e}")
-        try:
-            with SessionLocal() as retry_db:
-                steps = retry_db.query(LifecycleStep).order_by(LifecycleStep.display_order.asc(), LifecycleStep.id.asc()).all()
-                total_weight = sum(float(s.weight or 0.0) for s in steps)
-                return {
-                    "steps": [s.to_dict() for s in steps],
-                    "total_weight": round(total_weight, 2),
-                    "is_balanced": abs(total_weight - 100.0) < 0.05
-                }
-        except Exception as retry_e:
-            logger.error(f"Retry listing lifecycle steps also failed: {retry_e}")
-            raise HTTPException(status_code=500, detail="Database error loading steps. Please retry.")
+        logger.error(f"Error creating type steps: {e}")
+        raise HTTPException(status_code=400, detail=str(e))
+
+    summary = _steps_summary(_type_steps(db, type_id))
+    summary.update({
+        "success": True,
+        "message": f"{len(created)} step(s) saved for '{pt.name}'",
+        "project_type_id": pt.id,
+        "created": [s.to_dict() for s in created]
+    })
+    return summary
+
+@app.get("/api/masters/steps")
+def list_lifecycle_steps(project_type_id: Optional[int] = None, db: Session = Depends(get_db)):
+    """All steps, or only the steps of one Project Type when project_type_id is given."""
+    try:
+        query = db.query(LifecycleStep)
+        if project_type_id is not None:
+            query = query.filter(LifecycleStep.project_type_id == project_type_id)
+        steps = query.order_by(LifecycleStep.display_order.asc(), LifecycleStep.id.asc()).all()
+        return _steps_summary(steps)
+    except Exception as e:
+        db.rollback()
+        logger.error(f"Error listing lifecycle steps: {e}")
+        raise HTTPException(status_code=500, detail="Database error loading steps. Please retry.")
 
 @app.post("/api/masters/steps")
 def create_lifecycle_step(item: StepCreate, db: Session = Depends(get_db)):
+    """Create ONE step for a Project Type (the Step Master screen uses the bulk endpoint above)."""
+    if item.project_type_id is None:
+        raise HTTPException(status_code=400, detail="project_type_id is required: steps belong to a Project Type")
+    pt = db.query(ProjectType).filter_by(id=item.project_type_id).first()
+    if not pt:
+        raise HTTPException(status_code=404, detail="Project Type not found")
+
     s_code = item.step_code.strip().upper()
-    existing = db.query(LifecycleStep).filter(func.upper(LifecycleStep.step_code) == s_code).first()
-    if existing:
-        raise HTTPException(status_code=400, detail=f"Step with code '{s_code}' already exists")
-    
+    if not s_code:
+        raise HTTPException(status_code=400, detail="Step code cannot be empty")
+    name = item.step_name.strip()
+    if not name:
+        raise HTTPException(status_code=400, detail="Step name cannot be empty")
+    weight = _clean_weight(item.weight, "Step")
+
+    siblings = _type_steps(db, item.project_type_id)
+    if any((s.step_code or "").upper() == s_code for s in siblings):
+        raise HTTPException(status_code=400, detail=f"Step with code '{s_code}' already exists for '{pt.name}'")
+    grand = round(sum(float(s.weight or 0.0) for s in siblings) + weight, 2)
+    if grand > 100.0 + WEIGHT_TOLERANCE:
+        raise HTTPException(status_code=400, detail=f"Total step weight would be {grand}% - it cannot be more than 100%")
+
     try:
         new_step = LifecycleStep(
+            project_type_id=item.project_type_id,
             step_code=s_code,
             step_no=item.step_no,
-            step_name=item.step_name.strip(),
-            weight=float(item.weight),
+            step_name=name,
+            weight=weight,
             icon=item.icon or "circle",
             display_order=item.display_order or item.step_no
         )
@@ -535,7 +809,7 @@ def create_lifecycle_step(item: StepCreate, db: Session = Depends(get_db)):
     except IntegrityError as ie:
         db.rollback()
         logger.warning(f"IntegrityError in create_lifecycle_step: {ie}")
-        raise HTTPException(status_code=400, detail=f"Step with code '{s_code}' or number {item.step_no} already exists.")
+        raise HTTPException(status_code=400, detail=f"Step with code '{s_code}' already exists for this Project Type.")
     except Exception as e:
         db.rollback()
         logger.error(f"Error creating lifecycle step: {e}")
@@ -546,27 +820,44 @@ def update_lifecycle_step(step_id: int, item: StepUpdate, db: Session = Depends(
     step_obj = db.query(LifecycleStep).filter_by(id=step_id).first()
     if not step_obj:
         raise HTTPException(status_code=404, detail="Step not found")
-    
+
+    siblings = [s for s in _type_steps(db, step_obj.project_type_id) if s.id != step_obj.id] \
+        if step_obj.project_type_id is not None else []
+
+    new_code = None
+    if item.step_code is not None and item.step_code.strip():
+        new_code = item.step_code.strip().upper()
+        if any((s.step_code or "").upper() == new_code for s in siblings):
+            raise HTTPException(status_code=400, detail=f"Step code '{new_code}' is already used by another step of this Project Type.")
+
+    new_weight = None
+    if item.weight is not None:
+        new_weight = _clean_weight(item.weight, "Step")
+        if step_obj.project_type_id is not None:
+            grand = round(sum(float(s.weight or 0.0) for s in siblings) + new_weight, 2)
+            if grand > 100.0 + WEIGHT_TOLERANCE:
+                raise HTTPException(status_code=400, detail=f"Total step weight would be {grand}% - it cannot be more than 100%")
+
     if item.step_name is not None and item.step_name.strip():
         step_obj.step_name = item.step_name.strip()
-    if item.weight is not None:
-        step_obj.weight = float(item.weight)
-    if item.step_code is not None and item.step_code.strip():
-        step_obj.step_code = item.step_code.strip().upper()
+    if new_weight is not None:
+        step_obj.weight = new_weight
+    if new_code is not None:
+        step_obj.step_code = new_code
     if item.step_no is not None:
         step_obj.step_no = item.step_no
     if item.icon is not None:
         step_obj.icon = item.icon
     if item.display_order is not None:
         step_obj.display_order = item.display_order
-    
+
     try:
         db.commit()
         db.refresh(step_obj)
         return step_obj.to_dict()
     except IntegrityError as ie:
         db.rollback()
-        raise HTTPException(status_code=400, detail="Database integrity error: Step code must be unique.")
+        raise HTTPException(status_code=400, detail="Database integrity error: Step code must be unique within the Project Type.")
     except Exception as e:
         db.rollback()
         raise HTTPException(status_code=400, detail=str(e))
@@ -605,7 +896,7 @@ def get_type_substeps(type_id: int, db: Session = Depends(get_db)):
             }
         type_id = pt.id
     
-    major_steps = db.query(LifecycleStep).order_by(LifecycleStep.display_order.asc(), LifecycleStep.id.asc()).all()
+    major_steps = _type_steps(db, type_id)
     substeps = db.query(ProjectTypeLifecycleSubstep)\
                  .filter_by(project_type_id=type_id)\
                  .order_by(ProjectTypeLifecycleSubstep.display_order.asc(), ProjectTypeLifecycleSubstep.id.asc())\
@@ -645,6 +936,26 @@ def get_type_substeps(type_id: int, db: Session = Depends(get_db)):
         "steps": grouped_steps
     }
 
+def _check_substep_weight(db: Session, step: LifecycleStep, type_id: int, new_weight: float, exclude_id: Optional[int] = None, old_weight: Optional[float] = None):
+    """Sub-steps of one step must not add up to more than that step's weight (same rule as the screen)."""
+    q = db.query(ProjectTypeLifecycleSubstep).filter(
+        ProjectTypeLifecycleSubstep.project_type_id == type_id,
+        ProjectTypeLifecycleSubstep.step_id == step.id
+    )
+    if exclude_id is not None:
+        q = q.filter(ProjectTypeLifecycleSubstep.id != exclude_id)
+    others = sum(float(x.weight or 0.0) for x in q.all())
+    total = round(others + new_weight, 2)
+    step_w = float(step.weight or 0.0)
+    if total > step_w + WEIGHT_TOLERANCE:
+        # an already-over-allocated row may be edited without increasing it
+        if old_weight is not None and new_weight <= old_weight + 1e-9:
+            return
+        raise HTTPException(
+            status_code=400,
+            detail=f"Sub-step weights of Step {step.step_code} would total {total}% - it cannot be more than the step weight ({round(step_w, 2)}%)."
+        )
+
 @app.post("/api/masters/project-types/{type_id}/substeps")
 def create_type_substep(type_id: int, item: SubstepCreate, db: Session = Depends(get_db)):
     pt = db.query(ProjectType).filter_by(id=type_id).first()
@@ -654,8 +965,17 @@ def create_type_substep(type_id: int, item: SubstepCreate, db: Session = Depends
     step = db.query(LifecycleStep).filter_by(id=item.step_id).first()
     if not step:
         raise HTTPException(status_code=404, detail="Parent Major Step not found")
-    
+    if step.project_type_id != type_id:
+        raise HTTPException(status_code=400, detail="The selected step does not belong to this Project Type")
+
     code = item.substep_code.strip().upper()
+    if not code:
+        raise HTTPException(status_code=400, detail="Sub-step code cannot be empty")
+    if not item.substep_name or not item.substep_name.strip():
+        raise HTTPException(status_code=400, detail="Sub-step name cannot be empty")
+    if item.weight is None or float(item.weight) <= 0:
+        raise HTTPException(status_code=400, detail="Sub-step weight must be greater than 0")
+    _check_substep_weight(db, step, type_id, round(float(item.weight), 2))
     existing = db.query(ProjectTypeLifecycleSubstep).filter_by(
         project_type_id=type_id,
         substep_code=code
@@ -672,7 +992,7 @@ def create_type_substep(type_id: int, item: SubstepCreate, db: Session = Depends
             step_id=step.id,
             substep_code=code,
             substep_name=item.substep_name.strip(),
-            weight=float(item.weight),
+            weight=round(float(item.weight), 2),
             display_order=item.display_order or (max_order + 1)
         )
         db.add(sub_obj)
@@ -686,22 +1006,121 @@ def create_type_substep(type_id: int, item: SubstepCreate, db: Session = Depends
         db.rollback()
         raise HTTPException(status_code=400, detail=str(e))
 
+@app.post("/api/masters/project-types/{type_id}/substeps/bulk")
+def create_type_substeps_bulk(type_id: int, item: SubstepBulkCreate, db: Session = Depends(get_db)):
+    """Save ALL sub-steps of one step in ONE request / ONE transaction (fast: no request per row).
+    Returns the refreshed sub-steps payload so the screen does not have to reload it."""
+    pt = db.query(ProjectType).filter_by(id=type_id).first()
+    if not pt:
+        raise HTTPException(status_code=404, detail="Project Type not found")
+    step = db.query(LifecycleStep).filter_by(id=item.step_id).first()
+    if not step:
+        raise HTTPException(status_code=404, detail="Parent Major Step not found")
+    if step.project_type_id != type_id:
+        raise HTTPException(status_code=400, detail="The selected step does not belong to this Project Type")
+    if not item.substeps:
+        raise HTTPException(status_code=400, detail="Add at least one sub-step")
+    if len(item.substeps) > 30:
+        raise HTTPException(status_code=400, detail="At most 30 sub-steps can be saved at a time")
+
+    existing = db.query(ProjectTypeLifecycleSubstep).filter_by(project_type_id=type_id).all()
+    used_codes = {(x.substep_code or "").upper() for x in existing}
+    max_order = max([x.display_order or 0 for x in existing] + [0])
+    already = sum(float(x.weight or 0.0) for x in existing if x.step_id == step.id)
+
+    prefix = (step.step_code or "").upper()
+    auto_n = 1
+    rows = []
+    for i, row in enumerate(item.substeps, start=1):
+        name = (row.substep_name or "").strip()
+        if not name:
+            raise HTTPException(status_code=400, detail=f"Sub-step {i}: please enter the sub-step name")
+        if len(name) > 200:
+            raise HTTPException(status_code=400, detail=f"Sub-step {i}: name is too long (max 200 characters)")
+        w = _clean_weight(row.weight, f"Sub-step {i}")
+        code = (row.substep_code or "").strip().upper()
+        if not code:
+            while f"{prefix}{auto_n}" in used_codes:
+                auto_n += 1
+            code = f"{prefix}{auto_n}"
+        if code in used_codes:
+            raise HTTPException(status_code=400, detail=f"Sub-step code '{code}' already exists for this Project Type")
+        used_codes.add(code)
+        rows.append((code, name, w))
+
+    total = round(already + sum(w for _, _, w in rows), 2)
+    step_w = float(step.weight or 0.0)
+    if total > step_w + WEIGHT_TOLERANCE:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Sub-step weights of Step {step.step_code} would total {total}% - it cannot be more than the step weight ({round(step_w, 2)}%)."
+        )
+
+    try:
+        for n, (code, name, w) in enumerate(rows, start=1):
+            db.add(ProjectTypeLifecycleSubstep(
+                project_type_id=type_id,
+                step_id=step.id,
+                substep_code=code,
+                substep_name=name,
+                weight=w,
+                display_order=max_order + n
+            ))
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=400, detail="A sub-step code already exists for this Project Type. Please reload and try again.")
+    except Exception as e:
+        db.rollback()
+        logger.error(f"Error bulk-creating sub-steps: {e}")
+        raise HTTPException(status_code=400, detail=str(e))
+
+    result = get_type_substeps(type_id, db)
+    result["success"] = True
+    result["saved_count"] = len(rows)
+    return result
+
 @app.put("/api/masters/substeps/{substep_id}")
 def update_type_substep(substep_id: int, item: SubstepUpdate, db: Session = Depends(get_db)):
     sub_obj = db.query(ProjectTypeLifecycleSubstep).filter_by(id=substep_id).first()
     if not sub_obj:
         raise HTTPException(status_code=404, detail="Sub-step not found")
     
+    target_step = db.query(LifecycleStep).filter_by(id=sub_obj.step_id).first()
     if item.step_id is not None:
         st = db.query(LifecycleStep).filter_by(id=item.step_id).first()
         if st:
-            sub_obj.step_id = st.id
+            if st.project_type_id != sub_obj.project_type_id:
+                raise HTTPException(status_code=400, detail="The selected step does not belong to this Project Type")
+            target_step = st
+
+    new_weight = round(float(item.weight), 2) if item.weight is not None else float(sub_obj.weight or 0.0)
+    if item.weight is not None and new_weight <= 0:
+        raise HTTPException(status_code=400, detail="Sub-step weight must be greater than 0")
+    moved = target_step is not None and target_step.id != sub_obj.step_id
+    if target_step is not None and (item.weight is not None or moved):
+        _check_substep_weight(
+            db, target_step, sub_obj.project_type_id, new_weight,
+            exclude_id=sub_obj.id,
+            old_weight=None if moved else float(sub_obj.weight or 0.0)
+        )
+
     if item.substep_code is not None and item.substep_code.strip():
-        sub_obj.substep_code = item.substep_code.strip().upper()
+        new_code = item.substep_code.strip().upper()
+        clash = db.query(ProjectTypeLifecycleSubstep).filter(
+            ProjectTypeLifecycleSubstep.project_type_id == sub_obj.project_type_id,
+            ProjectTypeLifecycleSubstep.substep_code == new_code,
+            ProjectTypeLifecycleSubstep.id != sub_obj.id
+        ).first()
+        if clash:
+            raise HTTPException(status_code=400, detail=f"Sub-step code '{new_code}' already exists for this Project Type")
+        sub_obj.substep_code = new_code
+    if target_step is not None:
+        sub_obj.step_id = target_step.id
     if item.substep_name is not None and item.substep_name.strip():
         sub_obj.substep_name = item.substep_name.strip()
     if item.weight is not None:
-        sub_obj.weight = float(item.weight)
+        sub_obj.weight = new_weight
     if item.display_order is not None:
         sub_obj.display_order = item.display_order
     
@@ -737,13 +1156,26 @@ def reset_type_substeps_to_default(type_id: int, db: Session = Depends(get_db)):
     if not pt:
         raise HTTPException(status_code=404, detail="Project Type not found")
     
-    # Delete existing substeps for this type
-    db.query(ProjectTypeLifecycleSubstep).filter_by(project_type_id=type_id).delete()
+    # Replace this Project Type's own steps and sub-steps (other types are untouched)
+    db.query(ProjectTypeLifecycleSubstep).filter_by(project_type_id=type_id).delete(synchronize_session=False)
+    db.query(LifecycleStep).filter(LifecycleStep.project_type_id == type_id).delete(synchronize_session=False)
     db.commit()
 
     # Re-seed from standard LIFECYCLE_STEPS
-    major_steps = db.query(LifecycleStep).all()
-    step_code_map = {s.step_code: s.id for s in major_steps}
+    step_code_map = {}
+    for step_def in LIFECYCLE_STEPS:
+        step_row = LifecycleStep(
+            project_type_id=type_id,
+            step_code=step_def["id"],
+            step_no=step_def["step_no"],
+            step_name=step_def["name"],
+            weight=float(step_def["weight"]),
+            icon=step_def.get("icon", "circle"),
+            display_order=step_def["step_no"]
+        )
+        db.add(step_row)
+        db.flush()
+        step_code_map[step_def["id"]] = step_row.id
 
     order = 1
     for step_def in LIFECYCLE_STEPS:
@@ -829,7 +1261,7 @@ def calculate_type_substep_progress(db: Session, project_type_id: int, completed
         return 0.0
 
     substeps = db.query(ProjectTypeLifecycleSubstep).filter_by(project_type_id=project_type_id).all()
-    major_steps = db.query(LifecycleStep).order_by(LifecycleStep.display_order.asc(), LifecycleStep.id.asc()).all()
+    major_steps = _type_steps(db, project_type_id)
 
     total_pct = 0.0
 
@@ -966,10 +1398,14 @@ def update_project(id: int, item: ProjectUpdate, db: Session = Depends(get_db)):
     elif item.progress_pct is not None:
         proj.progress_pct = float(item.progress_pct)
 
-    # Automatically synchronize status based on real progress milestones
+    # Automatically synchronize status based on real progress milestones.
+    # Only touch the status when it was sent explicitly or when progress itself changed:
+    # a partial update (e.g. only DPR cost / billing % / remarks) must keep the current status
+    # (otherwise "Delayed" or any manually set status would silently be reset).
+    progress_changed = item.completed_substeps is not None or item.progress_pct is not None
     if item.current_status and item.current_status.strip() and "default" not in item.current_status.lower():
         proj.current_status = item.current_status.strip()
-    else:
+    elif progress_changed or not (proj.current_status or "").strip():
         if proj.progress_pct >= 100.0:
             proj.current_status = "Completed"
         elif proj.progress_pct > 0.0:
@@ -1018,13 +1454,6 @@ def get_available_months(db: Session = Depends(get_db)):
                 .distinct()\
                 .order_by(ProjectFinancialRecord.month_year.asc())\
                 .all()
-    if not records:
-        return [
-            {"month_year": "2026-01", "month_label": "Jan 2026"},
-            {"month_year": "2026-02", "month_label": "Feb 2026"},
-            {"month_year": "2026-03", "month_label": "Mar 2026"},
-            {"month_year": "2026-04", "month_label": "Apr 2026"},
-        ]
     return [{"month_year": r[0], "month_label": r[1] or r[0]} for r in records]
 
 def sync_project_financial_totals(project_id: int, db: Session):
@@ -1041,13 +1470,37 @@ def sync_project_financial_totals(project_id: int, db: Session):
         proj.bill_claimed = round(sum(float(r.bill_claimed or 0.0) for r in recs), 2)
         proj.received_from_ulb = round(sum(float(r.received_from_ulb or 0.0) for r in recs), 2)
     else:
+        # The user deleted every monthly row on purpose -> the amounts those rows carried are gone.
+        # (Amounts typed in the Approved tab are safe: they were saved as an 'Opening Balance' row
+        #  by bridge_opening_balance() the moment the first monthly row was created.)
+        approved_bill = float(proj.approved_billing_cost or 0.0)
         dpr = float(proj.dpr_cost or 0.0)
         pct = float(proj.billing_pct if proj.billing_pct is not None else 100.0)
-        proj.billing_cost = round(dpr * (pct / 100.0), 2)
+        proj.billing_cost = approved_bill if approved_bill > 0 else round(dpr * (pct / 100.0), 2)
         proj.bill_claimed = 0.0
         proj.received_from_ulb = 0.0
     db.commit()
     db.refresh(proj)
+
+OPENING_BALANCE_MONTH = "0000-00"
+
+def bridge_opening_balance(proj, db: Session):
+    """Before the first monthly row is added, keep any amounts already stored on the project
+    as an 'Opening Balance' row so that summing monthly rows does not erase them."""
+    has_rows = db.query(ProjectFinancialRecord).filter(ProjectFinancialRecord.project_id == proj.id).count() > 0
+    if has_rows:
+        return
+    if float(proj.bill_claimed or 0) > 0 or float(proj.received_from_ulb or 0) > 0:
+        db.add(ProjectFinancialRecord(
+            project_id=proj.id,
+            month_year=OPENING_BALANCE_MONTH,
+            month_label="Opening Balance",
+            billing_cost=float(proj.billing_cost or 0.0),
+            bill_claimed=float(proj.bill_claimed or 0.0),
+            received_from_ulb=float(proj.received_from_ulb or 0.0),
+            remarks="Amounts recorded before month-wise tracking"
+        ))
+        db.commit()
 
 @app.get("/api/projects/{id}/financials")
 def list_project_financials(id: int, db: Session = Depends(get_db)):
@@ -1056,22 +1509,6 @@ def list_project_financials(id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Project not found")
     records = db.query(ProjectFinancialRecord).filter(ProjectFinancialRecord.project_id == id)\
                 .order_by(ProjectFinancialRecord.month_year.asc()).all()
-
-    # Auto-bridge existing project-level financial amounts if no individual monthly records exist
-    if not records and (float(proj.billing_cost or 0) > 0 or float(proj.bill_claimed or 0) > 0 or float(proj.received_from_ulb or 0) > 0):
-        init_rec = ProjectFinancialRecord(
-            project_id=id,
-            month_year="2026-11",
-            month_label="Nov 2026",
-            billing_cost=float(proj.billing_cost or 0.0),
-            bill_claimed=float(proj.bill_claimed or 0.0),
-            received_from_ulb=float(proj.received_from_ulb or 0.0),
-            remarks="Recorded Financial Entry"
-        )
-        db.add(init_rec)
-        db.commit()
-        db.refresh(init_rec)
-        records = [init_rec]
 
     return [r.to_dict() for r in records]
 
@@ -1088,6 +1525,8 @@ def add_project_financial(id: int, item: FinancialRecordCreate, db: Session = De
             detail="Financial & Billing status is not yet started. The project's last stage (Invoice & Billing) must be marked In-Progress or Completed."
         )
     
+    bridge_opening_balance(proj, db)
+
     existing = db.query(ProjectFinancialRecord).filter(
         ProjectFinancialRecord.project_id == id,
         ProjectFinancialRecord.month_year == item.month_year.strip()
@@ -1189,24 +1628,38 @@ def update_approved_financial(id: int, item: ApprovedFinancialUpdate, db: Sessio
     claimed = max(0.0, float(item.bill_claimed or 0.0))
     recv = max(0.0, float(item.received_from_ulb or 0.0))
 
-    if item.approved_dpr_cost is not None:
-        val_dpr = max(0.0, float(item.approved_dpr_cost or 0.0))
+    # A blank / 0 approved value means "not entered": never overwrite stored DPR / billing with 0.
+    if item.approved_dpr_cost is not None and float(item.approved_dpr_cost) > 0:
+        val_dpr = float(item.approved_dpr_cost)
         proj.approved_dpr_cost = val_dpr
         proj.dpr_cost = val_dpr
 
-    if item.approved_billing_cost is not None:
-        val_bill = max(0.0, float(item.approved_billing_cost or 0.0))
+    if item.approved_billing_cost is not None and float(item.approved_billing_cost) > 0:
+        val_bill = float(item.approved_billing_cost)
         proj.approved_billing_cost = val_bill
         proj.billing_cost = val_bill
 
-    proj.bill_claimed = claimed
-    proj.received_from_ulb = recv
+    warning = None
+    monthly_rows = db.query(ProjectFinancialRecord).filter(ProjectFinancialRecord.project_id == id).count()
+    if monthly_rows > 0:
+        # Month-wise records are the source of truth for claimed / received: editing them here would be
+        # silently overwritten (or would overwrite them) -> ask the user to edit the monthly records.
+        if abs(claimed - float(proj.bill_claimed or 0.0)) > 0.005 or abs(recv - float(proj.received_from_ulb or 0.0)) > 0.005:
+            warning = ("Bill Claimed / Received from ULB were NOT changed because this project has month-wise "
+                       "records. Edit them in Project Management > Financial (monthly records).")
+    else:
+        proj.bill_claimed = claimed
+        proj.received_from_ulb = recv
+
     if item.remarks is not None:
         proj.remarks = item.remarks
 
     db.commit()
     db.refresh(proj)
-    return proj.to_dict()
+    out = proj.to_dict()
+    if warning:
+        out["warning"] = warning
+    return out
 
 @app.post("/api/projects/{id}/delay-issue")
 def report_project_delay_issue(id: int, item: ProjectDelayIssueRequest, db: Session = Depends(get_db)):
@@ -1245,7 +1698,7 @@ def report_project_delay_issue(id: int, item: ProjectDelayIssueRequest, db: Sess
         # Unmarked delay
         proj.remarks = f"[Resolved: {cat}] {desc}" if desc else ""
         if "delayed" in (proj.current_status or "").lower():
-            proj.current_status = "In Progress"
+            proj.current_status = "In-Progress"
 
     proj.updated_at = datetime.utcnow()
 
@@ -1371,91 +1824,8 @@ def dashboard_stats(
     avg_progress = round(total_weightage / total_projects, 1) if total_projects > 0 else 0.0
     phase_distribution = sorted(list(phase_counts.values()), key=lambda x: x["count"], reverse=True)
 
-    # ----------------- FINANCIAL PROGRESS METRICS COMPUTATION -----------------
-    fin_target_ids = [p.id for p in projects]
-
-    # LEFT SIDE KPIs: Submitted Values (Planning & Estimates across all projects)
-    estimated_dpr_cost = round(sum(
-        float(p.submitted_dpr_cost if (p.submitted_dpr_cost and p.submitted_dpr_cost > 0) else (p.dpr_cost or 0.0))
-        for p in projects
-    ), 2)
-    projected_emc_revenue = round(sum(
-        float(
-            p.submitted_billing_cost if (p.submitted_billing_cost and p.submitted_billing_cost > 0)
-            else round(float(p.submitted_dpr_cost or p.dpr_cost or 0.0) * (float(p.submitted_billing_pct or p.billing_pct or 0.0) / 100.0), 2)
-        )
-        for p in projects
-    ), 2)
-
-    # RIGHT SIDE KPIs: Approved Values (Approved / Sanctioned Execution)
-    approved_target_projects = [
-        p for p in projects
-        if (p in completed_projects) or (p.approved_billing_cost and p.approved_billing_cost > 0) or (p.bill_claimed and p.bill_claimed > 0)
-    ]
-    if not approved_target_projects and completed_projects:
-        approved_target_projects = completed_projects
-
-    dpr_completed_sum = sum(
-        float(p.approved_dpr_cost if (p.approved_dpr_cost and p.approved_dpr_cost > 0) else (p.dpr_cost or 0.0))
-        for p in approved_target_projects
-    )
-    completed_dpr_cost = round(dpr_completed_sum, 2)
-
-    # Parse Month-wise Filter for KPIs 2, 3, and 4
-    selected_months = []
-    if months and months.strip() and months.strip().lower() != "all":
-        selected_months = [m.strip() for m in months.split(",") if m.strip()]
-
-    billing_cost = 0.0
-    bill_claimed = 0.0
-    received_from_ulb = 0.0
-
-    if selected_months and fin_target_ids:
-        # Filter monthly records matching selected months
-        m_records = db.query(ProjectFinancialRecord).filter(
-            ProjectFinancialRecord.project_id.in_(fin_target_ids),
-            ProjectFinancialRecord.month_year.in_(selected_months)
-        ).all()
-
-        if m_records:
-            billing_cost = round(sum(float(r.billing_cost or 0.0) for r in m_records), 2)
-            bill_claimed = round(sum(float(r.bill_claimed or 0.0) for r in m_records), 2)
-            received_from_ulb = round(sum(float(r.received_from_ulb or 0.0) for r in m_records), 2)
-        else:
-            billing_cost = 0.0
-            bill_claimed = 0.0
-            received_from_ulb = 0.0
-    else:
-        # Cumulative total across approved projects only (submitted estimates do NOT bleed into billing)
-        for p in approved_target_projects:
-            b_cost = float(p.approved_billing_cost if (p.approved_billing_cost and p.approved_billing_cost > 0) else (p.billing_cost or 0.0))
-            billing_cost += b_cost
-            bill_claimed += float(p.bill_claimed or 0.0)
-            received_from_ulb += float(p.received_from_ulb or 0.0)
-
-        billing_cost = round(billing_cost, 2)
-        bill_claimed = round(bill_claimed, 2)
-        received_from_ulb = round(received_from_ulb, 2)
-
-    # KPI 5: Balance: Outstanding due from ULB (Bill Claimed - Received from ULB, or Billing Cost - Received if unclaimed)
-    if bill_claimed > 0:
-        balance = round(bill_claimed - received_from_ulb, 2)
-    else:
-        balance = round(billing_cost - received_from_ulb, 2)
-
-    # Available distinct months for month picker dropdown
-    months_rows = db.query(ProjectFinancialRecord.month_year, ProjectFinancialRecord.month_label)\
-                    .distinct()\
-                    .order_by(ProjectFinancialRecord.month_year.asc())\
-                    .all()
-    available_months = [{"month_year": r[0], "month_label": r[1] or r[0]} for r in months_rows]
-    if not available_months:
-        available_months = [
-            {"month_year": "2026-01", "month_label": "Jan 2026"},
-            {"month_year": "2026-02", "month_label": "Feb 2026"},
-            {"month_year": "2026-03", "month_label": "Mar 2026"},
-            {"month_year": "2026-04", "month_label": "Apr 2026"}
-        ]
+    # ----------------- FINANCIAL PROGRESS METRICS (shared implementation) -----------------
+    fin = compute_financial_kpis(db, projects, months)
 
     return {
         # Physical Progress (2 x 2)
@@ -1467,16 +1837,23 @@ def dashboard_stats(
         "progress_breakdown": progress_breakdown,
         "phase_distribution": phase_distribution,
 
-        # Financial Progress (Submitted & Approved Metrics)
-        "estimated_dpr_cost": estimated_dpr_cost,
-        "projected_emc_revenue": projected_emc_revenue,
-        "completed_dpr_cost": completed_dpr_cost,
-        "billing_cost": billing_cost,
-        "bill_claimed": bill_claimed,
-        "received_from_ulb": received_from_ulb,
-        "balance": balance,
-        "selected_months": selected_months,
-        "available_months": available_months
+        # Financial Progress: numeric values (same as control-tower) + display strings
+        "estimated_dpr_cost": fin["estimated_dpr_cost"],
+        "projected_emc_revenue": fin["projected_emc_revenue"],
+        "completed_dpr_cost": fin["completed_dpr_cost"],
+        "billing_cost": fin["billing_cost"],
+        "bill_claimed": fin["bill_claimed"],
+        "received_from_ulb": fin["received_from_ulb"],
+        "balance": fin["balance"],
+        "estimated_dpr_cost_formatted": format_rupees_indian(fin["estimated_dpr_cost"]),
+        "projected_emc_revenue_formatted": format_rupees_indian(fin["projected_emc_revenue"]),
+        "completed_dpr_cost_formatted": format_rupees_indian(fin["completed_dpr_cost"]),
+        "billing_cost_formatted": format_rupees_indian(fin["billing_cost"]),
+        "bill_claimed_formatted": format_rupees_indian(fin["bill_claimed"]),
+        "received_from_ulb_formatted": format_rupees_indian(fin["received_from_ulb"]),
+        "balance_formatted": format_rupees_indian(fin["balance"]),
+        "selected_months": fin["selected_months"],
+        "available_months": fin["available_months"]
     }
 
 # ----------------- ODISHA MAP DATA -----------------
@@ -1569,8 +1946,11 @@ def map_data(db: Session = Depends(get_db)):
 # ----------------- LIFECYCLE 7-STEPS & 18-SUBSTEPS API -----------------
 
 @app.get("/api/lifecycle/steps")
-def get_lifecycle_steps(db: Session = Depends(get_db)):
-    db_steps = db.query(LifecycleStep).order_by(LifecycleStep.display_order.asc(), LifecycleStep.id.asc()).all()
+def get_lifecycle_steps(project_type_id: Optional[int] = None, db: Session = Depends(get_db)):
+    steps_query = db.query(LifecycleStep)
+    if project_type_id is not None:
+        steps_query = steps_query.filter(LifecycleStep.project_type_id == project_type_id)
+    db_steps = steps_query.order_by(LifecycleStep.display_order.asc(), LifecycleStep.id.asc()).all()
     steps_list = []
     weight_map = {}
     name_map = {}
@@ -1631,14 +2011,17 @@ def control_tower_data(
     if ulb and ulb.strip() and ulb.lower() != "all":
         query = query.filter(Project.ulb.ilike(f"%{ulb.strip()}%"))
 
+    selected_type_id = None   # Project Type chosen in the filter (steps are Type-Wise)
     target_type = project_type_id or project_type
     if target_type and str(target_type).strip() and str(target_type).lower() != "all":
         t_str = str(target_type).strip()
         if t_str.isdigit():
+            selected_type_id = int(t_str)
             query = query.filter(Project.project_type_id == int(t_str))
         else:
             pt = db.query(ProjectType).filter(ProjectType.name.ilike(f"%{t_str}%")).first()
             if pt:
+                selected_type_id = pt.id
                 query = query.filter(Project.project_type_id == pt.id)
             else:
                 query = query.filter(Project.project_type.ilike(f"%{t_str}%"))
@@ -1675,10 +2058,17 @@ def control_tower_data(
     }
 
     # Dynamic Step & Substep Tracking Counts (built from DB, not hardcoded)
+    # Steps are Type-Wise: a project is measured against the steps of ITS OWN project type
     db_steps_for_counts = db.query(LifecycleStep).order_by(LifecycleStep.display_order.asc(), LifecycleStep.id.asc()).all()
     step_counts = {s.step_code: 0 for s in db_steps_for_counts}
     db_substeps_for_counts = db.query(ProjectTypeLifecycleSubstep).all()
     substep_completion_counts = {ss.substep_code: 0 for ss in db_substeps_for_counts}
+    steps_by_type_id = {}
+    for s_row in db_steps_for_counts:
+        steps_by_type_id.setdefault(s_row.project_type_id, []).append(s_row)
+    substeps_by_step_id = {}
+    for ss_row in db_substeps_for_counts:
+        substeps_by_step_id.setdefault(ss_row.step_id, []).append(ss_row)
 
     active_count = 0
     completed_count = 0
@@ -1722,15 +2112,16 @@ def control_tower_data(
             completed_subs_set = {code for code, state in parsed_states.items() if state == "COMPLETED"}
             # Find which step the project is currently in by checking which steps have incomplete substeps
             current_step_code = None
-            for s_obj in db_steps_for_counts:
-                s_subs = [ss for ss in db_substeps_for_counts if ss.step_id == s_obj.id]
+            own_steps = steps_by_type_id.get(p.project_type_id, [])
+            for s_obj in own_steps:
+                s_subs = substeps_by_step_id.get(s_obj.id, [])
                 if not s_subs:
                     continue
                 if not all(ss.substep_code.upper() in completed_subs_set for ss in s_subs):
                     current_step_code = s_obj.step_code
                     break
-            if current_step_code is None and db_steps_for_counts:
-                current_step_code = db_steps_for_counts[-1].step_code
+            if current_step_code is None and own_steps:
+                current_step_code = own_steps[-1].step_code
             if current_step_code and current_step_code in step_counts:
                 step_counts[current_step_code] += 1
 
@@ -1821,10 +2212,26 @@ def control_tower_data(
         lifecycle_counts = lifecycle_legacy
 
     # 2. Build Major Steps Structure with Sub-steps from DB in-memory (eliminating 10 sequential DB round-trips)
-    db_steps = db_steps_for_counts
+    # One project type selected -> its own steps. All types -> steps with the same code are shown once (merged).
+    if selected_type_id is not None:
+        scope_steps = steps_by_type_id.get(selected_type_id, [])
+    else:
+        scope_steps = db_steps_for_counts
+    db_steps = []
     substeps_by_step = {}
-    for ss in db_substeps_for_counts:
-        substeps_by_step.setdefault(ss.step_id, []).append(ss)
+    code_to_first_step = {}
+    for s_row in scope_steps:
+        first = code_to_first_step.get(s_row.step_code)
+        if first is None:
+            code_to_first_step[s_row.step_code] = s_row
+            db_steps.append(s_row)
+            first = s_row
+        bucket = substeps_by_step.setdefault(first.id, [])
+        seen_codes = {x.substep_code for x in bucket}
+        for ss_row in substeps_by_step_id.get(s_row.id, []):
+            if ss_row.substep_code not in seen_codes:
+                bucket.append(ss_row)
+                seen_codes.add(ss_row.substep_code)
 
     lifecycle_7steps = []
     for s in db_steps:
@@ -1850,90 +2257,8 @@ def control_tower_data(
             "substeps": step_substeps
         })
 
-    # 3. Financial Progress Metrics Computation
-    fin_target_ids = [p.id for p in projects]
-
-    # LEFT SIDE KPIs: Submitted Values (Planning & Estimates across all projects)
-    estimated_dpr_cost = round(sum(
-        float(p.submitted_dpr_cost if (p.submitted_dpr_cost and p.submitted_dpr_cost > 0) else (p.dpr_cost or 0.0))
-        for p in projects
-    ), 2)
-    projected_emc_revenue = round(sum(
-        float(
-            p.submitted_billing_cost if (p.submitted_billing_cost and p.submitted_billing_cost > 0)
-            else round(float(p.submitted_dpr_cost or p.dpr_cost or 0.0) * (float(p.submitted_billing_pct or p.billing_pct or 0.0) / 100.0), 2)
-        )
-        for p in projects
-    ), 2)
-
-    # RIGHT SIDE KPIs: Approved Values (Approved / Sanctioned Execution)
-    approved_target_projects = [
-        p for p in projects
-        if (p in completed_projects) or (p.approved_billing_cost and p.approved_billing_cost > 0) or (p.bill_claimed and p.bill_claimed > 0)
-    ]
-    if not approved_target_projects and completed_projects:
-        approved_target_projects = completed_projects
-
-    dpr_completed_sum = sum(
-        float(p.approved_dpr_cost if (p.approved_dpr_cost and p.approved_dpr_cost > 0) else (p.dpr_cost or 0.0))
-        for p in approved_target_projects
-    )
-    completed_dpr_cost = round(dpr_completed_sum, 2)
-
-    selected_months = []
-    if months and months.strip() and months.strip().lower() != "all":
-        selected_months = [m.strip() for m in months.split(",") if m.strip()]
-
-    billing_cost = 0.0
-    bill_claimed = 0.0
-    received_from_ulb = 0.0
-
-    if selected_months and fin_target_ids:
-        m_records = db.query(ProjectFinancialRecord).filter(
-            ProjectFinancialRecord.project_id.in_(fin_target_ids),
-            ProjectFinancialRecord.month_year.in_(selected_months)
-        ).all()
-        if m_records:
-            billing_cost = round(sum(float(r.billing_cost or 0.0) for r in m_records), 2)
-            bill_claimed = round(sum(float(r.bill_claimed or 0.0) for r in m_records), 2)
-            received_from_ulb = round(sum(float(r.received_from_ulb or 0.0) for r in m_records), 2)
-    else:
-        # Cumulative total across approved projects only (submitted estimates do NOT bleed into billing)
-        for p in approved_target_projects:
-            b_cost = float(p.approved_billing_cost if (p.approved_billing_cost and p.approved_billing_cost > 0) else (p.billing_cost or 0.0))
-            billing_cost += b_cost
-            bill_claimed += float(p.bill_claimed or 0.0)
-            received_from_ulb += float(p.received_from_ulb or 0.0)
-
-        billing_cost = round(billing_cost, 2)
-        bill_claimed = round(bill_claimed, 2)
-        received_from_ulb = round(received_from_ulb, 2)
-
-    if bill_claimed > 0:
-        balance = round(bill_claimed - received_from_ulb, 2)
-    else:
-        balance = round(billing_cost - received_from_ulb, 2)
-
-    # Available months list from DB
-    month_records = db.query(ProjectFinancialRecord.month_year, ProjectFinancialRecord.month_label).distinct().order_by(ProjectFinancialRecord.month_year.asc()).all()
-    available_months = [{"month_year": m[0], "month_label": m[1] or m[0]} for m in month_records] if month_records else [
-        {"month_year": "2026-01", "month_label": "Jan 2026"},
-        {"month_year": "2026-02", "month_label": "Feb 2026"},
-        {"month_year": "2026-03", "month_label": "Mar 2026"},
-        {"month_year": "2026-04", "month_label": "Apr 2026"}
-    ]
-
-    financial_kpis = {
-        "estimated_dpr_cost": estimated_dpr_cost,
-        "projected_emc_revenue": projected_emc_revenue,
-        "completed_dpr_cost": completed_dpr_cost,
-        "billing_cost": billing_cost,
-        "bill_claimed": bill_claimed,
-        "received_from_ulb": received_from_ulb,
-        "balance": balance,
-        "selected_months": selected_months,
-        "available_months": available_months
-    }
+    # 3. Financial Progress Metrics (single shared implementation -> cards == popups)
+    financial_kpis = compute_financial_kpis(db, projects, months)
 
     # 4. Progress Gauge and Timeline
     avg_physical_progress = round(total_physical_progress / total_projects, 1) if total_projects > 0 else 0.0
@@ -2111,6 +2436,24 @@ def control_tower_data(
         else:
             pd["dpr_pending_level"] = None
         project_rows.append(pd)
+
+    # Dashboard top KPI strip: Total | Submitted | Approved | Pending (same rules as the dashboard project lists)
+    #   Submitted = DPR submitted | Approved = DPR approved | Pending = submitted but not yet approved
+    def _kpi_is_submitted(r):
+        return float(r.get("submitted_dpr_cost") or 0.0) > 0
+
+    def _kpi_is_approved(r):
+        st_l = (r.get("current_status") or "").lower()
+        return (
+            "approved" in st_l or "complete" in st_l
+            or float(r.get("progress_pct") or 0.0) >= 100.0
+            or float(r.get("approved_billing_cost") or 0.0) > 0
+            or float(r.get("bill_claimed") or 0.0) > 0
+        )
+
+    kpis["submitted_projects"] = sum(1 for r in project_rows if _kpi_is_submitted(r))
+    kpis["approved_projects"] = sum(1 for r in project_rows if _kpi_is_approved(r))
+    kpis["pending_projects"] = sum(1 for r in project_rows if _kpi_is_submitted(r) and not _kpi_is_approved(r))
 
     distinct_timelines = sorted(list({p.timeline.strip() for p in projects if p.timeline and p.timeline.strip() and p.timeline.strip() != 'N/A'}))
 

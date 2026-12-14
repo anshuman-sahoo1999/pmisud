@@ -1,10 +1,3 @@
-/* ==========================================================================
-   Project Monitoring Information System (PMIS) - Urban Design
-   Government of Odisha - Housing & Urban Development Department
-   Fixed Desktop Sidebar + Independently Scrollable Right Workspace
-   Compact Dashboard Heights & Refined Enterprise GovTech System
-   ========================================================================== */
-
 :root {
   /* Brand Palette */
   --gov-navy-dark: #081a30;
@@ -4177,3 +4170,340 @@ html, body {
   color: #0f172a;
 }
 
+
+/* ===== Step Master (Type-Wise): auto-generated Step Name + Step Weight rows ===== */
+.step-form-info {
+  font-size: 12.5px;
+  color: #334155;
+  background: #f1f7ff;
+  border: 1px solid #cfe2ff;
+  border-radius: 8px;
+  padding: 9px 12px;
+  margin-bottom: 14px;
+  line-height: 1.45;
+}
+.step-count-btn {
+  width: 34px;
+  height: 34px;
+  padding: 0 !important;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.step-row-grid {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) 130px;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.step-row-grid input {
+  width: 100%;
+  box-sizing: border-box;
+}
+.step-row-head {
+  font-size: 11px;
+  font-weight: 700;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  margin-bottom: 6px;
+}
+.step-code-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 34px;
+  border-radius: 8px;
+  background: #e0f2fe;
+  color: #0284c7;
+  font-weight: 800;
+  font-size: 14px;
+}
+.step-form-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  font-size: 12px;
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin-top: 6px;
+}
+@media (max-width: 520px) {
+  .step-row-grid { grid-template-columns: 38px minmax(0, 1fr) 96px; gap: 6px; }
+}
+/* ===== Type-Wise Sub-steps Master: Create Sub-step rows (Code | Name | + | Weight | x) ===== */
+.sub-row-grid {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) 34px 34px 150px;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.sub-row-grid input {
+  width: 100%;
+  box-sizing: border-box;
+  height: 34px;
+  padding: 0 10px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 13px;
+}
+.sub-row-grid input:focus { outline: none; border-color: #0284c7; box-shadow: 0 0 0 3px rgba(2,132,199,0.15); }
+.sub-row-head {
+  font-size: 11px;
+  font-weight: 700;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  margin-bottom: 6px;
+}
+.sub-add-btn,
+.sub-remove-btn {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.sub-add-btn {
+  background: #e0f2fe;
+  color: #0284c7;
+  border: 1.5px solid #bae6fd;
+}
+.sub-add-btn:hover { background: #0284c7; color: #fff; border-color: #0284c7; }
+.sub-remove-btn {
+  background: #fef2f2;
+  color: #dc2626;
+  border: 1.5px solid #fecaca;
+}
+.sub-remove-btn:hover:not(:disabled) { background: #dc2626; color: #fff; border-color: #dc2626; }
+.sub-remove-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+@media (max-width: 640px) {
+  .sub-row-grid { grid-template-columns: 44px minmax(0, 1fr) 30px 30px 84px; gap: 6px; }
+  .sub-add-btn, .sub-remove-btn { width: 30px; height: 34px; }
+}
+
+/* Add Sub-step popup: whole form scrolls so the bottom fields / Save button are always reachable */
+#createSubstepModal .modal-card { max-height: calc(100dvh - 32px); }
+#createSubstepModal .modal-card > form#createSubstepForm {
+  display: block;
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
+  overflow-y: auto !important;
+  overflow-x: auto !important;   /* horizontal scroll (x-axis) too */
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 28px !important;
+  scrollbar-width: thin;
+  scrollbar-color: #94a3b8 #f1f5f9;
+}
+#createSubstepForm::-webkit-scrollbar { width: 10px; height: 10px; }
+#createSubstepForm::-webkit-scrollbar-track { background: #f1f5f9; }
+#createSubstepForm::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 6px; }
+#createSubstepForm::-webkit-scrollbar-thumb:hover { background: #64748b; }
+/* keep the field rows from squeezing on narrow screens - scroll sideways instead */
+#createSubstepForm .sub-row-grid { min-width: 560px; }
+#createSubstepForm .step-form-totals { min-width: 560px; }
+
+/* Add Sub-step popup: always-visible vertical (Y) scrollbar */
+#createSubstepModal .modal-card > form#createSubstepForm {
+  max-height: calc(100vh - 120px);
+  max-height: calc(100dvh - 120px);
+  overflow-y: scroll !important;
+  scrollbar-width: auto;
+  scrollbar-color: #94a3b8 #f1f5f9;
+}
+#createSubstepModal form#createSubstepForm::-webkit-scrollbar { width: 12px; }
+#createSubstepModal form#createSubstepForm::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 6px; }
+#createSubstepModal form#createSubstepForm::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 6px; border: 2px solid #f1f5f9; }
+#createSubstepModal form#createSubstepForm::-webkit-scrollbar-thumb:hover { background: #64748b; }
+
+/* ===== Footer fix: footer must always be fully visible at the end of every page ===== */
+#appScreen {
+  height: 100vh;
+  height: 100dvh;            /* real visible height (browser bars / mobile address bar excluded) */
+  max-height: 100vh;
+  max-height: 100dvh;
+}
+.main-wrapper {
+  padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px));
+  scroll-padding-bottom: 60px;
+}
+.app-global-footer {
+  flex-shrink: 0;
+  margin-top: 24px;
+  margin-bottom: 16px;
+}
+@media (max-width: 1024px) {
+  #appScreen { height: auto !important; max-height: none !important; min-height: 100dvh; }
+  .main-wrapper { padding-bottom: calc(48px + env(safe-area-inset-bottom, 0px)) !important; }
+}
+
+/* ===== Sticky footer: on short pages the footer sits at the very bottom of the screen ===== */
+.main-wrapper {
+  display: flex;
+  flex-direction: column;
+}
+.main-wrapper > .tab-pane.active {
+  flex: 1 0 auto;          /* active page takes the free space, pushing the footer down */
+  width: 100%;
+}
+.main-wrapper > .app-global-footer {
+  margin-top: 24px;
+  margin-bottom: 0;
+  flex: 0 0 auto;
+}
+@media (max-width: 1024px) {
+  /* mobile / tablet: the page scrolls, keep footer at least at the bottom of the screen */
+  .main-wrapper { min-height: calc(100dvh - 130px) !important; }
+}
+
+/* =====================================================================
+   MASTER MANAGEMENT - table / form polish (Step Master, Sub-steps, Status)
+   ===================================================================== */
+
+/* Step Master list (class "data-table" had no styling before) */
+.data-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 13px;
+  text-align: left;
+}
+.data-table thead th {
+  background: #f8fafc;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  padding: 10px 12px;
+  border-bottom: 2px solid var(--border-color);
+  white-space: nowrap;
+  text-align: left;
+}
+.data-table tbody td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text-dark);
+  vertical-align: middle;
+  font-size: 13px;
+}
+.data-table tbody tr:last-child td { border-bottom: none; }
+.data-table tbody tr:nth-child(even) { background: #fbfdff; }
+.data-table tbody tr:hover { background: #f1f7ff; }
+.data-table th[style*="center"], .data-table td[style*="center"] { text-align: center; }
+#stepsMasterListContainer { padding: 4px 6px 10px; overflow-x: auto; }
+#stepsMasterListContainer .data-table tbody td:first-child {
+  font-weight: 800;
+}
+
+/* Step Master form inputs = same look as the sub-step inputs */
+.step-row-grid input {
+  height: 36px;
+  padding: 0 10px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 13px;
+  background: #fff;
+  color: var(--text-dark);
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.step-row-grid input:focus {
+  outline: none;
+  border-color: #0284c7;
+  box-shadow: 0 0 0 3px rgba(2,132,199,0.15);
+}
+.step-row-grid input::placeholder, .sub-row-grid input::placeholder { color: #94a3b8; }
+.step-row-grid .step-code-badge, .sub-row-grid .step-code-badge { height: 36px; }
+.sub-row-grid input { height: 36px; }
+.step-form-totals { align-items: center; }
+
+/* Project-type select boxes on the master screens */
+#stepMasterProjectTypeSelect, #substepMasterProjectTypeSelect, #mappingProjectTypeSelect,
+#createSubTypeSelect, #substepMasterStepSelect {
+  background-color: #fff;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 6px;
+  color: var(--text-dark);
+  cursor: pointer;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+#stepMasterProjectTypeSelect:focus, #substepMasterProjectTypeSelect:focus, #mappingProjectTypeSelect:focus,
+#createSubTypeSelect:focus, #substepMasterStepSelect:focus {
+  outline: none;
+  border-color: #0284c7;
+  box-shadow: 0 0 0 3px rgba(2,132,199,0.15);
+}
+
+/* Sub-steps master: the step tables must not be cut off by the generic 360px table wrapper */
+#typeSubstepsGroupingContainer { padding: 16px 18px 4px; }
+#typeSubstepsGroupingContainer .table-responsive-wrapper { max-height: none; overflow-x: auto; }
+#typeSubstepsGroupingContainer .pmis-table { font-size: 13px; }
+#typeSubstepsGroupingContainer .pmis-table thead { position: static; }
+#typeSubstepsGroupingContainer .pmis-table th { padding: 9px 12px; background: #fff; }
+#typeSubstepsGroupingContainer .pmis-table td { padding: 9px 12px; }
+#typeSubstepsGroupingContainer .pmis-table th:nth-child(1),
+#typeSubstepsGroupingContainer .pmis-table td:nth-child(1) { text-align: center; }
+#typeSubstepsGroupingContainer .pmis-table tbody tr:nth-child(even) { background: #fbfdff; }
+#typeSubstepsGroupingContainer .pmis-table tbody tr:hover { background: #f1f7ff; }
+#typeSubstepsGroupingContainer .pmis-table tbody tr:last-child td { border-bottom: none; }
+
+/* Status mapping table */
+#statusMappingListContainer .pmis-table { font-size: 13px; }
+#statusMappingListContainer .pmis-table thead { position: static; }
+#statusMappingListContainer .pmis-table th { padding: 10px 12px; background: #f8fafc; }
+#statusMappingListContainer .pmis-table td { padding: 10px 12px; }
+#statusMappingListContainer .pmis-table tbody tr:nth-child(even) { background: #fbfdff; }
+#statusMappingListContainer .pmis-table tbody tr:hover { background: #f1f7ff; }
+#statusMappingListContainer .pmis-table tbody tr:last-child td { border-bottom: none; }
+#statusMappingListContainer .status-badge { white-space: nowrap; }
+
+/* Edit / Delete buttons: a little bigger, easier to hit, consistent height */
+.btn-action-edit, .btn-action-delete {
+  min-height: 28px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  transition: background .15s ease, color .15s ease, border-color .15s ease;
+}
+.btn-action-edit:hover { border-color: #2563eb; }
+.btn-action-delete:hover { border-color: #ef4444; }
+
+/* Phones: tables scroll sideways instead of squeezing */
+@media (max-width: 640px) {
+  #typeSubstepsGroupingContainer { padding: 10px 8px 2px; }
+  #typeSubstepsGroupingContainer .pmis-table, #stepsMasterListContainer .data-table,
+  #statusMappingListContainer .pmis-table { min-width: 520px; }
+}
+
+/* Status mapping: category pills */
+#statusMappingListContainer .status-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700;
+  letter-spacing: .2px; border: 1px solid #cbd5e1; background: #f1f5f9; color: #475569;
+}
+#statusMappingListContainer .status-completed   { background: #ecfdf5; color: #065f46; border-color: #a7f3d0; }
+#statusMappingListContainer .status-in_progress { background: #eff6ff; color: #1e40af; border-color: #bfdbfe; }
+#statusMappingListContainer .status-delayed     { background: #fef2f2; color: #991b1b; border-color: #fecaca; }
+#statusMappingListContainer .status-not_started { background: #f8fafc; color: #475569; border-color: #e2e8f0; }
+
+/* Step Master (right side list): smaller, normal-weight text */
+#stepsMasterListContainer .data-table thead th { font-size: 10.5px; font-weight: 600; padding: 8px 10px; }
+#stepsMasterListContainer .data-table tbody td,
+#stepsMasterListContainer .data-table tbody td:first-child {
+  font-size: 12px !important;
+  font-weight: 400 !important;
+  padding: 7px 10px;
+}
+#stepsMasterListContainer .data-table tbody td:first-child { color: #0284c7; font-weight: 500 !important; }

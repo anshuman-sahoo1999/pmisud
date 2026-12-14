@@ -118,6 +118,18 @@ function resetWorkPlanFilters() {
   applyWorkPlanFilters();
 }
 
+// When a Timeline Month is selected, show ONLY that month in the month columns
+// (other months are blanked). Original records stay untouched for edit/export.
+function wpMonthOnlyView(records, selectedMonth) {
+  if (!selectedMonth || selectedMonth === 'ALL') return records;
+  const keep = (v) => (String(v || '').trim().toUpperCase() === selectedMonth ? v : null);
+  return records.map(r => Object.assign({}, r, {
+    dpr_submission: keep(r.dpr_submission),
+    approval_month: keep(r.approval_month),
+    billing_month: keep(r.billing_month)
+  }));
+}
+
 function applyWorkPlanFilters() {
   if (!workplanCache || !workplanCache.records) return;
 
@@ -142,7 +154,7 @@ function applyWorkPlanFilters() {
       const dpr = String(r.dpr_submission || '').toUpperCase();
       const app = String(r.approval_month || '').toUpperCase();
       const bill = String(r.billing_month || '').toUpperCase();
-      if (!dpr.includes(selectedMonth) && !app.includes(selectedMonth) && !bill.includes(selectedMonth)) {
+      if (dpr.trim() !== selectedMonth && app.trim() !== selectedMonth && bill.trim() !== selectedMonth) {
         return false;
       }
     }
@@ -150,7 +162,7 @@ function applyWorkPlanFilters() {
   });
 
   updateWorkPlanSummaryBadges(workplanFilteredRecords);
-  renderWorkPlanTable(workplanFilteredRecords, isSearchActive);
+  renderWorkPlanTable(wpMonthOnlyView(workplanFilteredRecords, selectedMonth), isSearchActive);
 }
 
 function updateWorkPlanSummaryBadges(records) {
@@ -397,7 +409,7 @@ function applyWorkPlanUpdateFilters() {
       const dpr = String(r.dpr_submission || '').toUpperCase();
       const app = String(r.approval_month || '').toUpperCase();
       const bill = String(r.billing_month || '').toUpperCase();
-      if (!dpr.includes(selectedMonth) && !app.includes(selectedMonth) && !bill.includes(selectedMonth)) {
+      if (dpr.trim() !== selectedMonth && app.trim() !== selectedMonth && bill.trim() !== selectedMonth) {
         return false;
       }
     }
@@ -409,7 +421,7 @@ function applyWorkPlanUpdateFilters() {
     countBadge.innerText = `${workplanUpdateFilteredRecords.length} Projects`;
   }
 
-  renderWorkPlanUpdateTable(workplanUpdateFilteredRecords);
+  renderWorkPlanUpdateTable(wpMonthOnlyView(workplanUpdateFilteredRecords, selectedMonth));
 }
 
 function renderWorkPlanUpdateTable(records) {

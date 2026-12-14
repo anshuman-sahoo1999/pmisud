@@ -1,6 +1,6 @@
 from datetime import datetime
 import json
-from sqlalchemy import Column, Integer, String, Text, DateTime, Float, ForeignKey
+from sqlalchemy import Column, Integer, String, Text, DateTime, Float, ForeignKey, Index
 from sqlalchemy.orm import relationship
 from backend.database import Base
 
@@ -55,6 +55,7 @@ class ProjectType(Base):
     statuses = relationship("ProjectTypeStatus", back_populates="project_type", cascade="all, delete-orphan", lazy="selectin")
     projects = relationship("Project", back_populates="project_type")
     lifecycle_substeps = relationship("ProjectTypeLifecycleSubstep", back_populates="project_type", cascade="all, delete-orphan", lazy="selectin")
+    lifecycle_steps = relationship("LifecycleStep", back_populates="project_type", cascade="all, delete-orphan")
 
     def to_dict(self):
         return {
@@ -175,7 +176,9 @@ class Project(Base):
         b_cost = float(self.billing_cost if (self.billing_cost is not None and self.billing_cost > 0) else round(dpr * (b_pct / 100.0), 2))
         claimed = float(self.bill_claimed or 0.0)
         received = float(self.received_from_ulb or 0.0)
-        balance = round(claimed - received, 2) if claimed > 0 else round(b_cost - received, 2)
+        # Same rule as dashboard KPI + pop-up: Claimed - Received, else Approved Billing - Received
+        ref_bill = float(self.approved_billing_cost) if (self.approved_billing_cost and self.approved_billing_cost > 0) else b_cost
+        balance = round(claimed - received, 2) if claimed > 0 else round(ref_bill - received, 2)
 
         raw_subs = self.completed_substeps or ""
         substep_states = parse_substeps_state(raw_subs)
@@ -261,9 +264,15 @@ class ProjectFinancialRecord(Base):
 
 class LifecycleStep(Base):
     __tablename__ = "lifecycle_steps"
+    # Steps are Type-Wise: every Project Type owns its own steps, so a step code ("A", "B"...) is
+    # unique only inside one Project Type (not globally).
+    __table_args__ = (
+        Index("uq_lifecycle_steps_type_code", "project_type_id", "step_code", unique=True),
+    )
 
     id = Column(Integer, primary_key=True, index=True)
-    step_code = Column(String(10), unique=True, nullable=False, index=True)  # "A", "B", "C"...
+    project_type_id = Column(Integer, ForeignKey("project_types.id", ondelete="CASCADE"), nullable=True, index=True)
+    step_code = Column(String(10), nullable=False, index=True)               # "A", "B", "C"...
     step_no = Column(Integer, nullable=False)                                # 1, 2, 3...
     step_name = Column(String(200), nullable=False)                          # "Feasibility & Concept Design"
     weight = Column(Float, nullable=False, default=10.0)                     # Step weightage % (e.g. 20.0)
@@ -272,11 +281,13 @@ class LifecycleStep(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
+    project_type = relationship("ProjectType", back_populates="lifecycle_steps")
     substeps = relationship("ProjectTypeLifecycleSubstep", back_populates="step", cascade="all, delete-orphan", order_by="ProjectTypeLifecycleSubstep.display_order.asc()")
 
     def to_dict(self):
         return {
             "id": self.id,
+            "project_type_id": self.project_type_id,
             "step_code": self.step_code,
             "step_no": self.step_no,
             "step_name": self.step_name,
@@ -360,4 +371,3 @@ class WorkTimelineRecord(Base):
             "updated_by": self.updated_by or "",
             "updated_at": self.updated_at.isoformat() if self.updated_at else None
         }
-
