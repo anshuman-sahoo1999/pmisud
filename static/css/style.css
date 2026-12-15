@@ -4954,3 +4954,303 @@ html, body {
   background: #0f172a;
   color: #60a5fa;
 }
+
+/* ----------------- COMPREHENSIVE MOBILE RESPONSIVENESS ----------------- */
+@media (max-width: 992px) {
+  .content-card,
+  .tab-pane,
+  .workplan-card,
+  .form-card-container {
+    max-width: 100%;
+  }
+  .mobile-nav-link {
+    min-height: 44px;
+  }
+  .mobile-drawer-footer {
+    padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (max-width: 768px) {
+  /* Prevent iOS Safari auto-zoom when focusing inputs/selects/textareas */
+  input[type="text"],
+  input[type="number"],
+  input[type="password"],
+  input[type="email"],
+  input[type="search"],
+  input[type="date"],
+  input[type="month"],
+  select,
+  textarea,
+  .fin-field-cell input,
+  .fin-field-cell select,
+  .fin-field-cell .fin-unit-select {
+    font-size: 16px !important;
+  }
+  .btn-primary,
+  .btn-secondary,
+  .btn-action-view,
+  .btn-action-edit,
+  .btn-action-delete,
+  .btn-login,
+  .fin-phase-tab-card {
+    touch-action: manipulation;
+  }
+  .docs-kpi-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .kpi-modal-header,
+  .kpi-modal-toolbar,
+  .stage-toolbar {
+    flex-wrap: wrap !important;
+    padding: 10px 14px !important;
+    gap: 8px !important;
+  }
+  .kpi-modal-search-wrap {
+    flex: 1 1 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+  #kpiInfoModal .modal-card,
+  #substepsModal .modal-card,
+  #projectStepDetailsModal .modal-card,
+  #expandedTableModal .modal-card {
+    width: calc(100vw - 12px) !important;
+    max-width: calc(100vw - 12px) !important;
+    height: 92dvh !important;
+    max-height: 92dvh !important;
+    margin: 4px auto !important;
+  }
+  #substepsModal .modal-footer,
+  #kpiInfoModal .modal-footer {
+    flex-wrap: wrap !important;
+    padding: 10px 14px !important;
+    gap: 8px !important;
+  }
+  .stage-search-box {
+    min-width: 0 !important;
+    width: 100%;
+    flex: 1 1 100%;
+  }
+}
+
+@media (max-width: 640px) {
+  /* Login card mobile fit */
+  .login-screen {
+    padding: 14px;
+  }
+  .login-card {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 22px 16px !important;
+  }
+
+  /* Compact single-row mobile top header without horizontal overflow */
+  .top-header,
+  .admin-control-header {
+    padding: 6px 10px !important;
+    gap: 6px !important;
+    flex-wrap: nowrap !important;
+  }
+  .control-brand-section {
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 6px !important;
+  }
+  .hamburger-btn {
+    width: 34px !important;
+    height: 34px !important;
+    margin-right: 2px !important;
+  }
+  .emc-nav-brand-wrap {
+    max-width: 62px !important;
+    height: 30px !important;
+    padding: 2px 4px !important;
+    margin-right: 0 !important;
+  }
+  .control-tower-title-box {
+    min-width: 0;
+    overflow: hidden;
+  }
+  .control-tower-title-box h1 {
+    font-size: 12px !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .control-header-actions {
+    gap: 4px !important;
+    flex-shrink: 0;
+  }
+  .btn-head-icon {
+    width: 32px !important;
+    height: 32px !important;
+    padding: 0 !important;
+  }
+
+  /* Dashboard sections mobile polish */
+  .financial-four-container .fin-kpi-label {
+    white-space: normal;
+  }
+  .financial-four-container .fin-kpi-val {
+    font-size: 17px;
+  }
+  .map-and-legend-split {
+    flex-direction: column !important;
+    height: auto !important;
+  }
+  .map-body-container {
+    width: 100% !important;
+    height: 240px !important;
+  }
+  .map-body-container .map-container {
+    height: 240px !important;
+  }
+  .map-custom-legend-card {
+    width: 100% !important;
+    border-left: none !important;
+    border-top: 1px solid #f1f5f9 !important;
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 6px 10px !important;
+    padding: 10px 12px !important;
+  }
+  .map-custom-legend-card .legend-box-title {
+    grid-column: 1 / -1;
+  }
+  .progress-gauge-card .gauge-card-body {
+    flex-direction: column !important;
+    height: auto !important;
+    padding: 12px !important;
+    gap: 10px !important;
+  }
+  .gauge-legend-list {
+    width: 100%;
+  }
+
+  /* 4-Phase Financial Entry Workspace */
+  .fin-phase-cards-grid {
+    padding: 12px !important;
+    gap: 10px !important;
+  }
+  .fin-phase-tab-card {
+    padding: 12px !important;
+  }
+  .fin-entry-panel {
+    padding: 12px !important;
+  }
+  .fin-field-cell .fin-unit-select,
+  .fin-unit-select {
+    width: 84px;
+    flex: 0 0 84px;
+  }
+  .fin-calc-banner {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 12px;
+    gap: 8px;
+  }
+  .fin-calc-banner > div:last-child {
+    text-align: left !important;
+    width: 100%;
+  }
+  .fin-calc-result {
+    font-size: 16px;
+    word-break: break-word;
+  }
+  #finPhaseBalanceCalcResult {
+    height: auto !important;
+    min-height: 40px;
+    padding: 6px 10px !important;
+    flex-wrap: wrap;
+    line-height: 1.3;
+    word-break: break-word;
+  }
+  .fin-action-bar {
+    flex-direction: column-reverse;
+  }
+  .fin-action-bar button {
+    width: 100%;
+    justify-content: center;
+    height: 42px !important;
+  }
+  .fin-filter-bar-grid {
+    grid-template-columns: 1fr !important;
+    padding: 10px !important;
+  }
+
+  /* Forms, toolbars, workplan & modals stack cleanly */
+  .project-form-body {
+    padding: 14px 12px !important;
+  }
+  .workplan-filter-strip {
+    padding: 10px 12px !important;
+    gap: 8px !important;
+  }
+  .workplan-filter-cell {
+    width: 100%;
+    min-width: 0 !important;
+    flex: 1 1 100% !important;
+  }
+  .workplan-filter-cell select,
+  .workplan-filter-cell input,
+  .workplan-filter-cell button {
+    width: 100%;
+  }
+  .toolbar-filters-wrap input,
+  .toolbar-filters-wrap select {
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+  .responsive-grid-2,
+  .fin-modal-baseline-grid,
+  .fin-modal-grid-2,
+  .fin-modal-grid-3,
+  .fin-modal-remarks-grid,
+  .wp-modal-grid-2,
+  .wp-modal-grid-3 {
+    grid-template-columns: 1fr !important;
+  }
+  .fin-modal-baseline-grid button,
+  .fin-modal-remarks-grid button {
+    width: 100%;
+  }
+  .fin-summary-chips-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  .status-choice-card {
+    padding: 12px !important;
+    gap: 10px !important;
+    flex-wrap: wrap;
+  }
+  #createSubstepForm .sub-row-grid,
+  #createSubstepForm .step-form-totals {
+    min-width: 0 !important;
+  }
+  .table-responsive-wrapper,
+  .workplan-table-container,
+  .fin-table-container {
+    max-width: 100%;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+  #kpiInfoTable th:first-child,
+  #kpiInfoTable td:first-child {
+    padding-left: 12px !important;
+  }
+  #kpiInfoTable th:last-child,
+  #kpiInfoTable td:last-child,
+  #kpiInfoTable tfoot td:last-child {
+    padding-right: 12px !important;
+  }
+}
+
+@media (max-width: 540px) {
+  .fin-phase-cards-grid {
+    grid-template-columns: 1fr !important;
+  }
+  .docs-kpi-strip,
+  .fin-summary-chips-row {
+    grid-template-columns: 1fr !important;
+  }
+}

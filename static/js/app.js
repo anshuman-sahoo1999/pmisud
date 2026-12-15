@@ -122,7 +122,7 @@ function logout() {
 }
 
 function toggleSidebar() {
-  if (window.innerWidth <= 900) {
+  if (window.innerWidth <= 992) {
     toggleMobileDrawer();
     return;
   }
@@ -139,6 +139,47 @@ function toggleSidebar() {
     }, 300);
   }
 }
+
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener('resize', () => {
+    if (window.innerWidth > 992) {
+      closeMobileDrawer();
+    }
+    syncResponsiveRoleNavs();
+    if (typeof dashboardMap !== 'undefined' && dashboardMap) {
+      clearTimeout(window.__pmisMapResizeTimer);
+      window.__pmisMapResizeTimer = setTimeout(() => {
+        try { dashboardMap.invalidateSize(); } catch (e) { }
+      }, 200);
+    }
+  });
+}
+
+function syncResponsiveRoleNavs() {
+  if (!currentUser) return;
+  const isMobile = window.innerWidth <= 992;
+  const userNavTabs = document.getElementById('userNavTabs');
+  const adminSideNav = document.getElementById('adminSideNav');
+  if (currentUser.role === 'admin') {
+    if (userNavTabs) userNavTabs.style.setProperty('display', 'none', 'important');
+    if (adminSideNav) {
+      adminSideNav.style.setProperty('display', isMobile ? 'none' : 'flex', 'important');
+    }
+  } else {
+    if (userNavTabs) {
+      userNavTabs.style.setProperty('display', isMobile ? 'none' : 'flex', 'important');
+    }
+    if (adminSideNav) {
+      adminSideNav.style.setProperty('display', 'none', 'important');
+    }
+  }
+}
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    closeMobileDrawer();
+  }
+});
 
 function toggleMobileDrawer() {
   const drawer = document.getElementById('mobileNavDrawer');
@@ -194,18 +235,17 @@ function applyUserRoleUI() {
 
   if (currentUser.role === 'admin') {
     // Admin mode: side nav bar with Dashboard, Work Plan, Reports, Logout (NO Financial Update in Admin)
-    if (userNavTabs) userNavTabs.style.setProperty('display', 'none', 'important');
     if (adminSideNav) {
-      adminSideNav.style.setProperty('display', 'flex', 'important');
       adminSideNav.classList.remove('hidden-sidebar');
       try {
-        if (localStorage.getItem('pmis_sidebar_collapsed') === '1' && window.innerWidth > 900) {
+        if (localStorage.getItem('pmis_sidebar_collapsed') === '1' && window.innerWidth > 992) {
           adminSideNav.classList.add('collapsed-sidebar');
         } else {
           adminSideNav.classList.remove('collapsed-sidebar');
         }
       } catch (e) { }
     }
+    syncResponsiveRoleNavs();
     if (adminSidebarWorkTimelineUpdateItem) adminSidebarWorkTimelineUpdateItem.style.setProperty('display', 'none', 'important');
     if (adminExportGroup) adminExportGroup.style.display = 'flex';
 
@@ -219,11 +259,10 @@ function applyUserRoleUI() {
     switchTab('dashboard');
   } else {
     // User mode: top nav bar with Dashboard, Work Plan, Work Timeline Update, Financial Progress Update, Project Management, Master Management, Logout
-    if (userNavTabs) userNavTabs.style.setProperty('display', 'flex', 'important');
     if (adminSideNav) {
-      adminSideNav.style.setProperty('display', 'none', 'important');
       adminSideNav.classList.add('hidden-sidebar');
     }
+    syncResponsiveRoleNavs();
     if (adminExportGroup) adminExportGroup.style.display = 'flex';
 
     // Mobile Drawer for USER: Show Project Management & Master Management & Work Timeline Update & Financial Progress Update; Hide Admin Reports & DB config
@@ -255,9 +294,12 @@ function switchTab(tabId) {
   if (mainWrapper) {
     mainWrapper.scrollTop = 0;
   }
+  if (window.innerWidth <= 992) {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
 
-  // Update navbar links
-  document.querySelectorAll('.nav-link, .dropdown-link, .admin-sidebar-link').forEach(el => {
+  // Update navbar, sidebar, and mobile drawer links
+  document.querySelectorAll('.nav-link, .dropdown-link, .admin-sidebar-link, .mobile-nav-link').forEach(el => {
     el.classList.remove('active');
   });
 
@@ -2862,11 +2904,15 @@ function openFinPhaseEdit(projectId) {
 
   if (card) {
     card.style.display = 'block';
-    const mainWrapper = document.querySelector('.main-wrapper');
-    if (mainWrapper) {
-      mainWrapper.scrollTo({ top: 0, behavior: 'smooth' });
-    } else {
+    if (window.innerWidth <= 992) {
       card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else {
+      const mainWrapper = document.querySelector('.main-wrapper');
+      if (mainWrapper) {
+        mainWrapper.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
     }
   }
   calculateFinPhaseLivePreview();
